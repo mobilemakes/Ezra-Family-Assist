@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pulp Drop</title>
+<meta name="claude:search" content="Pulp Drop is a 3D fruit-slicing puzzle game. Swipe to slice a fruit lodged in a wooden funnel so the pieces drop through the gap into a juice jar, filling it before you run out of moves. Endless generated levels add new fruits, tough shells, bombs, ice blocks, pegs, paddle wheels, trapdoors and timers. A juice-bar themed slicing game in the style of physics cut-and-drop puzzlers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: playful juice bar, chunky and sticky-sweet, quick to read mid-swipe.
+IDEA: a market-stall juicer: wooden funnel hopper over a glass jar on a counter.
+PICTURE: the 3D hopper and jar fill the screen; fruit is the hero.
+COLOUR and TYPE: mint-teal tiles dominant, warm wood support, tangerine accent; Fredoka rounded.
+LAYOUT: full-bleed scene, moves badge top-left, level centre, buttons right, juice bar bottom.
+*/
+:root{color-scheme:light;--teal:#0f5f5a;--deep:#073b38;--wood:#c07a3c;--tang:#ff7a1a;--cream:#fff6e6;--ink:#2a1a0e;--leaf:#57c24a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b4a46;font-family:Fredoka,"Baloo 2",ui-rounded,"Segoe UI",system-ui,sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:fixed;inset:0}
+canvas{display:block}
+#gl,#trail{position:absolute;inset:0;width:100%;height:100%}
+#trail{pointer-events:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.moves{display:flex;align-items:center;gap:8px;background:var(--cream);color:var(--ink);border-radius:18px;padding:6px 14px 6px 8px;box-shadow:0 4px 0 #c9a77a,0 8px 18px #0005;min-width:112px}
+.moves svg{width:34px;height:34px;flex:none}
+.moves b{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.moves small{display:block;font-size:13px;line-height:1;color:#8a5a2b;font-weight:600}
+.moves.low b{color:#d6361f}
+.moves.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.15)}}
+.lvl{text-align:center;padding-top:2px;flex:1}
+.lvl h2{margin:0;font-size:22px;line-height:1.1;font-weight:700;text-shadow:0 2px 0 #0006}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:5px}
+.chip{font-size:13px;font-weight:600;background:#0008;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.btns{display:flex;gap:8px;pointer-events:auto}
+button{font:inherit;cursor:pointer;border:0}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--cream);color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 #c9a77a,0 8px 16px #0005}
+.ib svg{width:22px;height:22px}
+.ib:active{transform:translateY(3px);box-shadow:0 1px 0 #c9a77a}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#timer{position:absolute;left:50%;top:max(86px,calc(env(safe-area-inset-top) + 76px));transform:translateX(-50%);background:#d6361f;color:#fff;border-radius:99px;padding:4px 14px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px #0005}
+#timer[hidden]{display:none}
+.bottom{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center}
+.bar{position:relative;width:min(520px,100%);height:30px;border-radius:99px;background:#3b220e;border:3px solid var(--cream);box-shadow:0 6px 16px #0006;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#ffb347,#ff7a1a);transition:width .25s ease-out}
+.fill.done{background:linear-gradient(#a6f06a,#3fb53a)}
+.mark{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px #3b220e}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:16px;text-shadow:0 1px 2px #000a}
+#toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;font-size:clamp(22px,6vw,34px);font-weight:700;color:#fff;text-shadow:0 3px 0 #a0400a,0 6px 16px #0008;opacity:0;white-space:nowrap}
+#toast.on{animation:toast 1.3s ease-out forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+#ov{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 40%,#0b4a4699,#03201ecc);pointer-events:auto}
+#ov[hidden]{display:none}
+.card{width:min(380px,100%);background:var(--cream);color:var(--ink);border-radius:28px;padding:24px 22px 20px;text-align:center;box-shadow:0 8px 0 #c9a77a,0 24px 50px #0008;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.card h1{margin:0;font-size:46px;line-height:1.02;color:var(--tang);text-shadow:0 3px 0 #a0400a33;text-wrap:balance}
+.card h3{margin:0 0 4px;font-size:16px;font-weight:600;color:#8a5a2b}
+.card p{margin:8px 0;font-size:16px;line-height:1.4}
+.logo{font-size:clamp(52px,15vw,72px)!important;letter-spacing:-1px}
+.logo span{display:block;color:var(--leaf)}
+.list{list-style:none;padding:0;margin:12px 0;text-align:left;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;font-size:15px;line-height:1.3}
+.list b{display:block;font-size:16px}
+.dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.stats{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.stat{background:#f3e3c6;border-radius:14px;padding:8px 12px;min-width:92px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat small{font-size:13px;color:#8a5a2b;font-weight:600}
+.stars{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}
+.stars svg{width:54px;height:54px}
+.stars svg:nth-child(2){transform:translateY(-10px)}
+.stars .on{animation:star .5s backwards}
+.stars .on:nth-child(2){animation-delay:.15s}.stars .on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(0) rotate(-40deg)}}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.go{flex:1;max-width:240px;min-height:52px;border-radius:18px;background:var(--leaf);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #2e8a28,0 10px 20px #0003;text-shadow:0 2px 0 #0003}
+.go.alt{flex:0 0 auto;padding:0 18px;background:#f3e3c6;color:var(--ink);box-shadow:0 5px 0 #c9a77a;text-shadow:none;font-size:18px}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #2e8a28}
+.fine{font-size:13px!important;color:#8a5a2b;margin-top:12px!important}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:600;background:#0b4a46}
+@media (max-height:560px){.card{padding:14px 16px}.card h1{font-size:34px}.list{gap:4px}.stars svg{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="load">Squeezing the fruit…</div>
+  <canvas id="gl" aria-label="Game: swipe across the fruit to slice it"></canvas>
+  <canvas id="trail"></canvas>
+  <div id="hud">
+    <div class="top">
+      <div class="moves" id="movesBox" aria-live="polite">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 32 L26 6 q6 -3 8 2 L14 34 Z" fill="#dfe7ee" stroke="#5d6b78" stroke-width="2" stroke-linejoin="round"/><path d="M14 34 L8 38 q-4 1 -4 -3 L6 32 Z" fill="#e2522a" stroke="#8a2a10" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div><b id="moves">0</b><small id="movesLabel">moves</small></div>
+      </div>
+      <div class="lvl"><h2 id="lvlName">Level 1</h2><div class="chips" id="chips"></div></div>
+      <div class="btns">
+        <button class="ib" id="bSound" aria-label="Sound on" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+        <button class="ib" id="bRestart" aria-label="Restart level" title="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button>
+      </div>
+    </div>
+    <div id="timer" hidden>0:30</div>
+    <div class="bottom"><div class="bar" role="progressbar" aria-label="Juice" aria-valuemin="0" aria-valuemax="100" id="bar"><div class="fill" id="fill"></div><div class="mark" id="mark"></div><div class="pct" id="pct">0%</div></div></div>
+  </div>
+  <div id="toast"></div>
+  <div id="ov" hidden></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
