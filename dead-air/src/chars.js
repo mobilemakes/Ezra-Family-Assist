@@ -1,4 +1,5 @@
 // Loads baked characters: quantised mesh + painted cel atlas, builds a skinned figure.
+import {loadData} from './util.js';
 import * as T from 'three';
 import {toon,outline} from './toon.js';
 const cache={};
@@ -6,7 +7,7 @@ const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.oner
 export let TEXSIZE=2048; export const setTex=n=>TEXSIZE=n;
 export async function loadChar(n){
   return cache[n]??=(async()=>{
-    const [h,b,im]=await Promise.all([fetch(`chars/${n}.json`).then(r=>r.json()),fetch(`chars/${n}.bin`).then(r=>r.arrayBuffer()),img(`chars/${n}.webp`)]);
+    const [h,b,im]=await Promise.all([fetch(`chars/${n}.json`).then(r=>r.json()),loadData(`chars/${n}.data.json`),img(`chars/${n}.webp`)]);
     let src=im;if(TEXSIZE<2048){const c=document.createElement('canvas');c.width=c.height=TEXSIZE;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,TEXSIZE,TEXSIZE);src=c}
     const map=new T.Texture(src);map.flipY=false;map.colorSpace=T.NoColorSpace;map.anisotropy=4;map.minFilter=T.LinearMipmapLinearFilter;map.needsUpdate=true;
     const G={};

@@ -1,9 +1,10 @@
 // Motion library: real motion capture retargeted to the cast. Pose = 22 joint quaternions + hip position.
+import {loadData} from './util.js';
 import * as T from 'three';
 export const CL={};export let BN=[];
 const Q=new T.Quaternion(),Q2=new T.Quaternion(),E=new T.Euler();
 export async function loadMotion(){
-  const [j,b]=await Promise.all([fetch('anim/motion.json').then(r=>r.json()),fetch('anim/motion.bin').then(r=>r.arrayBuffer())]);
+  const [j,b]=await Promise.all([fetch('anim/motion.json').then(r=>r.json()),loadData('anim/motion.data.json')]);
   BN=j.bones;for(const [n,c] of Object.entries(j.clips)){c.q=new Int16Array(b,c.o,c.n*88);c.h=new Int16Array(b,c.o+c.n*176,c.n*3);c.name=n;CL[n]=c}
 }
 export class Pose{
