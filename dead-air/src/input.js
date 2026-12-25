@@ -1,7 +1,7 @@
 // Keyboard, mouse, controller and touch all feed one set of actions.
 export const I={mx:0,my:0,cx:0,cy:0,down:{},hit:{},rel:{},mode:'key',held:{},touch:false,wheel:0};
-const KEY={KeyU:'lp',KeyI:'hp',KeyJ:'lk',KeyK:'hk',KeyL:'guard',KeyO:'super',KeyH:'throw',KeyF:'engage',KeyE:'use',KeyG:'leave',KeyR:'bike',Space:'jump',ShiftLeft:'sprint',ShiftRight:'sprint',KeyM:'map',Tab:'map',Escape:'pause',Enter:'ok',KeyP:'pause',KeyQ:'step'};
-const PAD={0:['lk','jump','ok'],1:['hk','use','back'],2:['lp','engage'],3:['hp','bike'],4:['guard'],5:['super'],6:['leave'],7:['sprint','throw'],8:['map'],9:['pause'],11:['step']};
+const KEY={KeyU:'lp',KeyI:'hp',KeyJ:'lk',KeyK:'hk',KeyL:'guard',KeyO:'super',KeyH:'throw',KeyF:'engage',KeyE:'use',KeyG:'leave',KeyR:'bike',Space:'jump',ShiftLeft:'sprint',ShiftRight:'sprint',KeyM:'map',Tab:'map',Escape:'pause',Enter:'ok',KeyP:'pause',KeyQ:'step',KeyC:'power',Digit1:'p1',Digit2:'p2',Digit3:'p3',Digit4:'p4',Digit5:'p5'};
+const PAD={0:['lk','jump','ok'],1:['hk','use','back'],2:['lp','engage'],3:['hp','bike'],4:['guard'],5:['mod'],6:['leave'],7:['sprint','super'],8:['map'],9:['pause'],11:['step']};
 const keys={},src={};let locked=false,mdx=0,mdy=0,tdx=0,tdy=0;const st={x:0,y:0,on:false};
 const press=(a,s)=>{src[a]??={};if(!src[a][s]){src[a][s]=1;if(!I.down[a]){I.down[a]=true;I.hit[a]=true;I.held[a]=0}}},release=(a,s)=>{if(src[a]?.[s]){delete src[a][s];if(!Object.keys(src[a]).length){I.down[a]=false;I.rel[a]=true}}};
 export function initInput(el,onMode){
@@ -20,6 +20,7 @@ export function initInput(el,onMode){
   const end=e=>{for(const t of e.changedTouches){if(t.identifier===sid){sid=null;st.on=false;st.x=st.y=0;base.style.opacity=0;knob.style.transform=''}if(t.identifier===cid)cid=null}};addEventListener('touchend',end);addEventListener('touchcancel',end);
   document.querySelectorAll('[data-act]').forEach(b=>{const A=b.dataset.act.split(' ');b.addEventListener('touchstart',e=>{I.touch=true;mode('touch');A.forEach(a=>press(a,'t'));b.classList.add('on');e.preventDefault();e.stopPropagation()},{passive:false});const up=e=>{A.forEach(a=>release(a,'t'));b.classList.remove('on')};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);b.addEventListener('mousedown',e=>{e.stopPropagation();A.forEach(a=>press(a,'t'))});b.addEventListener('mouseup',up);b.addEventListener('mouseleave',up)});
 }
+const FACE={2:'p2',3:'p3',0:'p4',1:'p5'};let modUsed=false;
 const pb={};
 export function pollInput(dt){
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
@@ -28,7 +29,7 @@ export function pollInput(dt){
   if(gp){const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;const gx=dz(gp.axes[0]||0),gy=dz(gp.axes[1]||0),rx=dz(gp.axes[2]||0),ry=dz(gp.axes[3]||0);
     if(gx||gy){x=gx;y=gy;I.setMode('pad')}if(rx||ry){I.cx+=rx*Math.abs(rx)*3.2*dt;I.cy+=ry*Math.abs(ry)*2.2*dt;I.setMode('pad')}
     if(gp.buttons[12]?.pressed)y=-1;if(gp.buttons[13]?.pressed)y=1;if(gp.buttons[14]?.pressed)x=-1;if(gp.buttons[15]?.pressed)x=1;
-    for(const b in PAD){const d=gp.buttons[b]?.pressed;if(d&&!pb[b]){I.setMode('pad');PAD[b].forEach(a=>press(a,'g'+b))}if(!d&&pb[b])PAD[b].forEach(a=>release(a,'g'+b));pb[b]=d}I.pad=gp}
+    for(const b in PAD){const d=gp.buttons[b]?.pressed;if(d&&!pb[b]){I.setMode('pad');if(b==5)modUsed=false;if(gp.buttons[5]?.pressed&&FACE[b]){modUsed=true;press(FACE[b],'g'+b)}else PAD[b].forEach(a=>press(a,'g'+b))}if(!d&&pb[b]){PAD[b].forEach(a=>release(a,'g'+b));if(FACE[b])release(FACE[b],'g'+b);if(b==5&&!modUsed)I.hit.power=true}pb[b]=d}I.pad=gp}
   I.mx=x;I.my=y;for(const a in I.down)if(I.down[a])I.held[a]=(I.held[a]||0)+dt;
 }
 export const endInput=()=>{I.hit={};I.rel={}};

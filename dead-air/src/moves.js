@@ -35,4 +35,8 @@ export const STY={
   producer:{...B,st:'st_kick',col:'#9affc8',glitch:1,ai:['lp','fhp','hk','bhk','dhp','fhk','hp']},
   kaoru:{...B,hk:'high',st:'st_box',col:'#ffffff',ai:['lp','lp','fhp','dhp','fhk','bhk','hk','flp','dhk']}
 };
+// What the player's buttons do. A punch button only ever punches, a kick button only ever kicks,
+// and pressing the same one again moves one step along its own list.
+export const STR={lp:['jab','cross','body','rising'],hp:['hook','over'],lk:['front','roundl','side'],hk:['round','spin']};
+export const QUICK={jab:5,cross:6,body:7,rising:9,hook:10,over:12,front:8,roundl:9,side:11,round:11,spin:15};
 export const SUPER={ren:['cross','hook','body','knee','rising'],goro:['over','hook','over','lunge','rising'],velvet:['cres','high','round','roundl','jspin'],iwao:['front','body','over','hook','rising'],hakuun:['lunge','lungel','front','side','rising'],producer:['jab','spin','cross','jspin','rising'],kaoru:['cross','body','round','spin','rising'],punk:['cross','hook','over','round','rising'],boxer:['jab','cross','body','hook','rising'],karate:['lunge','lungel','front','high','rising'],aero:['cres','round','roundl','high','jspin']};

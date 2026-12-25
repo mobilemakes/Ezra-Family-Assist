@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEAD AIR 無音放送</title>
-<meta name="claude:search" content="DEAD AIR is an open-world fighting game set in a Japanese city in 1987. You walk or ride a motorbike around Kagero City, start a side-on fight with anyone you meet, and walk away whenever you like. A full story leads through four champions to a television tower and two endings. It is drawn in 3D like 1980s anime cels, with film grain, neon and voiced scenes.">
+<meta name="claude:search" content="DEAD AIR is an open-world fighting game set in a Japanese city in 1987. You walk or ride a motorbike around Kagero City, start a side-on fight with anyone you meet, and walk away whenever you like. Every punch and kick has its own button, and Ren can throw lightning, fire and other powers, learning one from each champion he beats. A full story leads through four champions to a television tower and two endings. It is drawn in 3D like 1980s anime cels, with rain-wet neon streets and voiced scenes.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
@@ -16,7 +16,7 @@
     <div id="clock">3:00</div>
     <div class="side r"><b id="en"></b><div class="bar"><i class="d"></i><i class="h"></i></div><div class="pips"></div><div class="met"><i></i></div></div>
   </div>
-  <div id="combo"></div><div id="word"></div>
+  <div id="pow" hidden></div><div id="mv"></div><div id="combo"></div><div id="word"></div>
   <div id="leave" hidden><i></i><span>Walking away</span></div>
   <div id="obj"></div><div id="mark"><em></em><span></span></div>
   <div id="prompt"></div><div id="toast"></div><div id="tip"></div>
@@ -29,8 +29,8 @@
 <div id="card" hidden><b></b><p></p></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="touch" hidden>
-  <div class="roam"><button data-act="engage ok" class="b1">Fight</button><button data-act="use" class="b2">Talk</button><button data-act="sprint" class="b3">Run</button><button data-act="bike" class="b4">Bike</button></div>
-  <div class="fight"><button data-act="lp" class="f1">拳<small>light</small></button><button data-act="hp" class="f2">拳<small>heavy</small></button><button data-act="lk" class="f3">蹴<small>light</small></button><button data-act="hk" class="f4">蹴<small>heavy</small></button><button data-act="guard" class="f5">守<small>guard</small></button><button data-act="throw" class="f6">投<small>throw</small></button><button data-act="step" class="f7">避<small>dodge</small></button><button data-act="super" class="f8">極</button><button data-act="leave" class="f9">Walk away</button></div>
+  <div class="roam"><button data-act="engage ok" class="b1">Fight</button><button data-act="use" class="b2">Talk</button><button data-act="sprint" class="b3">Run</button><button data-act="bike" class="b4">Bike</button><button data-act="power" class="b5 pwb" hidden>Power</button><button class="b6 chg" hidden>Next</button></div>
+  <div class="fight"><button data-act="lp" class="f1">Punch</button><button data-act="hp" class="f2">Heavy<br>punch</button><button data-act="lk" class="f3">Kick</button><button data-act="hk" class="f4">Heavy<br>kick</button><button data-act="guard" class="f5">Guard</button><button data-act="step" class="f7">Dodge</button><button data-act="power" class="fp pwb" hidden>Power</button><button class="fc chg" hidden>Next</button><button data-act="super" class="f8" hidden>Over&shy;drive</button><button data-act="leave" class="f9">Walk away</button></div>
   <div class="top"><button data-act="map">Map</button><button data-act="pause">Menu</button></div>
 </div>
 <div id="map" hidden><canvas></canvas><p></p></div>

@@ -1,7 +1,7 @@
 import {I} from './input.js';import {SFX} from './audio.js';import {WHO} from './script.js';
 import {CELL,HALF,SEA,PLACES,STOPS,avenue,cell,heightAt} from './layout.js';
 const $=s=>document.querySelector(s),T={};const later=(k,f,ms)=>{clearTimeout(T[k]);T[k]=setTimeout(f,ms)};
-const KEY={use:'E',engage:'F',ok:'Enter',leave:'G',lp:'U',hp:'I',lk:'J',hk:'K',guard:'L',super:'O',throw:'H',step:'Q',bike:'R'},TN={use:'Talk',engage:'Fight',leave:'Walk away',guard:'守',throw:'投',super:'極',step:'避',lp:'light 拳',hp:'heavy 拳',lk:'light 蹴',hk:'heavy 蹴'};
+const KEY={use:'E',engage:'F',ok:'Enter',power:'C',leave:'G',lp:'U',hp:'I',lk:'J',hk:'K',guard:'L',super:'O',throw:'H',step:'Q',bike:'R'},TN={use:'Talk',engage:'Fight',leave:'Walk away',guard:'守',throw:'投',super:'極',step:'避',lp:'light 拳',hp:'heavy 拳',lk:'light 蹴',hk:'heavy 蹴'};
 export const cap=a=>I.mode=='key'?`<kbd>${KEY[a]}</kbd>`:'';
 const flash=(id,html,ms,cls='on')=>{const e=$(id);e.innerHTML=html;e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls);later(id,()=>e.classList.remove(cls),ms)};
 let bars=null;
@@ -9,8 +9,12 @@ export const ui={
   mode(m){document.body.classList.remove('mroam','mfight','mscene');document.body.classList.add('m'+m);if(m!='roam')$('#area').classList.remove('on');if(m=='scene'){$('#ko').hidden=true;$('#vs').hidden=true}},
   touch(v){document.body.classList.toggle('tch',v);$('#touch').hidden=!v},
   fightOn(f,time){$('#bars').hidden=false;$('#pn').textContent='Ren';$('#en').textContent=f.o.title||f.e.name;$('#clock').textContent=time;bars=[...document.querySelectorAll('#bars .side')].map(s=>({s,d:s.querySelector('.d'),h:s.querySelector('.h'),m:s.querySelector('.met'),mi:s.querySelector('.met i'),p:s.querySelector('.pips'),n:-1}))},
-  fightOff(){$('#bars').hidden=true;$('#leave').hidden=true;$('#combo').classList.remove('on');$('#tip').classList.remove('on')},
-  fight(f){if(!bars)return;[f.p,f.e].forEach((x,i)=>{const b=bars[i];b.h.style.transform=`scaleX(${Math.max(0,x.hp/x.max)})`;b.d.style.transform=`scaleX(${Math.max(0,x.disp/x.max)})`;b.mi.style.transform=`scaleX(${x.met/100})`;b.m.classList.toggle('full',x.met>=100);b.s.classList.toggle('low',x.hp/x.max<.28);const n=x.bars*10+x.bar;if(b.n!=n){b.n=n;b.p.innerHTML=x.bars>1?Array.from({length:x.bars},(_,k)=>`<i class="${k>=x.bars-x.bar?'x':''}"></i>`).join(''):''}});const l=$('#leave');l.hidden=f.leaveT<=.02||!!f.over;if(!l.hidden)l.firstElementChild.style.transform=`scaleX(${Math.min(1,f.leaveT/.7)})`;const s=$('#touch .f8');s.classList.toggle('dim',f.p.met<100)},
+  fightOff(){$('#bars').hidden=true;$('#pow').hidden=true;$('#leave').hidden=true;$('#combo').classList.remove('on');$('#tip').classList.remove('on')},
+  fight(f){if(!bars)return;[f.p,f.e].forEach((x,i)=>{const b=bars[i];b.h.style.transform=`scaleX(${Math.max(0,x.hp/x.max)})`;b.d.style.transform=`scaleX(${Math.max(0,x.disp/x.max)})`;b.mi.style.transform=`scaleX(${x.met/100})`;b.m.classList.toggle('full',x.met>=100);b.s.classList.toggle('low',x.hp/x.max<.28);const n=x.bars*10+x.bar;if(b.n!=n){b.n=n;b.p.innerHTML=x.bars>1?Array.from({length:x.bars},(_,k)=>`<i class="${k>=x.bars-x.bar?'x':''}"></i>`).join(''):''}});const l=$('#leave');l.hidden=f.leaveT<=.02||!!f.over;if(!l.hidden)l.firstElementChild.style.transform=`scaleX(${Math.min(1,f.leaveT/.7)})`;const s=$('#touch .f8');s.hidden=f.p.met<100;const w=this.pw,no=!w||f.p.met<w.cost;if(this.no!==no){this.no=no;$('#pow').classList.toggle('dim',no);$('#touch .fp').classList.toggle('dim',no)}},
+  // which power is ready: its button on a phone, a small line by the gauge everywhere else
+  power(w,more){this.pw=w;this.no=null;const e=$('#pow');e.hidden=!w;for(const b of document.querySelectorAll('.pwb'))b.hidden=!w;if(more!=null)for(const b of document.querySelectorAll('.chg'))b.hidden=!more||!w;if(!w)return;e.innerHTML=`<b style="color:${w.col}">${w.j}</b> ${w.n}`;for(const b of document.querySelectorAll('.pwb')){b.style.setProperty('--pc',w.col);b.innerHTML=`<b>${w.j.slice(0,2)}</b><small>Power</small>`}},
+  move(n,j,c,me){const e=$('#mv');e.style.setProperty('--pc',c);e.className=me?'':'e';flash('#mv',`<b>${j}</b><span>${n}</span>`,1000)},
+  need(full){flash('#toast',full?'Overdrive needs a full blue gauge.':'Not enough signal. Land some hits, or wait a moment.',1300)},
   combo(n,d){flash('#combo',`${n} hits<small>${d} damage</small>`,900)},word(a,j){flash('#word',`${j} <span style="font-size:.5em">${a.charAt(0)+a.slice(1).toLowerCase()}</span>`,650)},
   go(){flash('#word','始め！',600)},phase(o){flash('#word','まだまだ！',900)},
   super(n,me){const e=$('#sup');e.hidden=false;e.className=me?'':'e';e.querySelector('b').textContent=(WHO[n]||['','闘'])[1];e.querySelector('span').textContent='Overdrive';later('sup',()=>e.hidden=true,900)},

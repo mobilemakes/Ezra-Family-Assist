@@ -109,10 +109,10 @@ epilogue:[
  L('kaoru','Let her have it. Hey, Ren? Race you to the water.','beach2',{m:'Joy'})],
 };
 export const BOSS={
- goro:{sty:'goro',hp:125,bars:2,ai:.42,tech:'fhp',tn:'Yanagi Charge',tj:'柳町特攻',how:'toward + heavy punch',chan:'relay 1',place:'goro',hood:'Yanagi Old Town',at:'in Yanagi Old Town'},
- velvet:{sty:'velvet',hp:120,bars:2,ai:.5,tech:'bhk',tn:'Noctiluca Spin',tj:'夜光旋風',how:'away + heavy kick',place:'velvet',hood:'the neon district',at:'in the neon district'},
- iwao:{sty:'iwao',hp:150,bars:2,ai:.46,tech:'bhp',tn:'Pier Nine Hammer',tj:'九番槌',how:'away + heavy punch',place:'iwao',hood:'the harbour',at:'at the harbour'},
- hakuun:{sty:'hakuun',hp:125,bars:2,ai:.62,tech:'fhk',tn:'Empty Gate Kick',tj:'空門蹴',how:'toward + heavy kick',place:'shrine',hood:'Tengu Mountain',at:'on Tengu Mountain'}};
+ goro:{sty:'goro',hp:125,bars:2,ai:.42,chan:'relay 1',place:'goro',hood:'Yanagi Old Town',at:'in Yanagi Old Town'},
+ velvet:{sty:'velvet',hp:120,bars:2,ai:.5,place:'velvet',hood:'the neon district',at:'in the neon district'},
+ iwao:{sty:'iwao',hp:150,bars:2,ai:.46,place:'iwao',hood:'the harbour',at:'at the harbour'},
+ hakuun:{sty:'hakuun',hp:125,bars:2,ai:.62,place:'shrine',hood:'Tengu Mountain',at:'on Tengu Mountain'}};
 export const TAPES=[
  ['Side A, track 1',-92,30,'Testing. This is Kaoru Kurose, night one. If I talk into this thing every night, maybe I won\'t lose track of what\'s real.'],
  ['The closet',-640,62,'I took the coats out of the closet today and measured the wall. There\'s a pencil mark at 171 centimetres. I\'m 165. So whose is it?'],

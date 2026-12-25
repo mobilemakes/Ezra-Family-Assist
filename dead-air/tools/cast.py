@@ -9,7 +9,7 @@ def stamp(ctx,txt,cx,cy,h,col,back=True,font='DelaGothicOne-Regular.ttf',vert=Fa
     u=((X-cx)/sc+w/2).astype(int); v=((cy-ctx.y)/sc+H/2).astype(int); ok=(u>=0)&(u<w)&(v>=0)&(v<H)&((ctx.nz<-.1) if back else (ctx.nz>.1))
     m=np.zeros(ctx.x.shape,bool); m[ok]=a[v[ok],u[ok]]>120; ctx.C[m]=hexc(col)
 def P_body(c,s):
-    skin=SK[s.get('skin','fair')]; c.C[:]=hexc(skin); m=s['sex']=='m'; hy,cy,ny=c.h('hips'),c.h('chest'),c.h('neck'); arm=c.B['leftUpperArm'][0]; wr=c.B['leftHand'][0]; el=c.B['leftLowerArm'][0]
+    skin=SK[s.get('skin','fair')]; c.C[:]=hexc(skin); c.S[:]=True; m=s['sex']=='m'; hy,cy,ny=c.h('hips'),c.h('chest'),c.h('neck'); arm=c.B['leftUpperArm'][0]; wr=c.B['leftHand'][0]; el=c.B['leftLowerArm'][0]
     dk=hexc(skin)*.74+np.array([26,2,20.])*.6
     # neck shadow + musculature drawn as hard cel shapes
     c.C[(c.y>ny-.005)&(c.y<ny+.10)&(c.ax<.09)&(c.nz>-.3)]=dk
@@ -26,12 +26,11 @@ def tank(col,neck=.05,strap=.115,trim=None,hem=None):
         top=np.where(c.nz>0,ny-.105+ (c.ax/.09)**2*.10,ny-.05+(c.ax/.09)**2*.06)
         m=(c.y<top)&(c.y>(hem if hem else hy-.1))&(c.ax<strap+ .05*ss(cy+.02,cy-.06,c.y)+(.0 if s['sex']=='m' else 0))
         if trim: c.C[(c.y<top+.009)&(c.y>hy-.1)&(c.ax<strap+.009+.05*ss(cy+.02,cy-.06,c.y))]=hexc(trim)
-        c.C[m]=hexc(col); f=m&((np.abs(c.x*1.3+(c.y-cy)-.02)<.006)|(np.abs(c.x*1.5-(c.y-cy)-.13)<.005))&(c.nz>.2); c.C[f]=hexc(col)*.72
+        c.C[m]=hexc(col); 
     return f
 def legs(col,lo=0,stripe=None,sh=None):
     def f(c,s):
         hy=c.h('hips'); m=(c.y<hy+.07)&(c.y>lo)&(c.ax<.24); c.C[m]=hexc(col)
-        k=c.h('leftLowerLeg'); q=m&(((np.abs((c.y-k)-.05-(c.x%.07)*.6)<.006))|((np.abs((c.y-hy)+.12+(c.ax)*.7)<.005)))&(c.nz>.1); c.C[q]=hexc(sh) if sh else hexc(col)*.62+20
         if stripe: c.C[m&(np.abs(c.nx)>.86)&(np.sign(c.nx)==np.sign(c.x))]=hexc(stripe)
     return f
 def band(b0,b1,col,arm=True,line=None):
@@ -216,23 +215,38 @@ def build(name):
         for p in body: puff(p,lambda v:s['puffleg']*ss(.13,.18,v[:,1])*ss(.47,.42,v[:,1])*(np.abs(v[:,0])<.25)*(1 if 1 else 0))
     for p in bot: puff(p,s.get('puffb',0))
     for p in top: puff(p,s.get('pufft',0))
-    # ---- paint atlas
-    A=Image.new('RGBA',(2048,2048),(0,0,0,0))
+    # ---- paint atlas, twice the size and filtered down so no edge has stairs
+    everything=F+prims+body+top+bot+sho
+    for p in top+bot+body: renorm(p)
+    occlusion(everything)
+    A=Image.new('RGBA',(AW,AH),(0,0,0,0)); K2=2
     def paste(k,im): A.paste(im.resize((LAY[k][2],LAY[k][3]),Image.LANCZOS) if im.size!=LAY[k][2:] else im,LAY[k][:2])
-    def paint(k,ps,fn,shc=.62,hic=1,ta=1.0,orig=None,tint=(64,48,120)):
+    def paint(k,ps,fn,shc=.62,hic=1,ta=1.0,orig=None,ao=(.50,.30),mat=CLOTH,grad=.10):
         if not ps: return
-        size=LAY[k][2:]; P,N,M=posmap(ps,size); c=Pt(P,N,M,B); c.C=np.zeros(P.shape); fn(c,s)
-        sh,hi=tone(orig or ps[0]['tex'],size,ta); a=cel(None,c.C,sh,hi,shc,tint,hic); al=np.full(P.shape[:2]+(1,),255.)
-        if k=='top' and tk=='coat': al[...,0]=np.where((np.asarray(ps[0]['tex'].resize(size))[...,3]>110)|(P[...,1]>hy+.02),255,0)
-        paste(k,Image.fromarray(np.concatenate([np.clip(a,0,255),al],-1).astype(np.uint8)))
-    paint('body',body,P_body,.80,.35,.62,tint=(150,60,90)); 
+        size=(LAY[k][2]*K2,LAY[k][3]*K2); P,N,M,O=posmap(ps,size); c=Pt(P,N,M,B); c.C=np.zeros(P.shape,np.float32); fn(c,s)
+        sk=skinmask(c.C)&(c.S if k in('body','face') else skinmask(c.C)); sh,dp,hi=tone(orig or ps[0]['tex'],size,ta,k=K2)
+        rs=np.random.RandomState(7); wob=ndi.zoom(ndi.gaussian_filter(rs.randn(size[1]//16,size[0]//16),2.2),16,order=1)[:size[1],:size[0]]*.16
+        o1=ss(ao[0]+.035,ao[0]-.035,O+wob*.35); o2=ss(ao[1]+.03,ao[1]-.03,O+wob*.3); f=np.where(sk,.42,1.); sh=np.maximum(sh*f*hic_(hic),o1); dp=np.maximum(dp*f*hic_(hic)*.8,o2)
+        base=c.C; y=P[...,1]; t=ss(y[M].min(),y[M].max(),y) if M.any() else 1; gr=(1-grad*.8+grad*1.4*t+wob*.12)[...,None]
+        col=np.clip(base*gr,0,255); a1=np.where(sk[...,None],shade(base,1,True),shade(base,1)); a2=np.where(sk[...,None],shade(a1,.55,True),shade(a1,.72)); lt=np.minimum(255,base*np.where(sk[...,None],1.05,1.17)+np.where(sk[...,None],7,16))
+        soft=ss(ao[0]+.24,ao[0],O)[...,None]*.42; col=col*(1-soft)+a1*soft; h=(hi*hic*np.where(sk,.35,.85)*(1-o1))[...,None]; col=col*(1-h)+lt*h
+        if sk.any(): bl=(ss(.72,.52,O)*sk*.30)[...,None]; col=col*(1-bl)+np.minimum(255,base*np.array([1.02,.80,.74]))*bl
+        for m,q in((sh,a1),(dp,a2)): col=col*(1-m[...,None])+q*m[...,None]
+        al=np.where(sk,SKIN,mat).astype(np.float32)
+        if k=='top' and tk=='coat': al=np.where((np.asarray(ps[0]['tex'].resize(size))[...,3]>110)|(P[...,1]>hy+.02),al,0)
+        rgb=Image.fromarray(np.clip(col,0,255).astype(np.uint8)).resize(LAY[k][2:],Image.LANCZOS); rgb.putalpha(Image.fromarray(np.clip(al,0,255).astype(np.uint8)).resize(LAY[k][2:],Image.BOX)); paste(k,rgb)
+    sc=[hexc(v) for v in SK.values()]
+    def skinmask(C):
+        m=np.zeros(C.shape[:2],bool); b=hexc(SK[s.get('skin','fair')]); n=C/(C.sum(-1,keepdims=True)+1e-6); m|=(np.abs(n-b/b.sum()).sum(-1)<.075)&(C.sum(-1)>b.sum()*.55); return m
+    hic_=lambda h:1.
+    paint('body',body,P_body,.80,.35,.62,ao=(.34,.16),grad=.04)
     if top: paint('top',top,s['paint_top'],.60,1,1.05)
-    if bot: paint('bottom',bot,s['bottom'],.60,1,1.0)
-    if sho: paint('shoes',sho,s['shoes'],.7,.6,.7)
+    if bot: paint('bottom',bot,s['bottom'],.60,1,1.0,ao=(.42,.24),grad=.20)
+    if sho: paint('shoes',sho,s['shoes'],.7,.6,.7,mat=GLOSS,ao=(.34,.2))
     if F:
         sk=[p for p in F if 'Face_00_SKIN' in p['mat']]; skin=hexc(SK[s.get('skin','fair')])
         def fp(c,s):
-            c.C[:]=skin; f=[p for p in F if 'FaceMouth' in p['mat']][0]['pos']; my=f[:,1].mean(); e=H.eye
+            c.C[:]=skin; c.S[:]=True; f=[p for p in F if 'FaceMouth' in p['mat']][0]['pos']; my=f[:,1].mean(); e=H.eye
             fr=c.nz>.1; nb=(e*.40+my*.60)
             c.C[fr&(c.x<-.0008)&(c.x>-.0095*np.clip((nb+.020-c.y)/.024,0,1))&(c.y>nb-.003)&(c.y<nb+.020)]=skin*.74+[20,0,14]
             c.C[fr&(np.abs(c.y-(my-.017))<.0016)&(c.ax<.009)]=skin*.78+[14,0,10]
@@ -240,25 +254,24 @@ def build(name):
                 l=fr&(((c.x/.0195)**2+((c.y-(my+.0005))/np.where(c.y>my,.0052,.0066))**2)<1); c.C[l]=hexc(s['lip']); c.C[l&(np.abs(c.y-my)<.0008)]=hexc(s['lip'])*.4
             else: c.C[fr&(np.abs(c.y-my+.0010)<.0011)&(c.ax<.021)]=[70,26,40]
             if sex=='f': 
-                for sg in(-1,1): c.C[fr&(np.hypot((c.x-sg*.048)/.016,(c.y-(e-.030))/.0065)<1)]=skin*.86+np.array([238,96,96])*.14
-            else:
+                for sg in(-1,1): w=(np.exp(-(np.hypot((c.x-sg*.050)/.017,(c.y-(e-.032))/.011)**2))*fr*.34)[...,None]; c.C[:]=c.C*(1-w)+np.array([240,120,112.])*w
+            elif name in('goro','iwao','hakuun','salary','aloha'):
                 for sg in(-1,1): c.C[fr&(np.abs((c.ax-.050)*1.0+(c.y-(my+.012))*.55)<.0011)&(c.y<my+.028)&(c.y>my-.012)]=skin*.76+[14,0,10]
-            c.C[(c.y<H.chin-.0)&(c.nz<.25)]=skin*.76+[18,0,14]; c.C[(c.ny<-.55)&(c.y<my-.02)]=skin*.76+[18,0,14]
-        paint('face',sk,fp,1,0,.01)
+            c.C[(c.y<H.chin-.0)&(c.nz<.25)]=skin*[.90,.74,.74]; c.C[(c.ny<-.62)&(c.y<my-.024)]=skin*[.90,.74,.74]
+        paint('face',sk,fp,1,0,.01,ao=(.30,.12),grad=0)
         G=lambda k:[p for p in F if k in p['mat']][0]['tex']
         paste('iris',irisimg(s['iris'])); paste('lash',recolor(G('Eyelash'),'#1a0f22',(512,128))); paste('line',recolor(G('Eyeline'),'#1a0f22',(512,128),110)); paste('brow',recolor(G('FaceBrow'),s.get('face',{}).get('browcol') or s['hc'][2],(512,128),70)); paste('white',recolor(G('EyeWhite'),'#f4f0f2',(256,128),60)); 
-        mt=G('FaceMouth').resize((256,256)); q=mt.convert('P',palette=Image.ADAPTIVE,colors=6).convert('RGB').convert('RGBA'); paste('mouth',q)
+        mt=G('FaceMouth').resize((256,256)); q=mt.convert('P',palette=Image.ADAPTIVE,colors=6).convert('RGB').convert('RGBA'); q.putalpha(EYE); paste('mouth',q)
     if s.get('hair'): paste('hair',hairimg(*[s['hc'][i] for i in(0,1,2)]))
-    S=Image.new('RGBA',(256,256)); d=ImageDraw.Draw(S)
-    for i,h in enumerate(sw): d.rectangle([i%4*64,i//4*64,i%4*64+63,i//4*64+63],fill=h)
+    S=Image.new('RGBA',(128,128)); d=ImageDraw.Draw(S)
+    for i,h in enumerate(sw): d.rectangle([i%4*32,i//4*32,i%4*32+31,i//4*32+31],fill=(*[int(v) for v in hexc(h)],CLOTH if h=='#10ff20' else GLOSS))
     paste('sw',S)
     # ---- merge
     def key(p):
         m=p['mat']
         for k,t in(('EyeIris','iris'),('Eyelash','lash'),('Eyeline','line'),('FaceBrow','brow'),('EyeWhite','white'),('FaceMouth','mouth'),('Face_00_SKIN','face'),('Body_00','body'),('Tops','top'),('Bottoms','bottom'),('Shoes','shoes'),('hair','hair'),('sw','sw')):
             if k in m: return t
-    allp=F+prims+body+top+bot+sho; 
-    for p in top+bot+body: renorm(p)
+    allp=F+prims+body+top+bot+sho
     NB=reshape(allp,B,s['shape']); 
     fc=np.array([0,NB['head'][1]+.06,NB['head'][2]+.02])
     for p in F:
@@ -268,7 +281,7 @@ def build(name):
         if not ps: continue
         pos=np.concatenate([p['pos'] for p in ps]);nr=np.concatenate([p['nrm'] for p in ps]);J=np.concatenate([p['J'] for p in ps]);Wt=np.concatenate([p['W'] for p in ps]);uv=[];ix=[];o=0;ol=[]
         for p in ps:
-            k=key(p); x,y,w,h=LAY[k]; q=np.clip(p['uv'],0.002,.998); uv.append(np.stack([(x+q[:,0]*w)/2048,(y+q[:,1]*h)/2048],1)); ix.append(p['idx']+o); o+=len(p['pos']); ol.append(np.full(len(p['pos']),{'iris':0,'lash':0,'line':0,'white':0,'brow':0,'mouth':0,'face':.6,'hair':1.0}.get(k,.95 if k!='sw' else .8)))
+            k=key(p); x,y,w,h=LAY[k]; q=np.clip(p['uv'],0.002,.998); uv.append(np.stack([(x+q[:,0]*w)/AW,(y+q[:,1]*h)/AH],1)); ix.append(p['idx']+o); o+=len(p['pos']); ol.append(np.full(len(p['pos']),{'iris':0,'lash':0,'line':0,'white':0,'brow':0,'mouth':0,'face':.6,'hair':1.0}.get(k,.95 if k!='sw' else .8)))
         srt=np.argsort(-Wt,1);J=np.take_along_axis(J,srt,1);Wt=np.take_along_axis(Wt,srt,1);Wt/=Wt.sum(1,keepdims=True)
         out[g]=dict(pos=pos,nrm=nr,uv=np.concatenate(uv),J=J,W=Wt,idx=np.concatenate(ix),ol=np.concatenate(ol),mor=[np.concatenate([p['morph'].get(m,np.zeros_like(p['pos'])) for p in ps]) for m in MO] if g=='face' else [])
     return out,NB,A,MO
@@ -286,8 +299,8 @@ def export(name,od):
         hdr['meshes'][g]=h
     open(f'{od}/{name}.json','w').write(json.dumps(hdr,separators=(',',':'))); open(f'{od}/{name}.bin','wb').write(blob)
     # bleed colour under transparent texels so mips stay clean
-    a=np.asarray(A).copy(); m=a[...,3]>10; ix=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True); a[...,:3]=a[ix[0],ix[1]][...,:3]; Image.fromarray(a).save(f'{od}/{name}.png'); 
-    im=Image.fromarray(a); im.save(f'{od}/{name}.webp',quality=86,method=6,exact=True)
+    a=np.asarray(A).copy(); m=a[...,3]>60; ix=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True); a[...,:3]=a[ix[0],ix[1]][...,:3]; 
+    im=Image.fromarray(a); im.save(f'{od}/{name}.webp',quality=84,method=6,exact=True)
     print(name,{g:(len(m['pos']),len(m['idx'])) for g,m in out.items()},len(blob)//1024,'KB',os.path.getsize(f'{od}/{name}.webp')//1024,'KB',hdr['height'])
 if __name__=='__main__':
     od='../game/chars'; os.makedirs(od,exist_ok=True)

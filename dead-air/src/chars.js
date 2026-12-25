@@ -4,12 +4,13 @@ import * as T from 'three';
 import {toon,outline} from './toon.js';
 const cache={};
 const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
-export let TEXSIZE=2048; export const setTex=n=>TEXSIZE=n;
+// atlas scale: the main cast keeps full detail, passers-by share a smaller one
+const CROWD=new Set(['punk','boxer','karate','aero','salary','office','aloha','youth']);export const TEX={hero:1,crowd:.75};
 export async function loadChar(n){
   return cache[n]??=(async()=>{
     const [h,b,im]=await Promise.all([fetch(`chars/${n}.json`).then(r=>r.json()),loadData(`chars/${n}.data.json`),img(`chars/${n}.webp`)]);
-    let src=im;if(TEXSIZE<2048){const c=document.createElement('canvas');c.width=c.height=TEXSIZE;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,TEXSIZE,TEXSIZE);src=c}
-    const map=new T.Texture(src);map.flipY=false;map.colorSpace=T.NoColorSpace;map.anisotropy=4;map.minFilter=T.LinearMipmapLinearFilter;map.needsUpdate=true;
+    let src=im;const k=CROWD.has(n)?TEX.crowd:TEX.hero;if(k<1){const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);src=c}
+    const map=new T.Texture(src);map.flipY=false;map.colorSpace=T.NoColorSpace;map.anisotropy=8;map.minFilter=T.LinearMipmapLinearFilter;map.needsUpdate=true;
     const G={};
     for(const [g,m] of Object.entries(h.meshes)){
       const geo=new T.BufferGeometry(),A=(C,[o,c])=>new C(b,o,c);
@@ -30,8 +31,8 @@ export class Figure{
     P.forEach(([n,p,w],i)=>{const b=new T.Bone();b.name=n;L.push(b);this.bones[n]=b;if(p>=0){L[p].add(b);const q=P[p][2];b.position.set(w[0]-q[0],w[1]-q[1],w[2]-q[2])}else b.position.set(...w);this.rest[n]=b.position.clone()});
     this.root.add(L[0]);this.root.updateMatrixWorld(true);this.skel=new T.Skeleton(L);this.meshes=[];this.mats=[];this.lines=[];
     for(const [g,geo] of Object.entries(d.G)){
-      const m=toon(d.map,{gloss:o.gloss??0,tv:d.h.name=='producer',side:T.DoubleSide});const s=new T.SkinnedMesh(geo,m);s.bind(this.skel,new T.Matrix4());s.castShadow=o.shadow??true;s.receiveShadow=g=='body';s.frustumCulled=false;this.root.add(s);this.meshes.push(s);this.mats.push(m);
-      if(o.line!==false){const lm=outline(d.map,o.lw);const l=new T.SkinnedMesh(geo,lm);l.bind(this.skel,new T.Matrix4());l.frustumCulled=false;l.renderOrder=1;this.root.add(l);this.lines.push(l);if(s.morphTargetInfluences)l.morphTargetInfluences=s.morphTargetInfluences}
+      const m=toon(d.map,{tv:d.h.name=='producer',side:T.DoubleSide});const s=new T.SkinnedMesh(geo,m);s.bind(this.skel,new T.Matrix4());s.castShadow=o.shadow??true;s.receiveShadow=g=='body';s.boundingSphere=geo.boundingSphere.clone();this.root.add(s);this.meshes.push(s);this.mats.push(m);
+      if(o.line!==false){const lm=outline(d.map,o.lw);const l=new T.SkinnedMesh(geo,lm);l.bind(this.skel,new T.Matrix4());l.boundingSphere=geo.boundingSphere.clone();l.renderOrder=1;this.root.add(l);this.lines.push(l);if(s.morphTargetInfluences)l.morphTargetInfluences=s.morphTargetInfluences}
       if(g=='face')this.face=s;
     }
     this.hipY=P[0][2][1];this.height=d.h.height;this.sex=d.h.sex;

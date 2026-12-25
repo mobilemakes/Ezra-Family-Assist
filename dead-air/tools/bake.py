@@ -8,7 +8,10 @@ def src(n):
     return _c[n]
 def hexc(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16) for i in(0,2,4)],float)
 def ss(a,b,x): t=np.clip((x-a)/(b-a+1e-9),0,1); return t*t*(3-2*t)
-LAY=dict(body=(0,0,1024,1024),top=(1024,0,1024,1024),bottom=(0,1024,1024,1024),face=(1024,1024,512,512),iris=(1536,1024,512,256),lash=(1536,1280,512,128),line=(1536,1408,512,128),brow=(1024,1536,512,128),white=(1536,1536,256,128),mouth=(1792,1536,256,256),shoes=(1024,1664,384,384),hair=(1408,1792,256,256),sw=(1664,1792,256,256))
+AW,AH=2048,3072
+LAY=dict(body=(0,0,1024,1024),top=(1024,0,1024,1024),bottom=(0,1024,1024,1024),face=(1024,1024,1024,1024),hair=(0,2048,1024,512),iris=(1024,2048,1024,512),shoes=(0,2560,512,512),lash=(512,2560,512,128),line=(512,2688,512,128),brow=(512,2816,512,128),sw=(512,2944,128,128),mouth=(1024,2560,256,256),white=(1280,2560,256,128))
+# the atlas alpha says what a texel is made of, so the shader can light skin, hair and cloth differently
+CLOTH,GLOSS,HAIR,SKIN,EYE=255,235,215,195,175
 BASE={'m':'Sakurada_Fumiriya','f':'AvatarSample_D_Darkness'}
 # ---------- geometry helpers
 def cp(p): q=dict(p); q['pos']=p['pos'].copy(); q['nrm']=p['nrm'].copy(); q['uv']=p['uv'].copy(); q['J']=p['J'].copy(); q['W']=p['W'].copy(); q['idx']=p['idx'].copy(); q['morph']={k:v.copy() for k,v in p['morph'].items()}; return q
@@ -57,7 +60,7 @@ def keep(p,m):
     p['morph']={a:b[u] for a,b in p['morph'].items()}; p['idx']=inv.reshape(-1,3); return p
 # ---------- uv position maps
 def posmap(prims,size):
-    w,h=size; P=np.zeros((h,w,3));N=np.zeros((h,w,3));M=np.zeros((h,w),bool)
+    w,h=size; P=np.zeros((h,w,3),np.float32);N=np.zeros((h,w,3),np.float32);M=np.zeros((h,w),bool);O=np.ones((h,w),np.float32)
     for p in prims:
         uv=p['uv']*[w,h]-.5
         for t in p['idx']:
@@ -67,23 +70,41 @@ def posmap(prims,size):
             if abs(d)<1e-9: continue
             X,Y=np.meshgrid(np.arange(x0,x1),np.arange(y0,y1)); l0=((b[1]-c[1])*(X-c[0])+(c[0]-b[0])*(Y-c[1]))/d; l1=((c[1]-a[1])*(X-c[0])+(a[0]-c[0])*(Y-c[1]))/d; l2=1-l0-l1
             q=(l0>=-.02)&(l1>=-.02)&(l2>=-.02); L=np.stack([l0,l1,l2],-1)[q]
-            P[Y[q],X[q]]=L@p['pos'][t]; N[Y[q],X[q]]=L@p['nrm'][t]; M[Y[q],X[q]]=1
-    d,ix=ndi.distance_transform_edt(~M,return_indices=True); P=P[ix[0],ix[1]];N=N[ix[0],ix[1]]
-    return P,N/(np.linalg.norm(N,axis=-1,keepdims=True)+1e-9),M
+            P[Y[q],X[q]]=L@p['pos'][t]; N[Y[q],X[q]]=L@p['nrm'][t]; O[Y[q],X[q]]=L@p['ao'][t]; M[Y[q],X[q]]=1
+    d,ix=ndi.distance_transform_edt(~M,return_indices=True); P=P[ix[0],ix[1]];N=N[ix[0],ix[1]];O=O[ix[0],ix[1]]
+    return P,N/(np.linalg.norm(N,axis=-1,keepdims=True)+1e-9),M,O
 _pm={}
-def tone(img,size,amt=1.0,sig=26):
+def tone(img,size,amt=1.0,sig=26,k=1):
+    """read the folds out of the source texture: soft masks for shadow, deep crease and light"""
     a=np.asarray(img.convert('RGB').resize(size,Image.LANCZOS),float)@[.3,.59,.11]
     al=np.asarray(img.resize(size,Image.LANCZOS))[...,3]>40
-    a=np.where(al,a,a[al].mean() if al.any() else 0); b=ndi.gaussian_filter(a,sig); s=ndi.gaussian_filter((a-b)**2,sig*1.6)**.5+1.5
-    z=ndi.gaussian_filter((a-b)/s,1.2); return (z<-.75/amt),(z>1.15/amt)
-def cel(rgb,base,sh,hi,shc=.60,tint=(64,48,120),hic=1.0):
-    """flat colour with one hard shadow and one hard light"""
-    out=base.astype(float).copy(); t=np.array(tint,float)
-    out[sh]=out[sh]*shc+t*(1-shc)*.42
-    if hic>0: out[hi]=np.minimum(255,out[hi]*(1+.16*hic)+12*hic)
-    return out
+    a=np.where(al,a,a[al].mean() if al.any() else 0); b=ndi.gaussian_filter(a,sig*k); s=ndi.gaussian_filter((a-b)**2,sig*1.6*k)**.5+1.5
+    z=ndi.gaussian_filter((a-b)/s,1.8*k); e=.16
+    return ss(-.62/amt+e,-.62/amt-e,z),ss(-1.55/amt+e,-1.55/amt-e,z),ss(1.05/amt-e,1.05/amt+e,z)
+def shade(c,k=1.0,skin=False):
+    """anime shadow colour: darker, but richer and turned toward violet (or warm red on skin)"""
+    m=np.array([.90,.70,.68] if skin else [.62,.55,.75]); l=(c@[.3,.59,.11])[...,None]; q=l+(c-l)*(1.06 if skin else 1.20)
+    return np.clip(c*(1-k)+np.clip(q,0,255)*m*k,0,255)
+def occlusion(prims,n=110,res=.011,seed=3):
+    """ambient occlusion per vertex, from point-splat depth maps seen from all around"""
+    rs=np.random.RandomState(seed); pts=[]
+    for p in prims:
+        v=p['pos'][p['idx']]; ar=np.linalg.norm(np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]),axis=1)/2; k=np.maximum(1,np.ceil(ar/(res*res*.22)).astype(int)).clip(1,400); t=np.repeat(np.arange(len(v)),k); a=rs.rand(len(t),2); f=a.sum(1)>1; a[f]=1-a[f]; pts.append(v[t,0]+(v[t,1]-v[t,0])*a[:,:1]+(v[t,2]-v[t,0])*a[:,1:])
+    pts=np.concatenate(pts); g=np.arange(n)+.5; ph=np.arccos(1-2*g/n); th=np.pi*(1+5**.5)*g; D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1)
+    V=np.concatenate([p['pos'] for p in prims]); N=np.concatenate([p['nrm'] for p in prims]); hit=np.zeros(len(V)); tot=np.zeros(len(V))+1e-6
+    for d in D:
+        u,w=frame(d); q=np.stack([pts@u,pts@w],1); o=q.min(0); ij=((q-o)/res).astype(int); W=ij.max(0)+3; z=np.full(W[0]*W[1],-9.); np.maximum.at(z,ij[:,0]*W[1]+ij[:,1],pts@d)
+        VV=V+N*.009; r=np.stack([VV@u,VV@w],1); r=((r-o)/res).astype(int).clip(0,W-1); c=(N@d).clip(0)*(1.25 if d[1]>0 else .8); see=z[r[:,0]*W[1]+r[:,1]]<VV@d+.012; hit+=c*see; tot+=c
+    A=hit/tot; k=0
+    for p in prims:
+        m=len(p['pos']); a=A[k:k+m].copy(); i=p['idx']
+        for _ in range(2):
+            s=np.zeros(m);w=np.zeros(m)+1e-6
+            for x,y in((0,1),(1,2),(2,0)): np.add.at(s,i[:,x],a[i[:,y]]);np.add.at(w,i[:,x],1);np.add.at(s,i[:,y],a[i[:,x]]);np.add.at(w,i[:,y],1)
+            a=a*.5+.5*s/w
+        p['ao']=a; k+=m
 class Pt:  # painter context
-    def __init__(s,P,N,M,B): s.P=P;s.N=N;s.x=P[...,0];s.y=P[...,1];s.z=P[...,2];s.nz=N[...,2];s.nx=N[...,0];s.ny=N[...,1];s.M=M;s.B=B;s.ax=np.abs(s.x)
+    def __init__(s,P,N,M,B): s.P=P;s.N=N;s.S=np.zeros(P.shape[:2],bool);s.x=P[...,0];s.y=P[...,1];s.z=P[...,2];s.nz=N[...,2];s.nx=N[...,0];s.ny=N[...,1];s.M=M;s.B=B;s.ax=np.abs(s.x)
     def h(s,b): return s.B[b][1]
     def fill(s,m,c): s.C[m]=hexc(c) if isinstance(c,str) else c
 # ---------- hair
@@ -174,12 +195,14 @@ def hair(style,H,rs):
         for th in np.linspace(105,255,9): W(th,22,th,l+R(8),w,1.06,k)
     if style!='old': L.append(dome(H))
     if style=='spiky':
-        crown(); nape(-62,.22,1.12)
-        for th0,th1,ph in((-10,-58,14),(-6,-36,22),(0,-12,12),(6,12,20),(10,34,10),(16,58,16)): W(th0,82,th1,ph,.21,1.07,1.24,bow=.10)
-        for s in(-1,1): W(s*40,66,s*74,-34,.17,1.06,1.10); W(s*50,60,s*92,-20,.2,1.06,1.16)
-        for ph,ln,w,n0 in((34,1.15,.27,9),(56,1.25,.30,8),(76,1.2,.30,5)):
-            out(np.linspace(92,268,n0) if ph<70 else np.linspace(20,340,n0),ph,ln,w,lambda t,n:n*1.0+A([0,.62,-.45]),(0,-.75,-.3),jit=.3)
-        out(np.linspace(-85,85,6),66,.95,.26,lambda t,n:n+A([.12,.65,-.15]),(0,-.5,-.5),jit=.35)
+        crown(.30,18,-4,1.12); nape(-58,.23,1.14); nape(-34,.24,1.2)
+        for th0,th1,ph,w,k in((-16,-66,2,.20,1.24),(-12,-48,12,.21,1.30),(-7,-30,6,.19,1.30),(-3,-14,17,.19,1.33),(2,3,9,.17,1.32),(7,20,18,.19,1.33),(11,36,8,.20,1.30),(17,56,10,.20,1.24)): W(th0,84,th1,ph,w,1.08,k,bow=.16,flick=(np.sign(th1)*.05,.02,.03))
+        for s in(-1,1):
+            W(s*42,70,s*72,-16,.17,1.06,1.12,bow=.06); W(s*52,64,s*86,-26,.20,1.07,1.20,bow=.08,flick=(s*.12,.02,-.05)); W(s*66,60,s*104,-34,.22,1.08,1.26,bow=.08,flick=(s*.14,.03,-.10))
+            W(s*30,80,s*84,18,.24,1.10,1.34,bow=.16,flick=(s*.22,.14,-.10)); W(s*44,78,s*112,8,.26,1.10,1.38,bow=.16,flick=(s*.22,.12,-.18))
+        sw=lambda up,bk:(lambda t,n:n*.9+A([np.sin(t)*.25,up,bk]))
+        out(np.linspace(110,250,8),18,1.05,.27,sw(.05,-.35),(0,-.9,-.1),jit=.25); out(np.linspace(100,260,8),40,1.20,.30,sw(.28,-.45),(0,-1.0,-.2),jit=.25)
+        out(np.linspace(80,280,8),62,1.18,.31,sw(.35,-.65),(0,-1.1,-.45),jit=.28); out(np.linspace(-70,70,7),70,1.02,.27,sw(.52,-.75),(0,-1.2,-.8),jit=.25); out(np.linspace(0,300,6),82,1.05,.29,sw(.4,-.7),(0,-1.2,-.5),jit=.25)
     elif style=='feather':
         crown(.33,14,0,1.18)
         for th0,th1,ph in((-14,-66,8),(-8,-46,20),(0,-20,24),(4,14,22),(10,38,12),(16,62,4)): W(th0,84,th1,ph,.26,1.10,1.38,bow=.2,flick=(np.sign(th1)*.12,.05,.02))
@@ -274,13 +297,13 @@ def ringstrip(c,rx,rz,h,sw,bone,a0=0,a1=360,n=28,th=.008,tilt=0,flare=0):
 # ---------- face
 def face80(prims,sex,o):
     eye=np.mean([p for p in prims if 'EyeIris' in p['mat']][0]['pos'][:,1]); mouth=np.mean([p for p in prims if 'FaceMouth' in p['mat']][0]['pos'][:,1]); sk=[p for p in prims if 'Face_00_SKIN' in p['mat']][0]['pos']; chin=sk[:,1].min(); 
-    es,jaw,nar,tilt=o.get('eye',.80 if sex=='f' else .74),o.get('jaw',1.14 if sex=='f' else 1.2),o.get('narrow',.95),o.get('tilt',.10)
+    es,jaw,nar,tilt=min(1.12,o.get('eye',.84 if sex=='f' else .78)+.20),1+(o.get('jaw',1.12 if sex=='f' else 1.18)-1)*.72,o.get('narrow',.95),o.get('tilt',.10)
     fr=sk[:,2].max(); ez=fr-.03
     def warp(v):
         q=v.copy(); dy=v[:,1]-eye; w=np.exp(-(dy/.030)**2)*ss(ez-.045,ez-.01,v[:,2])
         q[:,1]=eye+dy*(1-w*(1-es))+w*tilt*(np.abs(v[:,0])-.034)
         lo=ss(0,-(eye-chin),dy); q[:,1]-= (eye-chin)*(jaw-1)*lo*1.0
-        q[:,0]*=1-(1-nar)*ss(0,1,(eye-v[:,1])/(eye-chin))
+        q[:,0]*=1-(1-nar)*ss(0,1,(eye-v[:,1])/(eye-chin)); ex=.033; wx=np.exp(-((np.abs(v[:,0])-ex)/.024)**2)*w; q[:,0]+=np.sign(v[:,0])*(np.abs(v[:,0])-ex)*wx*max(0,es-.86)*.55
         # sharper nose bridge
         n=np.exp(-(v[:,0]/.012)**2)*np.exp(-((v[:,1]-(eye*.42+mouth*.58))/.012)**2)*ss(ez,fr,v[:,2]); q[:,2]+=n*.006
         return q
@@ -291,22 +314,28 @@ def face80(prims,sex,o):
         if 'FaceBrow' in p['mat']:
             for s in(-1,1):
                 k=p['pos'][:,0]*s>0; c=p['pos'][k].mean(0); f=o.get('brow',1.25 if sex=='f' else 1.9); q=p['pos'][k]; q[:,1]=c[1]+(q[:,1]-c[1])*f-o.get('browy',.006); q[:,1]-=o.get('scowl',.12)*(c[0]*s-q[:,0]*s)*1.0; q[:,2]+=.0015; p['pos'][k]=q
-def irisimg(c,size=(512,256)):
-    W,H=size;Y,X=np.mgrid[0:H,0:W].astype(float);im=np.zeros((H,W,4)); base=hexc(c)
+def irisimg(c,size=(1024,512)):
+    k=2; W,H=size[0]*k,size[1]*k; Y,X=np.mgrid[0:H,0:W].astype(np.float32); im=np.zeros((H,W,4),np.float32); base=hexc(c); lt=np.minimum(255,base*1.25+62); dk=base*.30+np.array([6,4,22])
+    im[...,:3]=dk*.5
     for cx in(.247,.763):
-        dx=(X/W-cx)/.118;dy=(Y/H-.50)/.27;r=np.hypot(dx,dy);m=r<1;im[m]=[*(base*.95),255]
-        im[(r<1)&(dy<-.05+.12*np.sin(dx*2))]=[*(base*.42),255]
-        im[(np.hypot(dx,(dy-.25)/.8)<.62)&(dy>.28)]=[*np.minimum(255,base*1.35+45),255]
-        im[np.hypot(dx/.42,dy/.5)<1]=[14,10,28,255]; im[(r<1)&(r>.86)]=[18,12,30,255]
-        im[np.hypot((dx+.34)/.30,(dy+.42)/.30)<1]=[255,255,255,255]; im[np.hypot((dx-.36)/.15,(dy-.42)/.15)<1]=[255,255,255,255]
-    return Image.fromarray(im.astype(np.uint8))
+        dx=(X/W-cx)/.128;dy=(Y/H-.50)/.30;r=np.hypot(dx,dy);m=r<1; an=np.arctan2(dy,dx)
+        g=ss(-.75,.80,dy)[...,None]; col=dk*(1-g)+base*g; ray=(.5+.5*np.sin(an*23+np.sin(an*7)*2))*ss(.35,.55,r)*ss(1.0,.75,r); col=col+(lt-col)*(ray*.34*ss(-.2,.6,dy))[...,None]
+        glow=ss(.86,.50,np.hypot(dx*.95,(dy-.42)/.85))[...,None]; col=col+(lt-col)*glow*.72
+        pu=ss(.40,.33,np.hypot(dx,dy*.86))[...,None]; col=col*(1-pu)+np.array([10,7,24.])*pu
+        rim=ss(.80,.94,r)[...,None]; col=col*(1-rim)+dk*.55*rim; lid=ss(-.36,-.58,dy+.10*dx*dx)[...,None]; col=col*(1-.55*lid)
+        for hx,hy,rx,ry in((-.34,-.40,.29,.27),(.36,.44,.15,.13),(.10,-.62,.09,.08)): h=ss(1.08,.92,np.hypot((dx-hx)/rx,(dy-hy)/ry))[...,None]; col=col*(1-h)+255*h
+        im[m,:3]=col[m]; im[m,3]=EYE
+    q=Image.fromarray(im.clip(0,255).astype(np.uint8)); rgb=q.convert('RGB').resize(size,Image.BOX); rgb.putalpha(q.getchannel('A').resize(size,Image.BOX)); return rgb
 def recolor(img,c,size,th=90):
-    a=np.asarray(img.resize(size,Image.LANCZOS)).astype(float);o=np.zeros_like(a);o[...,:3]=hexc(c);o[...,3]=np.where(a[...,3]>th,255,0);return Image.fromarray(o.astype(np.uint8))
-def hairimg(base,hi,sh,size=256):
-    rs=np.random.RandomState(2);Y,X=np.mgrid[0:size,0:size]/size;im=np.zeros((size,size,3));im[:]=hexc(base)
-    z=ndi.gaussian_filter1d(rs.rand(size),2.0,mode='wrap');z=(z-z.mean())/z.std()
-    zig=np.interp(X,np.arange(size)/size,z)
-    im[Y>.70+.10*zig]=hexc(sh);im[Y<.09+.04*zig]=hexc(sh)
-    im[(Y>.26+.035*zig)&(Y<.38+.055*zig)]=hexc(hi); 
-    st=np.interp(X,np.arange(size)/size,ndi.gaussian_filter1d(rs.rand(size),.7,mode='wrap'));im[(st>.80)&(Y>.4)]=hexc(sh)
-    return Image.fromarray(im.astype(np.uint8))
+    a=np.asarray(img.resize(size,Image.LANCZOS)).astype(float);o=np.zeros_like(a);o[...,:3]=hexc(c);o[...,3]=np.clip((a[...,3]-th)*6+110,0,EYE);return Image.fromarray(o.astype(np.uint8))
+def hairimg(base,hi,sh,size=(1024,512)):
+    """long strands, dark roots and tips, and a broken ring of light"""
+    rs=np.random.RandomState(2); k=2; W,H=size[0]*k,size[1]*k; Y,X=np.mgrid[0:H,0:W].astype(np.float32); X/=W; Y/=H; b,h_,d=hexc(base),hexc(hi),hexc(sh)
+    def nz(s): z=ndi.gaussian_filter1d(rs.rand(W),s*k,mode='wrap'); return (z-z.mean())/z.std()
+    w=(Y*0+nz(14)[None]); f=nz(1.6)[None]; f2=nz(4)[None]; f3=nz(.8)[None]
+    c=np.zeros((H,W,3),np.float32)+b; mix=lambda c,t,m: c*(1-m[...,None])+t*m[...,None]
+    c=mix(c,d,.75*ss(.16,.0,Y+.025*f2)); c=mix(c,d,.85*ss(.58,.98,Y+.07*f2)); c=mix(c,d,.62*ss(.75,1.0,f2+.35*f)*ss(.05,.3,Y)); c=mix(c,d*.8,.8*ss(1.35,1.6,f)*ss(.1,.35,Y))
+    c=mix(c,b*.55+h_*.45,.55*ss(.7,1.2,-f2)*ss(.2,.4,Y)*ss(.9,.6,Y))
+    y0=.27+.030*w+.022*f2; up=.050+.030*np.abs(f)+.018*np.abs(f3); m=ss(y0-up-.012,y0-up+.006,Y)*ss(y0+up*1.5+.03,y0+up*1.5,Y); c=mix(c,h_,.92*m*ss(-1.5,-1.2,-f)); c=mix(c,h_*.45+140,.7*m*ss(.35,.7,-f2)*ss(up*.5,up*.2,np.abs(Y-y0)))
+    c=mix(c,b*.45+h_*.55,.6*ss(.50,.52,Y+.03*f)*ss(.60,.57,Y+.03*f)*ss(.5,.8,f2))
+    im=Image.fromarray(c.clip(0,255).astype(np.uint8)).resize(size,Image.LANCZOS); im.putalpha(HAIR); return im
