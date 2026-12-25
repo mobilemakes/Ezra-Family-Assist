@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DEAD AIR 無音放送</title>
+<meta name="claude:search" content="DEAD AIR is an open-world fighting game set in a Japanese city in 1987. You walk or ride a motorbike around Kagero City, start a side-on fight with anyone you meet, and walk away whenever you like. Every punch and kick has its own button, and Ren can throw lightning, fire and other powers, learning one from each champion he beats. A full story leads through four champions to a television tower and two endings. It is drawn in 3D like 1980s anime cels, with rain-wet neon streets and voiced scenes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="bars" hidden>
+    <div class="side l"><b id="pn"></b><div class="bar"><i class="d"></i><i class="h"></i></div><div class="pips"></div><div class="met"><i></i></div></div>
+    <div id="clock">3:00</div>
+    <div class="side r"><b id="en"></b><div class="bar"><i class="d"></i><i class="h"></i></div><div class="pips"></div><div class="met"><i></i></div></div>
+  </div>
+  <div id="pow" hidden></div><div id="mv"></div><div id="combo"></div><div id="word"></div>
+  <div id="leave" hidden><i></i><span>Walking away</span></div>
+  <div id="obj"></div><div id="mark"><em></em><span></span></div>
+  <div id="prompt"></div><div id="toast"></div><div id="tip"></div>
+  <div id="area"><b></b><span></span></div>
+</div>
+<div id="sup" hidden><div class="bk"></div><b></b><span></span></div>
+<div id="ko" hidden><b></b><span></span></div>
+<div id="vs" hidden><div class="a"><b></b><span></span></div><em>対</em><div class="z"><b></b><span></span></div></div>
+<div id="sub" hidden><b></b><p></p><i></i></div>
+<div id="card" hidden><b></b><p></p></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="touch" hidden>
+  <div class="roam"><button data-act="engage ok" class="b1">Fight</button><button data-act="use" class="b2">Talk</button><button data-act="sprint" class="b3">Run</button><button data-act="bike" class="b4">Bike</button><button data-act="power" class="b5 pwb" hidden>Power</button><button class="b6 chg" hidden>Next</button></div>
+  <div class="fight"><button data-act="lp" class="f1">Punch</button><button data-act="hp" class="f2">Heavy<br>punch</button><button data-act="lk" class="f3">Kick</button><button data-act="hk" class="f4">Heavy<br>kick</button><button data-act="guard" class="f5">Guard</button><button data-act="step" class="f7">Dodge</button><button data-act="power" class="fp pwb" hidden>Power</button><button class="fc chg" hidden>Next</button><button data-act="super" class="f8" hidden>Over&shy;drive</button><button data-act="leave" class="f9">Walk away</button></div>
+  <div class="top"><button data-act="map">Map</button><button data-act="pause">Menu</button></div>
+</div>
+<div id="map" hidden><canvas></canvas><p></p></div>
+<div id="menu" hidden></div>
+<div id="title"><div class="t"><h1>DEAD AIR</h1><h2>無音放送</h2><p id="load">Tuning in</p><div id="tm"></div></div><small id="cr">Kagerō City, 1987</small></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
