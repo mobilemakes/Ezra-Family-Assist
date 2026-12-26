@@ -1,0 +1,31 @@
+# The iPhone app
+
+The web game packed into a [Capacitor](https://capacitorjs.com) app. `pack.mjs` copies the game into `www/` and puts the 3D engine and the font inside, so it plays with no internet. The game itself is not changed.
+
+Every push to `main` builds the app on one of GitHub's Macs, opens it in an iPhone simulator and keeps pictures and an unsigned copy of the app (**Actions**, **iPhone app**, then **Artifacts**). No Mac of your own is needed.
+
+## Sending it to TestFlight
+
+Once, in a browser:
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/).
+2. Under **Identifiers** on Apple's developer site, register the app ID `com.mobilemakes.christiansworldofmagic`. In [App Store Connect](https://appstoreconnect.apple.com), add a new iOS app that uses it.
+3. In App Store Connect, open **Users and Access**, **Integrations**, and make a team key with the **Admin** role. Download the key file; Apple allows that only once.
+4. In this repository, open **Settings**, **Environments**, make one called `testflight`, and add four secrets: `APPLE_KEY` (the whole text of the key file), `APPLE_KEY_ID`, `APPLE_ISSUER_ID` and `APPLE_TEAM_ID`. Never put these in a file in the repository.
+
+Then, for each version: **Actions**, **iPhone app**, **Run workflow**, tick **Send to TestFlight**. The build shows up in TestFlight after Apple has processed it.
+
+## Selling Legendary
+
+The ten Legendary spells are locked in the app until they are bought. `ios/App/App/Shop.swift` talks to Apple and `../js/shop.js` shows the shop. On the website they stay free.
+
+In App Store Connect:
+
+1. Under **Business**, accept the Paid Apps agreement and fill in the bank and tax forms.
+2. In the app, open **In-App Purchases** and add a **Non-Consumable** with the product ID `com.mobilemakes.christiansworldofmagic.legendary`. Give it a name, a price and a picture. The app shows the price Apple gives it.
+
+Until that exists, the button in the app says "Not on sale yet". Purchases made in TestFlight are not charged.
+
+## On a Mac
+
+`npm ci && npm run sync && npx cap open ios` (Node 24 and Xcode 27).

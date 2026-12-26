@@ -145,9 +145,26 @@ function growGrove() {
     const pine = Math.random() < .7, t = { x, z, s: tenth(pine ? rand(1.1, 1.9) : rand(1.1, 1.7)), a: tenth(rand(TAU)), c: pick(LEAFC[pine ? 'pine' : 'oak']), pine, lit: pine && n % 2 === 0, id: `my,${id}${n}` }; n++; roam.grown.push(t); const q = square(Math.floor(x / SQ), Math.floor(z / SQ)); if (!q.trees.includes(t)) q.trees.push(t); if (q.props) { const g = growTree(t); q.props.push(g); props.push(g); sprouts.push({ g, s: t.s, t: -n * .14 }); } smoke(v3(x, landH(x, z), z), 1, '#e8eef4', 1); later(() => puff('build', v3(x, landH(x, z) + 1, z), 14, 2, { spread: 1.2 }), n * 140); }
   if (!n) return noRoom('Nothing will grow just here', 'Look at open ground'); while (roam.grown.length > GROWN_MAX) roam.grown.shift(); stream(1); for (const s of sprouts) for (const b of s.g.parts) { b.s.setScalar(.02); show3(b); } saveRoam(); [523, 659, 784].forEach((f, i) => later(() => tone(f, f, .6, 'sine', .1, .8), i * 140));
 }
+const dugByYou = d => d[4] === 2 || d.length === 4 && d[2] === 4.6 && d[3] === -2.8; // hills and holes from this palette, not the craters of others
+const madeCount = () => roam.made.length + roam.grown.length + digs.filter(dugByYou).length;
+function pullTrees(l) { // back into the ground they came from
+  if (!l.length) return; const ids = new Set(l.map(t => t.id)), out = g => ids.has(g.id); roam.grown = roam.grown.filter(t => !ids.has(t.id)); for (const id of ids) wild.felled.delete(id); if (haul?.g && out(haul.g)) haul = null;
+  for (const g of props) if (out(g)) { puff('build', v3(g.x, g.y + g.h * .4, g.z), 18, 2.4, { spread: g.h * .25 }); g.gone3 = 1; g.solid = null; g.parts.forEach(vanish); } for (const L of [airs, sprouts, hurled]) for (let i = L.length - 1; i >= 0; i--) if (out(L[i].g || L[i])) L.splice(i, 1);
+  for (const q of squares.values()) { q.trees = q.trees.filter(t => !ids.has(t.id)); if (q.props) q.props = q.props.filter(g => !out(g)); } stream(1);
+}
+function fillIn(d) { const [x, z, r] = d; undig(q => q !== d); restand(x, z, r + 2); settleLand(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = v3(x + Math.cos(a) * r * .6, 0, z + Math.sin(a) * r * .6); q.y = groundH(q.x, q.z); smoke(q, 2, '#e8eef4', 1.4, 1.2); } onLand(); }
+const onLand = () => { const p = player.pos; p.y = Math.max(p.y, groundH(p.x, p.z) + 1.7); player.up = Math.max(player.up, .1); };
+const goneSay = () => { hiss(1500, 400, .8, .35); tone(523, 262, .8, 'triangle', .14, .8); saveRoam(); };
+function clearMade() { // everything you built, planted, raised or dug, all at once. The towns are left alone
+  letGo(); const trees = roam.grown; roam.made = []; for (const B of structs.filter(q => q.mine)) { const i = mending.indexOf(B); if (i >= 0) { mending.splice(i, 1); B.mend = null; } if (roam.broken) delete roam.broken[B.id]; dropMade(B); }
+  pullTrees(trees); if (digs.some(d => d[4] === 1 || dugByYou(d))) undig(d => d[4] !== 1 && !dugByYou(d)); squares.clear(); stream(1); settleLand(); onLand(); goneSay();
+}
 function unmake() { // yours goes back into the ground; any other rubble is swept away
-  const p = player.pos.clone(), f = fwd(); let B = null; for (let s = .5; s < 44 && !B; s += .4) { p.copy(player.pos).addScaledVector(f, s); const h = brickAt(p, .25); if (h) { B = h.B.mine ? h.B : null; if (!B) break; } if (p.y < groundH(p.x, p.z)) break; }
-  if (!B) { const q = spotAt(siteAt(3, 24, 6)); B = structs.filter(o => o.mine && !melting.some(m => m.B === o) && Math.hypot(o.x - q.x, o.z - q.z) < Math.min(o.R, 5) + 1.5).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (!B) { let n = 0; for (const b of [...bodies]) if (!b.fixed && b !== held && Math.min(Math.hypot(b.p.x - q.x, b.p.z - q.z), Math.hypot(b.p.x - player.pos.x, b.p.z - player.pos.z)) < 11) { n++; puff('build', b.p, 2, 1.5); if (b.pile) unpile(b); unsolid(b); swallow(b); } if (!n) return noRoom('Nothing of yours here', 'Look at something you built'); hiss(500, 1500, .5, .3); return; } }
+  const p = player.pos.clone(), f = fwd(); let B = null, T = null; for (let s = .5; s < 44 && !B; s += .4) { p.copy(player.pos).addScaledVector(f, s); const h = brickAt(p, .25); if (h) { B = h.B.mine ? h.B : null; if (!B) break; } else { const g = propAt(p, .3); if (g?.type === 'tree' && /^my,/.test(g.id)) { T = roam.grown.find(t => t.id === g.id); if (T) break; } } if (p.y < groundH(p.x, p.z)) break; }
+  if (T) { pullTrees([T]); goneSay(); return; }
+  if (!B) { const q = spotAt(siteAt(3, 24, 6)); B = structs.filter(o => o.mine && !melting.some(m => m.B === o) && Math.hypot(o.x - q.x, o.z - q.z) < Math.min(o.R, 5) + 1.5).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (!B) {
+    const t = roam.grown.filter(o => Math.hypot(o.x - q.x, o.z - q.z) < 4).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (t) { pullTrees([t]); goneSay(); return; }
+    const d = digs.filter(o => dugByYou(o) && Math.hypot(o[0] - q.x, o[1] - q.z) < o[2]).at(-1); if (d) { fillIn(d); goneSay(); return; } let n = 0; for (const b of [...bodies]) if (!b.fixed && b !== held && Math.min(Math.hypot(b.p.x - q.x, b.p.z - q.z), Math.hypot(b.p.x - player.pos.x, b.p.z - player.pos.z)) < 11) { n++; puff('build', b.p, 2, 1.5); if (b.pile) unpile(b); unsolid(b); swallow(b); } if (!n) return noRoom('Nothing of yours here', 'Look at something you made'); hiss(500, 1500, .5, .3); return; } }
   for (let q = B; q && !melting.some(m => m.B === q); q = q.over?.mine ? q.over : null) takeDown(q); hiss(1500, 400, .8, .35); tone(523, 262, .8, 'triangle', .14, .8);
 }
 function takeDown(B) {
@@ -155,6 +172,7 @@ function takeDown(B) {
 }
 function dropMade(B) {
   B.st.fill(2); for (const b of B.body.values()) { const j = bodies.indexOf(b); if (j >= 0) bodies.splice(j, 1); if (b.pile) unpile(b); unsolid(b); if (held === b) held = null; } B.body.clear(); for (const l of [structs, struct.live, struct.close]) { const j = l.indexOf(B); if (j >= 0) l.splice(j, 1); } struct.fall = struct.fall.filter(f => f.B !== B); struct.burn = struct.burn.filter(f => f.B !== B); struct.dirty.delete(B); if (B.over && structs.includes(B.over)) unsettle(B.over); for (const H of B.hang || []) if (H.over === B) H.over = null; for (let i = lights.list.length - 1; i >= 0; i--) if (lights.list[i].B === B) lights.list[i].k0 = 1; lights.dirty = 1; if (LAND.on) { for (let i = 0; i < B.n; i++) writeBlock(B, i); saveRoam(); }
+  const m = B.mine, d = PADS[m.k] && !roam.made.includes(m) && digs.find(q => q[4] === 1 && q[0] === tenth(m.x) && q[1] === tenth(m.z)); if (d && LAND.on) { undig(q => q !== d); restand(m.x, m.z, d[2] + 2); onLand(); saveRoam(); }
 }
 
 // ---- in Swarm, Duel and above the clouds there is no land to work, so each of these becomes a quick spell of the same spirit
@@ -171,5 +189,5 @@ SPELLS.build = {
   UR: ['Tower', 'A round tower with stairs to the top.', 14, works('UR', () => build3('tower', 4.6, 9, 24, 12)), 'Turrim Erigo', 'M7 21V8H5V3h3v2h2.500V3h3v2H16V3h3v5h-2v13zM10.500 21v-4h3v4', '#f0d8a0'],
   UL: ['Cottage', 'A timber cottage with lamps in the windows.', 14, works('UL', () => build3('house', 5.4, 9, 24, 12, { fl: 1 + (roam.made.filter(m => m.k === 'house').length & 1) })), 'Domum Facio', 'M3 12l9-8 9 8M5.500 10v10h13V10M10 20v-6h4v6', '#ffcf8a'],
   DR: ['Grow Trees', 'Five trees spring up, some with Christmas lights.', 7, works('DR', growGrove), 'Silva Cresce', 'M12 3l5 6h-3l4 5h-4.500v6h-3v-6H6l4-5H7z', '#8ae0a0'],
-  DL: ['Unmake', 'Takes away something you built, or sweeps up rubble.', 2, works('DL', unmake), 'Opus Solvo', 'M4 8h9v9H4zM16 5h2M20 9h1M17 11h3M16 16h2M20 15h1M15 20h1', '#ffb0a0'],
+  DL: ['Unmake', 'Takes back what you look at: a building, tree, hill or hole you made. Pause has a button to clear them all.', 2, works('DL', unmake), 'Opus Solvo', 'M4 8h9v9H4zM16 5h2M20 9h1M17 11h3M16 16h2M20 15h1M15 20h1', '#ffb0a0'],
 };

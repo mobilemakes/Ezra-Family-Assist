@@ -1,0 +1,93 @@
+# Builds the iPhone app on one of GitHub's Macs, opens it in an iPhone simulator and takes pictures.
+# Started by hand with "Send to TestFlight" ticked, it also uploads the app to Apple (see app/README.md).
+name: iPhone app
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'js/**', 'assets/**', 'index.html', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Send to TestFlight
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Pack the game
+        run: |
+          xcodebuild -version
+          npm ci --no-fund --no-audit
+          npm run sync
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|warning: |ARCHIVE' | tail -40
+          mkdir -p build/out/Payload && cp -R build/App.xcarchive/Products/Applications/App.app build/out/Payload/
+          test -f build/out/Payload/App.app/public/vendor/three.min.js
+          (cd build/out && zip -qry ../WorldOfMagic-unsigned.ipa Payload) && ls -lh build/*.ipa
+          tar -C build -czf build/archive.tgz App.xcarchive
+      - name: Open it in a simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|BUILD' | tail -20
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$SIM" -b >/dev/null
+          xcrun simctl install "$SIM" build/dd/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$SIM" com.mobilemakes.christiansworldofmagic
+          mkdir -p build/pictures
+          for s in 03 30 90; do sleep $((10#$s == 3 ? 3 : 10#$s == 30 ? 27 : 60)); xcrun simctl io "$SIM" screenshot build/pictures/after-${s}s.png; done
+          xcrun simctl spawn "$SIM" launchctl list | grep christiansworldofmagic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: app/build/pictures, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: WorldOfMagic-unsigned, path: app/build/WorldOfMagic-unsigned.ipa, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        if: inputs.testflight
+        with: { name: archive, path: app/build/archive.tgz, retention-days: 1 }
+  testflight:
+    if: inputs.testflight && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 30
+    environment: testflight
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: archive }
+      - name: Sign and send to Apple
+        env:
+          KEY: ${{ secrets.APPLE_KEY }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in KEY KEY_ID ISSUER TEAM; do [ -n "${!v}" ] || { echo "::error::The Apple keys are not saved yet. See app/README.md"; exit 1; }; done
+          tar xzf archive.tgz
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          (umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8")
+          cat > options.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string><key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath App.xcarchive -exportOptionsPlist options.plist -exportPath out -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

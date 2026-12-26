@@ -1,6 +1,6 @@
-// God mode: ten spells that change the place itself. They live outside the ten schools and fill the first palette.
+// Legendary: ten spells that change the place itself. They live outside the ten schools and fill the first palette.
 // Each entry is [name, what it does, mana, cast, incantation, icon path, colour].
-SCHOOL.god = { n: 'God mode', c1: '#c81e2e', c2: '#ffd873', p: { type: 3, grav: -1, life: .9, size: .45, drag: 1.4, b: 2 } };
+SCHOOL.god = { n: 'Legendary', c1: '#c81e2e', c2: '#ffd873', p: { type: 3, grav: -1, life: .9, size: .45, drag: 1.4, b: 2 } };
 castSound.god = () => { tone(65, 40, 1.4, 'sawtooth', .22, .9); tone(262, 523, .9, 'triangle', .16, .9); hiss(200, 1600, .9, .35); sfx('god', .9); };
 const isGod = k => k === 'god', fields = [], airs = [], digs = [], sea = { on: 0, t: 0, to: WATER_Y }, quake = { t: 0, max: 1 };
 const divine = t => { if (game.duel || !game.roam && !game.learn) { if (t > 1.2 && time.value < (player.shy || 0)) return; if (t > 1.2) player.shy = time.value + 9; t = Math.min(t, 1.5); } // in a contest you are only safe for a breath

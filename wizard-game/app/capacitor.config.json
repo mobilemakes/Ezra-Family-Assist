@@ -1,0 +1,7 @@
+{
+  "appId": "com.mobilemakes.christiansworldofmagic",
+  "appName": "World of Magic",
+  "webDir": "www",
+  "backgroundColor": "#0a2a1e",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+}
