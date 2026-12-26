@@ -17,11 +17,13 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 
 | File | Holds |
 | --- | --- |
-| `js/util.js` | Maths, terrain height, geometry merging, creature material |
-| `js/world.js` | Sky, lake, grass, trees, ruins, lighting, post-processing |
+| `js/util.js` | Maths, terrain height, sculpting helpers (`loft`, `robe`, `membrane`), surface textures, the physically based material |
+| `js/world.js` | Sky, lake, grass, trees, ruins, lighting, ambient occlusion and other post-processing |
 | `js/fx.js` | Particles, energy meshes, lightning, sound |
 | `js/creatures.js` | Models, foe stats and behaviour, spell reactions |
 | `js/spells.js` | Spell building blocks and the `SPELLS` table |
 | `js/main.js` | Input, camera, waves, HUD, menus |
 
 To add or change a spell, edit its row in `SPELLS`: name, description, mana cost, effect.
+
+Everything is drawn from code, with no image or model files. If a device falls behind, the game lowers its own resolution and grass, then drops shadows and ambient occlusion (`quality` in js/world.js, stepped down in `frame` in js/main.js).

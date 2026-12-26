@@ -114,7 +114,7 @@ const fxMesh = (mode, g, c1, c2, o) => { const m = new THREE.Mesh(g, fxMat(mode,
 // A disc that hugs the ground instead of cutting through bumps.
 function decal(mode, p, r, c1, c2, o) {
   const pos = [], uv = [], idx = [], A = 28, R = 7;
-  for (let j = 0; j <= R; j++) for (let i = 0; i <= A; i++) { const a = i / A * TAU, d = j / R, x = Math.cos(a) * d, z = Math.sin(a) * d; pos.push(x * r, groundH(p.x + x * r, p.z + z * r) - groundH(p.x, p.z) + .09, z * r); uv.push(x / 2 + .5, z / 2 + .5); if (j < R && i < A) { const k = j * (A + 1) + i; idx.push(k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1); } }
+  for (let j = 0; j <= R; j++) for (let i = 0; i <= A; i++) { const a = i / A * TAU, d = j / R, x = Math.cos(a) * d, z = Math.sin(a) * d; pos.push(x * r, groundH(p.x + x * r, p.z + z * r) - groundH(p.x, p.z) + (Math.hypot(p.x + x * r, p.z + z * r) < 8.2 ? .17 : .09), z * r); uv.push(x / 2 + .5, z / 2 + .5); if (j < R && i < A) { const k = j * (A + 1) + i; idx.push(k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = fxMesh(mode, g, c1, c2, o); m.userData.own = true; m.position.set(p.x, groundH(p.x, p.z), p.z); return m;
 }
@@ -135,7 +135,7 @@ function lightning(a, b, sch = 'storm', w = .07, life = .28) {
   const m = new THREE.Mesh(g, mat); m.userData.own = true; m.frustumCulled = false; m.renderOrder = 11;
   const build = () => {
     const pos = [], L = a.distanceTo(b), d = b.clone().sub(a).normalize(), up = Math.abs(d.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0), s = d.clone().cross(up).normalize(), t = d.clone().cross(s);
-    const strand = (p0, p1, n, j, w) => { let q = p0.clone(); for (let i = 1; i <= n; i++) { const e = p0.clone().lerp(p1, i / n); if (i < n) e.addScaledVector(s, rand(-j, j)).addScaledVector(t, rand(-j, j)); for (const o of [s, t]) { const A = q.clone().addScaledVector(o, w), B = q.clone().addScaledVector(o, -w), C = e.clone().addScaledVector(o, w), D = e.clone().addScaledVector(o, -w); for (const x of [A, B, C, C, B, D]) pos.push(x.x, x.y, x.z); } if (w > .03 && Math.random() < .3) strand(e, e.clone().addScaledVector(d, L * .12).addScaledVector(s, rand(-1, 1) * L * .12).addScaledVector(t, rand(-1, 1) * L * .12), 4, j * .5, w * .4); q = e; } };
+    const strand = (p0, p1, n, j, w) => { let q = p0.clone(); for (let i = 1; i <= n; i++) { const e = p0.clone().lerp(p1, i / n); if (i < n) e.addScaledVector(s, rand(-j, j)).addScaledVector(t, rand(-j, j)); for (const o of [s, t]) { const w0 = w * (.18 + .82 * (i - 1) / n), w1 = w * (.18 + .82 * i / n), A = q.clone().addScaledVector(o, w0), B = q.clone().addScaledVector(o, -w0), C = e.clone().addScaledVector(o, w1), D = e.clone().addScaledVector(o, -w1); for (const x of [A, B, C, C, B, D]) pos.push(x.x, x.y, x.z); } if (w > .03 && Math.random() < .3) strand(e, e.clone().addScaledVector(d, L * .12).addScaledVector(s, rand(-1, 1) * L * .12).addScaledVector(t, rand(-1, 1) * L * .12), 4, j * .5, w * .4); q = e; } };
     strand(a, b, N, Math.min(.7, L * .05 + .06), w); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   };
   build(); let n = 0;

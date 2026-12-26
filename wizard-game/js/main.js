@@ -208,12 +208,12 @@ const TIPS = [['Swipe up on the pad to throw a Fireball', () => game.casts > 0],
 let last = performance.now(), slowN = 0, fastN = 0, avg = 16;
 function frame(t) {
   requestAnimationFrame(frame); const raw = Math.min(.1, (t - last) / 1000 || .016); last = t; avg += (raw * 1000 - avg) * .05;
-  if (avg > 27) { if (++slowN > 50 && quality > .5) { quality -= .14; slowN = 0; avg = 18; resize(); if (quality < .7) key.castShadow = false; } } else slowN = 0;
+  if (avg > 27) { if (++slowN > 50 && quality > (avg > 36 ? .5 : .75)) { quality -= .14; slowN = 0; avg = 18; resize(); if (quality < .7) key.castShadow = false; } } else slowN = 0;
   tick(Math.min(.05, raw)); render();
 }
 function tick(raw) {
   const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow); time.value += frozen ? raw * .3 : dt;
-  setHour(hourTo, 1 - Math.exp(-raw * .55)); plaza.material.opacity = .4 + .15 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
+  setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = .4 + .15 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
   for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].t <= time.value && !frozen) { const w = waiting.splice(i, 1)[0]; w.f(); }
   const p = player;
   if (playing) {
@@ -237,9 +237,9 @@ function tick(raw) {
   if (game.mode === 'menu') { const a = time.value * .045; camera.position.set(Math.sin(a * .7) * 3, 2.3, 12); camera.rotation.set(.1, Math.sin(a) * .22, 0, 'YXZ'); player.pos.copy(camera.position); p.vx = p.vz = 0; }
   else { trauma = Math.max(0, trauma - raw * 1.7); const k = trauma * trauma * .06, u = time.value * 40; if (!calm) camera.position.y += Math.sin(bob * 2) * .035 * walk; camera.rotation.set(pitch + Math.sin(u) * k, yaw + Math.sin(u * 1.3) * k, Math.sin(u * .9) * k * .7 - moveVec()[0] * .012, 'YXZ'); }
   const kick = camera.userData.kick || 0; camera.userData.kick = kick * Math.exp(-raw * 7); const fov = (camera.aspect > 1 ? 62 : 80) + kick; if (Math.abs(fov - camera.fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu'; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk, -.42 - s * .08); staff.rotation.set(-.78 - s * .45 * (ly < 0 ? 1 : -.5), 0, .3 - lx * s * .8);
+  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu'; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk, -.42 - s * .08); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1), 0, .3 - lx * s * .55);
   gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
-  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); key.position.copy(key.target.position).add(v3(sd.x * 60 + 26, 44, sd.z * 60)); grassU.uFeet.value.copy(p.pos);
+  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); key.position.copy(key.target.position).add(v3(sd.x * 60 + 26, 44, sd.z * 60)); grassU.uFeet.value.copy(p.pos); fill.target.position.copy(key.target.position); fill.position.copy(p.pos).add(v3(Math.sin(yaw) * 10 - Math.cos(yaw) * 7, 9, Math.cos(yaw) * 10 + Math.sin(yaw) * 7)); 
   hurtK = Math.max(0, hurtK - raw * 1.8); washC.multiplyScalar(Math.exp(-raw * 4)); const O = pOut.uniforms; O.hurt.value = hurtK; O.low.value = game.mode !== 'menu' && p.hp < 30 ? .25 + .1 * Math.sin(time.value * 5) : 0; O.wash.value.copy(washC);
   flushParticles(); overlay(raw); hud(raw);
 }
