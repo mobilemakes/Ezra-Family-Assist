@@ -10,7 +10,7 @@ const STORY = {
     lines: [[0, 'You did it, Christian!'], [2.5, 'All nine towns are saved,'], [5.8, 'and the lamps are lit once more.'], [9.7, 'I always knew you would.'], [12.6, 'Merry Christmas, my dear.']] },
 };
 function loadStory(k) { // the voice, fetched ahead of time; the captions tell the story without it
-  return story.buf[k] ||= fetch(`assets/voice/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => snd.ctx.decodeAudioData(b)).catch(() => { delete story.buf[k]; return null; });
+  return story.buf[k] ||= getSound(`voice/${k}.mp3`).then(b => snd.ctx.decodeAudioData(b)).catch(() => { delete story.buf[k]; return null; });
 }
 const savedLine = () => `${roam.free.size} of ${toFree().length} towns saved`;
 async function startStory(k = 'intro') {
