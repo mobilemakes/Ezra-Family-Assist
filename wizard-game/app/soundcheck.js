@@ -6,7 +6,7 @@
   (async () => {
     while (document.getElementById('load') || typeof song !== 'function') await wait(300);
     try { audio(); await wait(600); say(`mixer ${snd.ctx.state}, app ${shop.on}`); song('menu'); await wait(6000); say(`music: ${await loud(snd.ctx, snd.mus)}`); } catch (e) { say('music failed: ' + e); }
-    try { const n = SFX.filter(k => snd.buf[k]).length; sfx('boom', 1); rumble(2, .8); say(`effects: ${n} of ${SFX.length} ready, ${await loud(snd.ctx, snd.out)}`); } catch (e) { say('effects failed: ' + e); }
+    try { const got = () => SFX.filter(k => snd.buf[k]).length, n0 = got(), t0 = performance.now(); while (got() < SFX.length && performance.now() - t0 < 45000) await wait(250); const n = got(), miss = SFX.filter(k => !snd.buf[k]); sfx('boom', 1); rumble(2, .8); say(`effects: ${n0} ready at first, ${n} of ${SFX.length} after ${((performance.now() - t0) / 1000).toFixed(1)} s more, ${await loud(snd.ctx, snd.out)}${miss.length ? ', missing ' + miss.slice(0, 6).join(' ') : ''}`); } catch (e) { say('effects failed: ' + e); }
     try { const b = await loadStory('intro'), s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b; s.connect(g); g.connect(snd.ctx.destination); s.start(); say(`voice: ${b.duration.toFixed(0)} s, ${await loud(snd.ctx, g)}`); s.stop(); } catch (e) { say('voice failed: ' + e); }
   })();
 })();

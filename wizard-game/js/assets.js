@@ -4,7 +4,8 @@ const unpack64 = d => { const s = atob(d.base64), b = new Uint8Array(s.length); 
 const ASSET = { img: {}, geo: {}, actor: {}, actorBin: {} }, LAYERS = 16, CAST = ['goblin', 'wizard', 'wraith', 'king', 'troll', 'pixie', 'hand'];
 (async () => {
   const msg = document.getElementById('loadmsg'), pics = [...Array.from({ length: LAYERS }, (_, i) => [`t${i}c.jpg`, `t${i}n.jpg`]).flat(), 'sky0.jpg', 'sky1.jpg', 'sky2.jpg', 'sky3.jpg', 'leaf.webp', 'fir.webp', 'fern.webp', 'burst.jpg', 'flame.jpg', 'splash.jpg', ...CAST.flatMap(c => [c + '_c.webp', c + '_n.jpg'])]; let done = 0;
-  const tick = () => { msg.textContent = `Raising the castle, ${Math.round(++done / (pics.length + 2 + CAST.length * 2) * 100)}%`; };
+  const app = !!window.Capacitor?.isNativePlatform?.(); if (app) msg.textContent = ''; // the iPhone app reads its files from the phone, so it only shows the title
+  const tick = () => { done++; if (app) return; done--; msg.textContent = `Raising the castle, ${Math.round(++done / (pics.length + 2 + CAST.length * 2) * 100)}%`; };
   const pic = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { tick(); ok(ASSET.img[n.split('.')[0]] = i); }; i.onerror = () => no(Error('missing ' + n)); i.src = 'assets/' + n; });
   const get = async (n, how) => { const r = await fetch('assets/' + n); if (!r.ok) throw Error('missing ' + n); const d = await r[how](); tick(); return d; };
   try {
