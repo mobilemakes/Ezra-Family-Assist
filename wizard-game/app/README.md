@@ -15,6 +15,16 @@ Once, in a browser:
 
 Then, for each version: **Actions**, **iPhone app**, **Run workflow**, tick **Send to TestFlight**. The build shows up in TestFlight after Apple has processed it.
 
+## Updating the game without a new build
+
+An app that is already installed can fetch a newer game from the website. The title screen shows a banner; one tap downloads the files that changed, checks each one and restarts the game. If the new game does not start, the app goes back to the last one that worked.
+
+1. Raise the number in `../news.json` and `RELEASE` in `../js/news.js`, and write the banner's title and line in `news.json`.
+2. Run `npm run release` last, after every other change. It writes `../update/`.
+3. Push. The website and the app's update go live together.
+
+This covers anything in `js/`, `assets/` and `index.html`, such as fixes, spells and new places. Changes under `ios/` or to the plugins need a new build: raise `needs` in `news.json` to that app version and put the App Store link in `store`, and older apps are sent there instead. Apple allows downloads like this as long as the game stays the game that was reviewed; anything sold must still go through In-App Purchase.
+
 ## If a build fails
 
 Open the build on GitHub's **Actions** page. "The job was not acquired by Runner" means no Mac was free: press **Re-run jobs**. Anything else is a fault in the app or the build, and the red step shows which.

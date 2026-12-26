@@ -3,5 +3,18 @@
   "appName": "World of Magic",
   "webDir": "www",
   "backgroundColor": "#0a2a1e",
-  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false }
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": "off",
+      "updateUrl": "",
+      "statsUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 30000
+    }
+  }
 }

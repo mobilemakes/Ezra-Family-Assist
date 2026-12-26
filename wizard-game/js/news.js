@@ -1,0 +1,28 @@
+// What changed, and fetching it. news.json says what is new. In the iPhone app a newer release can be fetched from the website
+// without waiting for a new App Store version: only the files that changed, each checked against its fingerprint first.
+// Anything that needs new Swift code still has to go through the App Store; "needs" in news.json is the app version it asks for.
+const RELEASE = 1, HOME = 'https://mobilemakes.github.io/christians-world-of-magic/', news = { busy: 0, at: null };
+const updater = (m, o = {}) => window.Capacitor.nativePromise('CapacitorUpdater', m, o), canFetch = shop.on && !!window.Capacitor.isPluginAvailable?.('CapacitorUpdater');
+const older = (a, b) => { const x = `${a}`.split('.').map(Number), y = `${b}`.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+function tellNews(n, btn, act) {
+  news.at = n; $('newst').textContent = n.title; $('newsl').textContent = n.line; const b = $('newsgo'); b.textContent = btn; b.disabled = false; b.hidden = !act; b.onclick = act; $('news').hidden = false;
+}
+async function fetchNews(n) {
+  if (news.busy) return; news.busy = 1; const b = $('newsgo'); b.disabled = true; b.textContent = 'Getting it'; $('newsl').textContent = n.line;
+  try { const got = await updater('download', { url: HOME + 'update/latest.json', version: `${n.needs}.${n.release}`, manifest: n.files }); store.set('news', n.release); await updater('set', { id: got.id }); } // set() starts the game again
+  catch { $('newsl').textContent = 'That did not work. Check your internet and try again.'; b.disabled = false; b.textContent = 'Try again'; }
+  news.busy = 0;
+}
+$('newsx').onclick = () => { $('news').hidden = true; if (news.at) store.set('news', Math.max(store.get('news', 0), news.at.release)); };
+async function lookForNews() {
+  if (canFetch) { const t = setInterval(() => { if (!$('load')) { clearInterval(t); updater('notifyAppReady').catch(() => {}); } }, 200); } // said only once the game is on screen. Without it the app goes back to the last release that worked
+  const seen = store.get('news', 0), get = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw 0; return r.json(); };
+  try {
+    if (canFetch) { const n = await get(HOME + 'update/latest.json', { cache: 'no-store' }); if (n.release > RELEASE && n.release > seen) { const { native } = await updater('current'); if (!older(native, n.needs)) return tellNews(n, 'Update', () => fetchNews(n)); if (n.store) return tellNews(n, 'App Store', () => open(n.store, '_blank')); return; } }
+  } catch { } // no internet: play on
+  try { // this release is new to someone who has played before
+    if (!seen && !store.get('learned', 0) && !store.get('roam', null)) return store.set('news', RELEASE);
+    if (seen < RELEASE) { const n = await get('news.json'); if (n.release === RELEASE) tellNews(n, '', null); }
+  } catch { }
+}
+lookForNews();

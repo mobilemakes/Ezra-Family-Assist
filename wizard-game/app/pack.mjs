@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), game = join(here, '..'), out = join(here, 'www'), lib = join(here, 'node_modules');
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'vendor'), { recursive: true });
 for (const d of ['js', 'assets']) cpSync(join(game, d), join(out, d), { recursive: true });
+cpSync(join(game, 'news.json'), join(out, 'news.json'));
 cpSync(join(lib, 'three/build/three.min.js'), join(out, 'vendor/three.min.js'));
 let css = '';
 for (const w of [400, 700]) {
