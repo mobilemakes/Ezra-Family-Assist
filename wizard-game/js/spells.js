@@ -23,12 +23,12 @@ function stepShots(dt) {
     if (s.body && s.roll) s.mesh.rotation.x += dt * 9; else s.mesh.lookAt(s.pos.clone().add(s.vel));
     if (Math.random() < dt * 60) puff(s.sch, s.pos, s.r > .5 ? 2 : 1, .8, { spread: s.r * .6, size: s.foe ? .28 : undefined });
     const g = groundH(s.pos.x, s.pos.z);
-    if (s.roll) { s.pos.y = g + s.r; if (Math.hypot(s.pos.x, s.pos.z) > 42) end = 1; } else if (s.pos.y < g + .05) { s.pos.y = g + .05; end = 1; }
+    if (s.roll) { s.pos.y = g + s.r; if (!LAND.on && Math.hypot(s.pos.x, s.pos.z) > 42) end = 1; } else if (s.pos.y < g + .05) { s.pos.y = g + .05; end = 1; }
     if (s.foe) {
       const d = player.pos.clone().add(v3(0, -.5, 0)).distanceTo(s.pos);
       if (player.fx.dome && d < 3.2) { if (player.fx.dome.reflect && s.by && !s.by.dead) { s.foe = 0; s.vel = mid(s.by).sub(s.pos).setLength(s.speed * 1.5); s.dmg *= 2; s.t = 0; s.speed *= 1.5; s.home = 6; s.to = s.by; } else end = 1; puff('light', s.pos, 8, 3); }
       else if (d < .75) { if (s.by?.K.duel) sting(s.sch, s.dmg, s.by); else hurtPlayer(s.dmg, s.by); end = 1; }
-      else for (const a of allies) if (!a.fly && Math.hypot(a.x - s.pos.x, a.z - s.pos.z) < .9 && s.pos.y < g + 3) { a.hp -= s.dmg; end = 1; break; }
+      else for (const a of LAND.on ? [...allies, ...folk] : allies) if (!a.fly && Math.hypot(a.x - s.pos.x, a.z - s.pos.z) < .9 && s.pos.y < g + 3) { a.hp -= s.dmg; if (a.folk) a.ouch = .35; end = 1; break; }
       for (const w of walls) if (inWall(w, s.pos, .5)) end = 1; if (!end && clash(s)) end = 1;
     } else for (const e of foes) if (!e.dead && !s.seen.has(e) && mid(e).distanceTo(s.pos) < e.K.h * .42 * e.size + s.r + .15) {
       s.seen.add(e); hurt(e, s.dmg, s.sch, { st: s.st, push: s.push, lift: s.lift, from: { x: e.x - s.vel.x, z: e.z - s.vel.z } }); puff(s.sch, s.pos, 8, 3.5); s.onHit && s.onHit(e, s);
@@ -58,7 +58,7 @@ function zone(p, o) {
 function stepZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]; z.t += dt; z.k += dt; const a = smooth(0, .3, z.t) * smooth(z.time, z.time - .6, z.t), here = near(z, z.r);
-    if (z.vel) { z.x += z.vel.x * dt; z.z += z.vel.z * dt; const y = groundH(z.x, z.z); z.m.position.set(z.x, y, z.z); z.m2.position.set(z.x, y, z.z); if (Math.hypot(z.x, z.z) > 36) z.vel.multiplyScalar(-1); }
+    if (z.vel) { z.x += z.vel.x * dt; z.z += z.vel.z * dt; const y = groundH(z.x, z.z); z.m.position.set(z.x, y, z.z); z.m2.position.set(z.x, y, z.z); if (!LAND.on && Math.hypot(z.x, z.z) > 36) z.vel.multiplyScalar(-1); }
     U(z.m, 0, a * (z.skin ? 1 : .8)); U(z.m2, 0, a * (z.skin ? .16 * smooth(1.2, .3, z.t) : .8));
     if (z.tw) [z.tw, z.tw2].forEach((m, j) => { m.position.set(z.x, groundH(z.x, z.z), z.z); const w = z.sch === 'water' ? .42 : 1; m.scale.set(z.r * w * (j ? .6 : .9), z.twist * (j ? .85 : 1) * (w < 1 ? 1.9 : 1), z.r * w * (j ? .6 : .9)); m.rotation.y = z.t * (j ? -7 : 5); U(m, 0, a); });
     if (z.pull) drag(z, z.pull, dt); if (z.pull) for (const e of near(z, z.r * 1.7)) if (!e.K.boss) { const dx = z.x - e.x, dz = z.z - e.z, L = Math.hypot(dx, dz) || 1; if (L > .5) { e.x += dx / L * z.pull * dt; e.z += dz / L * z.pull * dt; e.x += dz / L * z.pull * .5 * dt; e.z -= dx / L * z.pull * .5 * dt; } }

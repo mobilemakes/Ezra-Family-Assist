@@ -95,7 +95,7 @@ const groundMat = creatureMat({ rim: 0, bump: 1.15, env: .7, world: 1, ground: 1
 }
 
 // ---- lake: reflects the same sky function the sky is drawn with
-scene.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+const lake = Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   uniforms: skyU,
   vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: 'varying vec3 vW;' + GLSL_SKY + `void main(){
@@ -110,11 +110,11 @@ scene.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(420, 420).rotateX
     c+=uSunC*pow(max(dot(r,uSunD),0.),260.)*7.;
     c+=uHor*.35*smoothstep(.72,.8,vn(p*1.5+vec2(t*.3,-t*.4)))*smoothstep(46.,34.,length(p));
     gl_FragColor=vec4(mix(c,uHor,smoothstep(70.,230.,dist)*.8),1.);}`,
-})), { frustumCulled: false })).children.at(-1).position.y = WATER_Y;
+})), { frustumCulled: false }); lake.position.y = WATER_Y; scene.add(lake);
 
-let grassGeo = null;
+let grassGeo = null, grassLand = null; // the arena's grass, and the grass that follows you in the open world
 // ---- grass: curved blades that take light, shadow and the glow of your spells
-const grassU = { uTime: time, uA: { value: now.ga }, uB: { value: now.gb }, uSunC: { value: now.key }, uSunD: skyU.uSunD, uFeet: { value: v3() }, uMark: markU.uMark };
+const grassU = { uTime: time, uA: { value: now.ga }, uB: { value: now.gb }, uSunC: { value: now.key }, uSunD: skyU.uSunD, uFeet: { value: v3() }, uMark: markU.uMark, uMarkC: markU.uMarkC, ...landU };
 {
   const N = 27000, g = new THREE.InstancedBufferGeometry(), p = [], off = new Float32Array(N * 4), rnd = new Float32Array(N * 2);
   for (let b = 0; b < 6; b++) {
@@ -130,13 +130,18 @@ const grassU = { uTime: time, uA: { value: now.ga }, uB: { value: now.gb }, uSun
     const patch = noise2(x * .13 + 70, z * .13); if (patch < rand(.42)) continue;
     off.set([x, h - .03, z, rand(.5, 1) * (.45 + patch * .75)], n * 4); rnd.set([rand(TAU), Math.random()], n * 2); n++;
   }
-  g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4)); g.setAttribute('rnd', new THREE.InstancedBufferAttribute(rnd, 2)); g.instanceCount = N;
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  g.setAttribute('offA', new THREE.InstancedBufferAttribute(off, 4)); g.setAttribute('rnd', new THREE.InstancedBufferAttribute(rnd, 2)); g.instanceCount = N;
+  const grassMat = land => { const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); if (land) m.defines = { ROAM: 1 };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, grassU);
-    s.vertexShader = GLSL_MARK + 'varying vec4 vMk;attribute vec4 off;attribute vec2 rnd;uniform float uTime;uniform vec3 uFeet;varying float vY,vR;varying vec3 vWd;\n' + s.vertexShader
+    s.vertexShader = GLSL_MARK + GLSL_LAND + GLSL_NOISE + 'varying vec4 vMk;\n#ifdef ROAM\n#define off0 offA\n#else\n#define off offA\n#endif\nattribute vec4 offA;attribute vec2 rnd;uniform float uTime;uniform vec3 uFeet;varying float vY,vR;varying vec3 vWd;\n' + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(vec3(sin(rnd.x+position.x*9.)*.35,1.,cos(rnd.x+position.z*9.)*.35));')
-      .replace('#include <begin_vertex>', `float gc=cos(rnd.x),gs=sin(rnd.x);vec3 transformed=position;transformed.xz=mat2(gc,gs,-gs,gc)*transformed.xz;vMk=markAt(off.xz);transformed*=off.w*(1.-.72*smoothstep(.15,.6,vMk.r+(rnd.y-.5)*.3))*(1.-smoothstep(.06,.16,vMk.a));float gk=position.y*position.y;
+      .replace('#include <begin_vertex>', `float gc=cos(rnd.x),gs=sin(rnd.x);vec3 transformed=position;
+        #ifdef ROAM
+        vec4 off=off0;{vec2 q=mod(off.xz-uFeet.xz+30.,60.)-30.;off.xz=q+uFeet.xz;vec2 lu=landUV(off.xz);vec4 L=texture2D(uLnd,lu);off.y=texture2D(uHgt,lu).r-.03;float pt=.3+.7*vn(off.xz*.13+70.);
+        off.w*=(.45+pt*.75)*step(rnd.y*.42,pt)*(1.-smoothstep(.2,.42,L.b))*step(-.95,off.y)*smoothstep(.62,.5,length(L.rg*2.-1.))*smoothstep(30.,25.,length(q))*(1.-.35*L.a);}
+        #endif
+        transformed.xz=mat2(gc,gs,-gs,gc)*transformed.xz;vMk=markAt(off.xz);transformed*=off.w*(1.-.72*smoothstep(.15,.6,vMk.r+(rnd.y-.5)*.3))*(1.-smoothstep(.06,.16,vMk.a));float gk=position.y*position.y;
         float gw=(1.-smoothstep(.2,.6,vMk.g))*(sin(uTime*1.5+off.x*.35+off.z*.22)*.5+sin(uTime*3.7+off.x*1.3+off.z)*.16+.3);transformed.x+=gw*gk*.3;transformed.z+=gw*gk*.14;transformed*=1.;transformed+=off.xyz;transformed.y-=vMk.a*1.60;
         vec2 gd=transformed.xz-uFeet.xz;float gb=smoothstep(1.3,.2,length(gd));transformed.xz+=normalize(gd+.001)*gb*gk*.5;transformed.y-=gb*gk*.45;vY=position.y;vR=rnd.y;vWd=normalize(transformed-cameraPosition);`);
     s.fragmentShader = 'varying vec4 vMk;varying float vY,vR;varying vec3 vWd;uniform vec3 uA,uB,uSunC,uSunD;\n' + s.fragmentShader
@@ -144,7 +149,11 @@ const grassU = { uTime: time, uA: { value: now.ga }, uB: { value: now.gb }, uSun
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uSunC*uB*pow(max(dot(vWd,uSunD),0.),4.)*gy*.9*(1.-smoothstep(.15,.5,vMk.r))+diffuseColor.rgb*.03;');
   };
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh); grassGeo = g;
+  return m; };
+  const mesh = new THREE.Mesh(g, grassMat(0)); mesh.frustumCulled = false; mesh.receiveShadow = true; scene.add(mesh); grassGeo = g;
+  const g2 = g.clone(), o2 = new Float32Array(N * 4), r2 = new Float32Array(N * 2); for (let i = 0; i < N; i++) { o2.set([rand(60), 0, rand(60), rand(.5, 1)], i * 4); r2.set([rand(TAU), Math.random()], i * 2); }
+  g2.setAttribute('offA', new THREE.InstancedBufferAttribute(o2, 4)); g2.setAttribute('rnd', new THREE.InstancedBufferAttribute(r2, 2)); g2.instanceCount = N;
+  grassLand = new THREE.Mesh(g2, grassMat(1)); grassLand.frustumCulled = false; grassLand.receiveShadow = true; grassLand.visible = false; scene.add(grassLand);
 }
 
 // ---- instanced plants and stones
@@ -159,7 +168,7 @@ function sprayTexture(n) { const t = new THREE.Texture(ASSET.img[n]); t.colorSpa
 function leafMat(needle) {
   const m = new THREE.MeshLambertMaterial({ map: sprayTexture(needle), alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uTime: time, uSunC: { value: now.key }, uSunD: skyU.uSunD, uMark: markU.uMark });
+    Object.assign(s.uniforms, { uTime: time, uSunC: { value: now.key }, uSunD: skyU.uSunD, uMark: markU.uMark, uMarkC: markU.uMarkC });
     s.vertexShader = GLSL_MARK + 'varying vec4 vMk;varying float vHs;attribute float shade;varying float vSh;varying vec3 vWd;uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vSh=shade;vec4 iw=vec4(0.);
       #ifdef USE_INSTANCING
@@ -198,11 +207,11 @@ const KIT = {}, propMat = creatureMat({ rim: .12, tile: .8, bump: 1.4, world: 1 
   // ferns, mushrooms, flowers
   { const F = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, l = .5 + .25 * hash2(i, 3), d = v3(Math.cos(a), 0, Math.sin(a)), w = v3(-d.z, 0, d.x).multiplyScalar(l * .16), at = (t, k) => d.clone().multiplyScalar(l * t).add(v3(0, l * (t * 1.25 - t * t * 1.05), 0)).addScaledVector(w, k); for (let q = 0; q < 4; q++) for (const [t, k] of [[q, -1], [q, 1], [q + 1, 1], [q, -1], [q + 1, 1], [q + 1, -1]]) F.push([at(t / 4, k), k / 2 + .5, t / 4]); }
     const g = new THREE.BufferGeometry(), A = (f, n) => new THREE.Float32BufferAttribute(F.flatMap(f), n); g.setAttribute('position', A(f => f[0].toArray(), 3)); g.setAttribute('normal', A(() => [0, 1, 0], 3)); g.setAttribute('uv', A(f => [f[1], f[2]], 2)); g.setAttribute('shade', A(f => [.45 + .6 * f[2]], 1));
-    const m = leafMat('fern'); scatter(g, m, [...spots(130, 10, 36, (x, z) => ({ x, z, s: rand(.9, 1.9), c: tint('#5c7a36', '#6f8a3c', '#4a6a34') })), ...KIT.oaks.flatMap(o => [0, 1, 2].map(() => { const a = rand(TAU), r = rand(.9, 2.4); return { x: o.x + Math.cos(a) * r, z: o.z + Math.sin(a) * r, s: rand(1.2, 2.4), c: tint('#5c7a36', '#7a8a3c') }; }))], false); }
+    const m = leafMat('fern'); KIT.fern = [g, m]; scatter(g, m, [...spots(130, 10, 36, (x, z) => ({ x, z, s: rand(.9, 1.9), c: tint('#5c7a36', '#6f8a3c', '#4a6a34') })), ...KIT.oaks.flatMap(o => [0, 1, 2].map(() => { const a = rand(TAU), r = rand(.9, 2.4); return { x: o.x + Math.cos(a) * r, z: o.z + Math.sin(a) * r, s: rand(1.2, 2.4), c: tint('#5c7a36', '#7a8a3c') }; }))], false); }
   const shroom = mergeParts([[geo.taper, '#e8dcc8', { p: [0, .22, 0], s: [.06, .45, .06] }], [new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2), '#8c5a38', { p: [0, .4, 0], s: [.26, .2, .26] }], [geo.taper, '#e8dcc8', { p: [.24, .12, .08], s: [.04, .25, .04] }], [new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2), '#9a6a44', { p: [.24, .22, .08], s: [.15, .12, .15] }]]);
   scatter(shroom, creatureMat({ rim: .4, tile: 3, world: 1 }), spots(70, 12, 52, (x, z) => ({ x, z, s: rand(.7, 1.9) })), false);
   const petal = c => mergeParts([[new THREE.CylinderGeometry(1, 1, 1, 4, 1, true), '#3f7a45', { p: [0, .25, 0], s: [.012, .5, .012], m: 'plain' }], ...[0, 1, 2, 3, 4].map(i => [new THREE.SphereGeometry(1, 7, 4), c, { p: [Math.cos(i * 1.257) * .07, .51, Math.sin(i * 1.257) * .07], r: [0, -i * 1.257, .35], s: [.045, .012, .03], m: 'plain' }]), [new THREE.SphereGeometry(1, 7, 4), '#ffe08a', { p: [0, .525, 0], s: .02 }]]);
-  for (const c of ['#c96a80', '#e8e0d0', '#8a7ec8']) scatter(petal(c), propMat, Array.from({ length: 130 }, () => { const a = rand(TAU), r = rand(9, 34), x = Math.sin(a) * r, z = Math.cos(a) * r; return { x, z, s: rand(.7, 1.3), y: groundH(x, z) }; }).filter(t => t.y > -.8), false);
+  KIT.petals = ['#c96a80', '#e8e0d0', '#8a7ec8'].map(petal); for (const f of KIT.petals) scatter(f, propMat, Array.from({ length: 130 }, () => { const a = rand(TAU), r = rand(9, 34), x = Math.sin(a) * r, z = Math.cos(a) * r; return { x, z, s: rand(.7, 1.3), y: groundH(x, z) }; }).filter(t => t.y > -.8), false);
 }
 
 // ---- ruins, plaza and floating islands
@@ -247,6 +256,7 @@ const candles = [0, 1, 2].map(k => {
   const m = new THREE.Mesh(mergeParts(p), propMat); scene.add(m); return m;
 });
 
+const arenaMeshes = scene.children.filter(o => o.isMesh && ![sky, lake, grassLand].includes(o)); // hidden while you roam
 // ---- time of day
 let hourTo = 0, pOut = null;
 const skyTex = i => { const t = new THREE.Texture(ASSET.img['sky' + i]); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; let skyA = -1, skyB = -1;
@@ -309,7 +319,7 @@ function resize() {
   const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * quality;
   renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   const W = Math.max(8, w * dpr | 0), H = Math.max(8, h * dpr | 0);
-  if (grassGeo) grassGeo.instanceCount = BLADES * clamp(quality * 1.5 - .5, .35, 1) | 0;
+  if (grassGeo) grassGeo.instanceCount = grassLand.geometry.instanceCount = BLADES * clamp(quality * 1.5 - .5, .35, 1) | 0;
   main.setSize(W, H); sceneT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); sceneRes.value.set(W, H); dofA.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); dofT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); aoT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); blurs.forEach((b, i) => b.forEach(x => x.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2)))); rays.setSize(Math.max(2, W >> 3), Math.max(2, H >> 3));
   camera.aspect = w / h; camera.fov = w > h ? 62 : 80; camera.updateProjectionMatrix();
 }

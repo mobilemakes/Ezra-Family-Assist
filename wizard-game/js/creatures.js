@@ -159,6 +159,7 @@ const near = (p, r) => foes.filter(f => !f.dead && Math.hypot(f.x - p.x, f.z - p
 // Who does this foe go for? You, unless something distracts it.
 function quarry(e) {
   if (e.st.confuse) { const o = near(e, 14).sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z))[0]; if (o) return { x: o.x, z: o.z, foe: o }; return null; }
+  if (LAND.on) { const p = roamPrey(e); if (p !== undefined) return p; }
   let best = player.fx.hidden ? null : { x: player.pos.x, z: player.pos.z, me: 1 }, bd = best ? Math.hypot(e.x - best.x, e.z - best.z) : 99;
   for (const a of allies) if (!a.fly && a.hp > 0) { const d = Math.hypot(e.x - a.x, e.z - a.z) * (a.taunt ? .25 : .9); if (d < bd && d < 16) { bd = d; best = { x: a.x, z: a.z, ally: a }; } }
   return best;
@@ -173,7 +174,8 @@ function foeHit(e, q) {
   const d = Math.hypot(q.x - e.x, q.z - e.z);
   if (K.slam) { const p = foot(e).add(v3(Math.sin(e.face) * 1.6, 0, Math.cos(e.face) * 1.6)); shock(p, K.reach + 1, 'earth'); smoke(p, 7, '#8a7a68', 1.4, 3); puff('earth', p, 16, 6); boom(.4); shake(.35); strike(p, K.boss ? 3 : 2, 'earth', K.boss ? 45 : 26); }
   if (d > K.reach + .9) return;
-  if (q.me) hurtPlayer(dmg, e); else if (q.ally) q.ally.hp -= dmg; else if (q.foe) hurt(q.foe, dmg * 2, 'alter', { dot: 1 });
+  if (q.me && LAND.on && player.pos.y - 1.7 - groundH(e.x, e.z) - e.y > K.h + .6) return; // out of its reach
+  if (q.me) hurtPlayer(dmg, e); else if (q.ally) { q.ally.hp -= dmg; if (q.ally.folk) { q.ally.ouch = .35; q.ally.m.mat.u.uFlash.value = .4; q.ally.m.act.hit.time = .08; } } else if (q.foe) hurt(q.foe, dmg * 2, 'alter', { dot: 1 });
 }
 function stepFoes(dt) {
   const t = time.value;
@@ -198,10 +200,14 @@ function stepFoes(dt) {
         else if (d < K.reach && e.cd < 0 && e.y < 1) e.wind = K.wind; // wind-up is the warning
         if (K.ranged && d < 9) { dx = -dx; dz = -dz; } else if (d < (K.ranged ? 13 : K.reach * .75)) { const c = dx; dx = -dz * .5; dz = c * .5; if (!K.ranged) dx = dz = 0; }
         if (K.blink && d > 9 && Math.random() < dt * .35) { puff('ice', mid(e), 16, 3); e.x += dx * 5 + dz * rand(-3, 3); e.z += dz * 5 - dx * rand(-3, 3); puff('ice', mid(e), 16, 3); }
-      } else { e.wa = (e.wa ?? rand(TAU)) + rand(-3, 3) * dt; dx = Math.sin(e.wa); dz = Math.cos(e.wa); if (away) { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || 1; dx = ax / L; dz = az / L; } }
-      sp = K.sp * (s.chill ? .5 : 1) * (s.slow ? .3 : 1) * (s.root ? 0 : 1) * (s.shrink ? .8 : 1) * (s.frog ? .5 : 1) * (K.fly ? .8 + .4 * Math.sin(t * 2 + e.m.ph) : 1);
+      } else { e.wa = (e.wa ?? rand(TAU)) + rand(-3, 3) * dt; if (e.lair && !e.raid) lairStep(e, dt); dx = Math.sin(e.wa); dz = Math.cos(e.wa); if (away) { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || 1; dx = ax / L; dz = az / L; } }
+      sp = K.sp * (s.chill ? .5 : 1) * (s.slow ? .3 : 1) * (s.root ? 0 : 1) * (s.shrink ? .8 : 1) * (s.frog ? .5 : 1) * (e.lair && !q && !away ? .38 : 1) * (K.fly ? .8 + .4 * Math.sin(t * 2 + e.m.ph) : 1);
       for (const o of foes) if (o !== e && !o.dead) { const ax = e.x - o.x, az = e.z - o.z, L = Math.hypot(ax, az) || .1, R = (e.K.r + o.K.r) * 1.05; if (L < R) { e.x += ax / L * (R - L) * .3; e.z += az / L * (R - L) * .3; } }
       const m = Math.hypot(dx, dz) * sp; if (m > .1) e.face += angDiff(Math.atan2(dx, dz), e.face) * Math.min(1, dt * 7); if (q && !away) e.face += angDiff(Math.atan2(q.x - e.x, q.z - e.z), e.face) * Math.min(1, dt * 6);
+      if (LAND.on && q) { // something is in the way: swing round it, first one side and then the other
+        if (e.way > 0) { e.way -= dt; const a = 1.35 * e.hand, c = Math.cos(a), n = Math.sin(a), x = dx * c + dz * n; dz = dz * c - dx * n; dx = x; }
+        else { e.jam = m > 1 && (e.gait || 0) < sp * .4 ? (e.jam || 0) + dt : 0; if (e.jam > .45) { e.jam = 0; e.hand = e.last > time.value - 6 ? -(e.hand || 1) : e.hand || (Math.random() < .5 ? 1 : -1); e.way = e.last > time.value - 6 ? rand(2, 3.4) : rand(1, 1.8); e.last = time.value; } }
+      }
       e.x += dx * sp * dt; e.z += dz * sp * dt; sp = m;
     }
     e.x += e.kx * dt; e.z += e.kz * dt; const f = Math.exp(-3.4 * dt); e.kx *= f; e.kz *= f;
@@ -220,7 +226,7 @@ function stepFoes(dt) {
     if (s.bubble) { if (!e.bub) { e.bub = elemMesh(fxGeo.dome, waterMat('bubble'), 12); fx(e.bub, 60, () => { e.bub.position.copy(mid(e)); e.bub.scale.setScalar(e.K.h * .62 * e.size + .2); if (!e.st.bubble || e.dead) { e.bubF.dead = 1; e.bub = null; } }); e.bubF = live.at(-1); } }
   }
 }
-function keepOut(e, r, R) { for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
+function keepOut(e, r, R) { if (LAND.on) return landKeep(e, r); for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
 
 // ---- the wand in your hand. It is built along +y, tip up; main.js tilts it forward.
 const staff = new THREE.Group(), staffMat = creatureMat({ rim: .25, tile: 9, bump: .7, side: THREE.DoubleSide });

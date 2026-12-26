@@ -1,6 +1,6 @@
 // Everything on the grounds that can be marked, burnt, frozen, smashed, knocked about or lifted.
 // A prop is a standing thing (pillar, tree, boulder...) made of bodies. A body is one solid piece with simple physics.
-const props = [], bodies = [], fires = [];
+const props = [], bodies = [], fires = [], notMine = new Set(scene.children);
 const stoneMat = creatureMat({ rim: .08, tile: 1, bump: 1.25, world: 1 }), Q0 = new THREE.Quaternion(), tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = v3(), UP = v3(0, 1, 0);
 const one = (g, c, m, o) => mergeParts([[g, c, { m, ...o }]]);
 function pool(g, mat, cap, shadow = true) { // one draw call for many copies of a shape
@@ -10,13 +10,13 @@ function pool(g, mat, cap, shadow = true) { // one draw call for many copies of 
 function show3(b) { tmpS.copy(b.s); if (b.gone) tmpS.setScalar(0); tmpM.compose(b.p, b.q, tmpS); b.k.m.setMatrixAt(b.i, tmpM); b.k.m.instanceMatrix.needsUpdate = true; }
 // o: {x,y,z, rx,ry,rz, s: number or [x,y,z], c: tint, r: radius, lay: rests on its side}
 function body(k, o) {
-  let i = k.n; if (i >= k.cap) { const old = k.use.shift(); i = old.i; drop3(old); } else k.n++;
+  let i = k.n; if (i >= k.cap) { const old = k.use.shift(); i = old.i; drop3(old); } else k.n++; if (LAND.on && k === RP.stump) k.m.count = k.n;
   const s = typeof o.s === 'number' ? v3(o.s, o.s, o.s) : v3(...(o.s || [1, 1, 1])), b = { k, i, p: v3(o.x, o.y, o.z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)), s, r: o.r || s.x, lay: o.lay, wood: o.wood, v: v3(), w: v3(), awake: 0, still: 0, chip: o.chip };
   b.hp = o.p0; b.home = { p: b.p.clone(), q: b.q.clone() }; if (o.c) { k.m.setColorAt(i, new Col(o.c)); k.m.instanceColor.needsUpdate = true; } if (o.chip) k.use.push(b); bodies.push(b); show3(b); return b;
 }
 function drop3(b) { if (held === b) held = null; unsolid(b); b.gone = 1; const i = bodies.indexOf(b); if (i >= 0) bodies.splice(i, 1); }
 const unsolid = b => { if (b.solid) { const i = solids.indexOf(b.solid); if (i >= 0) solids.splice(i, 1); b.solid = null; } };
-const floorAt = (x, z) => groundH(x, z) + (x * x + z * z < 60 ? .15 : 0);
+const floorAt = (x, z) => groundH(x, z) + (!LAND.on && x * x + z * z < 60 ? .15 : 0);
 function prop(type, x, z, o) { const g = { type, x, z, y: groundH(x, z), r: .8, h: 3, hp: 60, parts: [], ...o }; g.max = g.hp; if (g.block) { g.solid = { x, z, r: g.block }; solids.push(g.solid); } for (const b of g.parts) b.prop = g; props.push(g); return g; }
 
 // ---- shapes
@@ -34,7 +34,7 @@ const STONE = ['#a49c8e', '#8f897e', '#b3aa98', '#837f78'], DUST = '#a09482';
 function chunks(p, n, size, kind = 'stone', col = STONE, from, pow = 5) {
   for (let i = 0; i < n; i++) { const s = size * rand(.45, 1), b = body(pick(CH[kind]), { x: p.x + rand(-.5, .5) * size * 2, y: p.y + rand(-.3, .6) * size * 2, z: p.z + rand(-.5, .5) * size * 2, rx: rand(TAU), ry: rand(TAU), s: kind === 'wood' ? [s, s * rand(.7, 1.4), s] : s, r: kind === 'wood' ? s * .3 : s * .62, c: pick(col), chip: 1, lay: kind === 'wood', wood: kind === 'wood' }); const a = from ? Math.atan2(p.x - from.x, p.z - from.z) + rand(-1, 1) : rand(TAU), v = pow * rand(.3, 1); wake(b, Math.sin(a) * v, rand(.3, 1) * pow, Math.cos(a) * v); }
 }
-function wake(b, x, y, z) { unsolid(b); b.awake = 1; b.still = 0; b.v.x += x; b.v.y += y; b.v.z += z; const L = Math.hypot(b.v.x, b.v.z) / Math.max(.25, b.r); b.w.set(b.v.z, rand(-1, 1), -b.v.x).normalize().multiplyScalar(Math.min(9, L)); }
+function wake(b, x, y, z) { unsolid(b); if (b.pile) unpile(b); b.awake = 1; b.still = 0; b.v.x += x; b.v.y += y; b.v.z += z; const L = Math.hypot(b.v.x, b.v.z) / Math.max(.25, b.r); b.w.set(b.v.z, rand(-1, 1), -b.v.x).normalize().multiplyScalar(Math.min(9, L)); }
 
 // ---- build the grounds
 {
@@ -78,12 +78,13 @@ function wake(b, x, y, z) { unsolid(b); b.awake = 1; b.still = 0; b.v.x += x; b.
   }
 }
 for (const g of props) for (const b of g.parts) b.fixed = 1;
+for (const o of scene.children) if (o.isMesh && !notMine.has(o) && ![...CH.stone, ...CH.wood].some(k => k.m === o)) arenaMeshes.push(o);
 
 // ---- lasting marks
 let markN = 0; const embers = [];
 function stamp(x, z, r, f) { // f(old values, strength 0..1) edits one texel
-  const N = MARK.N, q = v => (v / MARK.R * .5 + .5) * N, i0 = Math.max(0, q(x - r * 1.3) | 0), i1 = Math.min(N - 1, q(x + r * 1.3) | 0), j0 = Math.max(0, q(z - r * 1.3) | 0), j1 = Math.min(N - 1, q(z + r * 1.3) | 0), d = MARK.data;
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = ((i + .5) / N * 2 - 1) * MARK.R, Z = ((j + .5) / N * 2 - 1) * MARK.R, D = Math.hypot(X - x, Z - z) / r + (noise2(X * 1.1 + 50, Z * 1.1 + 50) - .5) * .5, k = smooth(1.02, .45, D); if (k > 0) f(d, (j * N + i) * 4, k, X, Z); } markN = 1;
+  const N = MARK.N, q = v => (v / MARK.R * .5 + .5) * N, cx = Math.round(q(MARK.x)) - N / 2, cz = Math.round(q(MARK.z)) - N / 2, i0 = Math.max(cx, Math.floor(q(x - r * 1.3))), i1 = Math.min(cx + N - 1, Math.floor(q(x + r * 1.3))), j0 = Math.max(cz, Math.floor(q(z - r * 1.3))), j1 = Math.min(cz + N - 1, Math.floor(q(z + r * 1.3))), d = MARK.data;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = ((i + .5) / N * 2 - 1) * MARK.R, Z = ((j + .5) / N * 2 - 1) * MARK.R, D = Math.hypot(X - x, Z - z) / r + (noise2(X * 1.1 + 50, Z * 1.1 + 50) - .5) * .5, k = smooth(1.02, .45, D); if (k > 0) f(d, ((j & N - 1) * N + (i & N - 1)) * 4, k, X, Z); } markN = 1;
 }
 const up8 = (d, i, v) => { if (v > d[i]) d[i] = v; };
 function mark(sch, x, z, r, k = 1) {
@@ -94,15 +95,16 @@ function mark(sch, x, z, r, k = 1) {
   else if (sch === 'water') stamp(x, z, r * 1.1, (d, i, a) => { up8(d, i + 2, a * k * 235); if (d[i] > 180) d[i] = 180; d[i] *= 1 - .12 * a; });
   else if (sch === 'light' || sch === 'summon') stamp(x, z, r, (d, i, a) => { d[i] *= 1 - .6 * a; d[i + 1] *= 1 - .4 * a; }); // new growth
 }
-function crater(x, z, r, depth) { stamp(x, z, r, (d, i, a, X, Z) => { const e = smooth(8.6, 10.2, Math.hypot(X, Z)); d[i + 3] = Math.min(165, d[i + 3] + a * a * e * depth / MARK.D * 255); }); }
+function crater(x, z, r, depth) { stamp(x, z, r, (d, i, a, X, Z) => { const e = LAND.on ? 1 : smooth(8.6, 10.2, Math.hypot(X, Z)); d[i + 3] = Math.min(165, d[i + 3] + a * a * e * depth / MARK.D * 255); }); }
 
 // ---- damage. Every spell that touches the ground or a prop ends up here.
 const TOUGH = { earth: 1.5, storm: 1.2, fire: .8, water: .7, air: .8, ice: .8, light: .6, shadow: .9, summon: .8, alter: .5 };
 function strike(p, r, sch, dmg = 0, o = {}) {
   if (game.mode === 'menu') return; const y = groundH(p.x, p.z), low = (p.y ?? y) - y < Math.max(1.6, r);
   if (low && !o.clean) { mark(sch, p.x, p.z, r, o.k); if (dmg > 9 && r > 1.2 && (sch === 'earth' || sch === 'fire' && r > 2.6 || sch === 'storm' && dmg > 15 || sch === 'shadow' && r > 4)) crater(p.x, p.z, r * .8, Math.min(.42, (sch === 'earth' ? .3 : .17) + dmg * .003)); if (sch === 'fire' && r > 1) creep(p.x, p.z, Math.min(3, r | 0)); if (sch === 'storm') conduct(p); }
+  if (LAND.on) hitBlocks(p, r, sch, dmg);
   for (const g of [...props]) { if (g.dead) continue; const D = Math.hypot(g.x - p.x, g.z - p.z) - g.r; if (D > r || (p.y ?? y) - g.y > g.h + r) continue; if (sch === 'fire' && (g.type === 'tree' || g.type === 'pit')) ignite(g); if ((sch === 'water' || sch === 'ice') && (g.fire || g.lit)) { g.fire = 0; g.lit = 0; smoke(v3(g.x, g.y + 1, g.z), 6, '#dfe9ee', 1.4); } if (dmg > 2) hitProp(g, dmg * (g.flat ? low && r > 1 ? .75 : 0 : 1) * (1 - .5 * clamp(D / r, 0, 1)), p, sch); }
-  const push = (o.push || 0) * .5 + (dmg > 5 ? 2 + r * .8 : 0), lift = (o.lift || 0) * .7; if (push + lift > 1) for (const b of bodies) if (!b.fixed && b !== held) { const dx = b.p.x - p.x, dz = b.p.z - p.z, D = Math.hypot(dx, dz); if (D < r + b.r) { const k = (1 - .5 * D / (r + b.r)) / Math.max(.6, b.r * 1.3), n = push * k / (D || 1); wake(b, dx * n, push * k * .7 + lift * k, dz * n); } }
+  const push = (o.push || 0) * .5 + (dmg > 5 ? 2 + r * .8 : 0), lift = (o.lift || 0) * .7; if (push + lift > 1) for (const b of bodies) if (!b.fixed && b !== held) { const dx = b.p.x - p.x, dz = b.p.z - p.z, D = Math.hypot(dx, dz); if (D < r + b.r) { const k = (1 - .5 * D / (r + b.r)) / Math.max(.6, b.r * 1.3), n = push * k / (D || 1); if (b.box && Math.abs(b.p.y - (p.y ?? y)) > r + 1.5) continue; wake(b, dx * n, push * k * .7 + lift * k, dz * n); } }
 }
 function hitProp(g, dmg, from, sch) {
   dmg *= (TOUGH[sch] || 1) * (g.type === 'tree' && (sch === 'air' || sch === 'fire') ? 1.4 : 1); if (dmg <= 0) return; g.hp -= dmg; const wood = g.type === 'tree', q = v3(g.x, clamp(from.y || g.y + 1, g.y + .3, g.y + g.h), g.z);
@@ -125,7 +127,7 @@ const leaf = g => P(v3(g.x + rand(-1, 1) * g.crown, g.y + g.h * rand(.4, .9), g.
 // ---- fire that spreads, water that conducts
 function ignite(g) { if (g.type === 'pit') { g.lit = 1; return; } if (g.fire > 0 || g.charred || markAt(g.x, g.z, 2) > .5) return; g.fire = 9; fires.push(g); }
 let creeping = 0;
-function creep(x, z, n) { if (n < 1 || creeping > 26) return; for (let i = 0; i < 2; i++) { creeping++; later(() => { creeping--; const a = rand(TAU), X = x + Math.cos(a) * rand(1.2, 2.6), Z = z + Math.sin(a) * rand(1.2, 2.6); if (Math.hypot(X, Z) < 8.6 || markAt(X, Z, 0) > .5 || markAt(X, Z, 2) > .3 || markAt(X, Z, 1) > .3 || groundH(X, Z) < -.9) return; mark('fire', X, Z, 1.1); puff('fire', v3(X, groundH(X, Z) + .2, Z), 7, 1.5, { spread: .5 }); for (const g of props) if (g.type === 'tree' && !g.dead && Math.hypot(g.x - X, g.z - Z) < 1.8) ignite(g); creep(X, Z, n - 1); }, rand(500, 1100)); } }
+function creep(x, z, n) { if (n < 1 || creeping > 26) return; for (let i = 0; i < 2; i++) { creeping++; later(() => { creeping--; const a = rand(TAU), X = x + Math.cos(a) * rand(1.2, 2.6), Z = z + Math.sin(a) * rand(1.2, 2.6); if (!LAND.on && Math.hypot(X, Z) < 8.6 || markAt(X, Z, 0) > .5 || markAt(X, Z, 2) > .3 || markAt(X, Z, 1) > .3 || groundH(X, Z) < -.9) return; mark('fire', X, Z, 1.1); puff('fire', v3(X, groundH(X, Z) + .2, Z), 7, 1.5, { spread: .5 }); for (const g of props) if (g.type === 'tree' && !g.dead && Math.hypot(g.x - X, g.z - Z) < 1.8) ignite(g); if (LAND.on) hitBlocks(v3(X, groundH(X, Z) + .5, Z), .9, 'fire', 0); creep(X, Z, n - 1); }, rand(500, 1100)); } }
 let lastArc = -9;
 function conduct(p) { // lightning runs through standing water to everything in it
   if (time.value - lastArc < .25 || markAt(p.x, p.z, 2) < .35) return; lastArc = time.value; const g = v3(p.x, groundH(p.x, p.z) + .15, p.z); for (let i = 0; i < 5; i++) { const a = rand(TAU), x = p.x + Math.cos(a) * rand(2, 5), z = p.z + Math.sin(a) * rand(2, 5); if (markAt(x, z, 2) > .35) lightning(g, v3(x, groundH(x, z) + .1, z), 'storm', .025, .3); }
@@ -147,7 +149,7 @@ function throwHeld(g) {
 }
 
 // ---- physics
-function propAt(p, r) { for (const g of props) if (!g.dead && !g.flat && g.r) { const dx = g.x - p.x, dz = g.z - p.z, R = (g.type === 'tree' ? g.sr + .1 : g.r) + r; if (dx * dx + dz * dz < R * R && p.y < g.y + g.h + r && p.y > g.y - .5) return g; } return null; }
+function propAt(p, r) { for (const g of props) if (!g.dead && !g.flat && g.r) { const dx = g.x - p.x, dz = g.z - p.z, R = (g.type === 'tree' ? g.sr + .1 : g.r) + r; if (dx * dx + dz * dz < R * R && p.y < g.y + g.h + r && p.y > g.y - .5) return g; } return LAND.on ? brickAt(p, r) : null; }
 let slowT = 0;
 function stepWorld(dt, raw) {
   if (!dt) return;
@@ -155,22 +157,23 @@ function stepWorld(dt, raw) {
     heldT += raw; const b = held, f = fwd(), t = player.pos.clone().addScaledVector(f, 2.6 + b.r * 1.5).add(v3(-Math.cos(yaw) * .25, .25 + Math.sin(time.value * 2) * .08, Math.sin(yaw) * .25)); t.y = Math.max(t.y, floorAt(t.x, t.z) + b.r); b.p.lerp(t, 1 - Math.exp(-raw * 6)); b.q.multiply(tmpQ.setFromEuler(new THREE.Euler(raw * .5, raw * .8, 0))); show3(b); if (Math.random() < raw * 40) puff('alter', b.p, 1, .6, { spread: b.r, size: .1 });
   }
   for (let i = bodies.length - 1; i >= 0; i--) {
-    const b = bodies[i]; if (!b.awake || b === held) continue; b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > .01) b.q.premultiply(tmpQ.setFromAxisAngle(tmpS.copy(b.w).multiplyScalar(1 / wl), wl * dt)); const sp = b.v.length(), f = floorAt(b.p.x, b.p.z) + b.r * .72;
+    const b = bodies[i]; if (!b.awake || b === held) continue; b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > .01) b.q.premultiply(tmpQ.setFromAxisAngle(tmpS.copy(b.w).multiplyScalar(1 / wl), wl * dt)); const sp = b.v.length(), f = floorAt(b.p.x, b.p.z) + (b.box ? boxH(b) : b.r * .72); if (b.box && sp > 3 && ramBlocks(b, sp, dt)) continue;
     if (b.thrown > 0) { b.thrown -= dt; if (Math.random() < dt * 50) puff('alter', b.p, 1, .5, { size: .12, spread: b.r * .5 }); const g = propAt(b.p, b.r * .4); if (g && g !== b.prop && sp > 6) { b.thrown = 0; strike(b.p.clone(), .8 + b.r, 'earth', 24 + b.r * 26, { clean: 1 }); b.v.multiplyScalar(-.25); boom(.25); } }
     if (sp > 5 && b.r > .16) for (const e of near(b.p, b.r + .3)) if (!(b.hit ||= new Set()).has(e) && Math.abs(mid(e).y - b.p.y) < e.K.h * .6 + b.r) { b.hit.add(e); hurt(e, Math.min(70, (b.thrown > 0 ? 14 : 5) + b.r * sp * 2), 'earth', { push: 4 + b.r * 6, st: b.r > .4 ? ['stun', .8] : undefined, from: { x: e.x - b.v.x, z: e.z - b.v.z } }); if (b.thrown > 0) { b.v.multiplyScalar(.45); chunks(b.p, 2, .14); } }
     if (b.p.y < f) {
       b.p.y = f; if (b.v.y < -5) { if (b.r > .3) { smoke(b.p.clone().setY(f - b.r * .5), 1, DUST, .4 + b.r * .5, .7); hiss(180, 60, .18, Math.min(.5, b.r * .5), 1, 'lowpass'); if (!b.chip && b.v.y < -9 && b.r > .45) crater(b.p.x, b.p.z, b.r * 1.3, .12); } if (b.thrown > 0 && b.r > .4) strike(b.p.clone(), b.r + .8, 'earth', 12, {}); b.thrown = 0; } b.v.y *= b.v.y < -1.5 ? -.26 : 0; const k = Math.exp(-dt * (b.lay ? 2.6 : 3.8)); b.v.x *= k; b.v.z *= k;
       const e = .35, gx = floorAt(b.p.x + e, b.p.z) - floorAt(b.p.x - e, b.p.z), gz = floorAt(b.p.x, b.p.z + e) - floorAt(b.p.x, b.p.z - e); if (Math.hypot(gx, gz) > .22) { b.v.x -= gx * 9 * dt; b.v.z -= gz * 9 * dt; }
       b.w.set(b.v.z, 0, -b.v.x).multiplyScalar(1 / Math.max(.2, b.r)); if (b.lay) { const y = tmpS.set(0, 1, 0).applyQuaternion(b.q), h = v3(y.x, 0, y.z); if (h.lengthSq() < .01) h.set(1, 0, 0); b.q.premultiply(tmpQ.setFromUnitVectors(y, h.normalize()).slerp(Q0, Math.exp(-dt * 7))); }
-      if (Math.hypot(b.v.x, b.v.z) < .35 && Math.abs(b.v.y) < .5) { if ((b.still += dt) > .25) { b.awake = 0; b.v.set(0, 0, 0); b.hit = null; if (b.r > .42) { b.solid = { x: b.p.x, z: b.p.z, r: b.r * .85 }; solids.push(b.solid); } } } else b.still = 0;
+      if (b.box) settleBox(b, dt);
+      if (Math.hypot(b.v.x, b.v.z) < .35 && Math.abs(b.v.y) < .5) { if ((b.still += dt) > .25) { b.awake = 0; b.v.set(0, 0, 0); b.hit = null; if (b.box) pileUp(b); else if (b.r > .42) { b.solid = { x: b.p.x, z: b.p.z, r: b.r * .85 }; solids.push(b.solid); } } } else b.still = 0;
     }
-    const R = Math.hypot(b.p.x, b.p.z); if (R > 46) { b.v.x -= b.p.x / R * 20 * dt; b.v.z -= b.p.z / R * 20 * dt; } show3(b);
+    const R = Math.hypot(b.p.x, b.p.z); if (!LAND.on && R > 46) { b.v.x -= b.p.x / R * 20 * dt; b.v.z -= b.p.z / R * 20 * dt; } show3(b);
   }
   for (const g of props) if (g.fall && !g.fall.done) { // timber
     const F = g.fall; F.v += Math.sin(Math.max(.12, F.t)) * 2.6 * dt; F.t = Math.min(1.5, F.t + F.v * dt); const slope = Math.atan2(groundH(g.x + F.dx * g.h * .7, g.z + F.dz * g.h * .7) - g.y, g.h * .7), end = Math.PI / 2 - slope - .06; if (F.t >= end) { F.t = end; F.done = 1; }
     tmpQ.setFromAxisAngle(F.ax, F.t); for (const b of g.parts) { b.q.copy(b.home.q).premultiply(tmpQ); b.p.copy(b.home.p); b.p.y += .35 * smooth(0, 1, F.t) * g.sr * 2; show3(b); }
     if (Math.random() < dt * 30 && !g.charred) leaf(g);
-    if (F.done) { boom(.5); shake(.35); for (let u = 1; u < g.h * .95; u += 1.3) { const q = v3(g.x + F.dx * u, 0, g.z + F.dz * u); q.y = groundH(q.x, q.z); smoke(q, 1, DUST, 1, .9); for (const e of near(q, 1.4)) if (!e.felled || e.felled < time.value) { e.felled = time.value + 1; hurt(e, 38, 'earth', { st: ['stun', 2] }); } for (const h of props) if (h !== g && !h.dead && !h.flat && Math.hypot(h.x - q.x, h.z - q.z) < h.r + .6) hitProp(h, 30, q, 'earth'); if (u < g.h * .6 && Math.hypot(q.x, q.z) < 40) { const l = { x: q.x, z: q.z, r: g.sr + .1 }; (g.logs ||= []).push(l); solids.push(l); } } if (!g.charred) for (let i = 0; i < 26; i++) leaf({ ...g, x: g.x + F.dx * g.h * .75, z: g.z + F.dz * g.h * .75, h: 2 }); }
+    if (F.done) { boom(.5); shake(.35); for (let u = 1; u < g.h * .95; u += 1.3) { const q = v3(g.x + F.dx * u, 0, g.z + F.dz * u); q.y = groundH(q.x, q.z); smoke(q, 1, DUST, 1, .9); for (const e of near(q, 1.4)) if (!e.felled || e.felled < time.value) { e.felled = time.value + 1; hurt(e, 38, 'earth', { st: ['stun', 2] }); } for (const h of props) if (h !== g && !h.dead && !h.flat && Math.hypot(h.x - q.x, h.z - q.z) < h.r + .6) hitProp(h, 30, q, 'earth'); if (LAND.on) hitBlocks(q.clone().setY(q.y + 1.6), 1.7, 'earth', 34); if (u < g.h * .6 && (LAND.on || Math.hypot(q.x, q.z) < 40)) { const l = { x: q.x, z: q.z, r: g.sr + .1 }; (g.logs ||= []).push(l); solids.push(l); } } if (!g.charred) for (let i = 0; i < 26; i++) leaf({ ...g, x: g.x + F.dx * g.h * .75, z: g.z + F.dz * g.h * .75, h: 2 }); }
   }
   slowT += dt; const slow = slowT > .3; if (slow) slowT = 0;
   for (let i = fires.length - 1; i >= 0; i--) {
@@ -179,7 +182,7 @@ function stepWorld(dt, raw) {
     if (slow) { if (markAt(g.x, g.z, 2) > .5) g.fire = 0; else { stamp(g.x, g.z, 1.2 + k * 1.6, (d, n, a) => up8(d, n, Math.min(1, a * 1.6) * (60 + 195 * k))); for (const e of near(at(1), 2)) hurt(e, 3, 'fire', { st: ['burn', 1.5] }); if (k > .35 && Math.random() < .12) creep(g.x, g.z, 1); for (const h of props) if (h.type === 'tree' && !h.dead && !h.fire && !h.charred && Math.random() < .03 && Math.hypot(h.x - g.x, h.z - g.z) < 6) ignite(h); } }
     if (g.fire <= 0) { fires.splice(i, 1); if (k > .7) { g.charred = 1; g.hp = Math.min(g.hp, 14); } }
   }
-  const pit = props.find(g => g.type === 'pit'); if (pit?.lit && !pit.dead && Math.random() < dt * 40) puff('fire', v3(pit.x + rand(-.3, .3), pit.y + .35, pit.z + rand(-.3, .3)), 1, .5, { v: v3(0, 1.9, 0), size: .55, life: .7 });
+  for (const pit of props) if (pit.type === 'pit' && pit.lit && !pit.dead && Math.random() < dt * 40) puff('fire', v3(pit.x + rand(-.3, .3), pit.y + .35, pit.z + rand(-.3, .3)), 1, .5, { v: v3(0, 1.9, 0), size: .55, life: .7 });
   if (slow) {
     for (let i = embers.length - 1; i >= 0; i--) { const h = embers[i]; h.t -= .3; if (h.t < 8) stamp(h.x, h.z, h.r * 1.2, (d, n) => { if (d[n] > 186) d[n] -= 3; }); if (h.t <= 0) { stamp(h.x, h.z, h.r * 1.4, (d, n) => { if (d[n] > 186) d[n] = 186; }); embers.splice(i, 1); } }
     for (const e of foes) if (!e.dead && !e.K.fly) { if (markAt(e.x, e.z, 1) > .5) give(e, 'slow', .5); if (markAt(e.x, e.z, 0) > .86) hurt(e, 1.5, 'fire', { dot: 1 }); }

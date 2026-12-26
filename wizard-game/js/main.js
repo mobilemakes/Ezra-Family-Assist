@@ -136,6 +136,7 @@ addEventListener('keydown', e => {
   if (game.mode !== 'play') return; audio(); keys[e.code] = 1;
   if (/^Digit/.test(e.code)) { setSchool(SCHOOLS[(+e.code[5] + 9) % 10]); wheel(false); }
   if (e.code === 'KeyQ' || e.code === 'KeyE') turnSchool(e.code === 'KeyE' ? 1 : -1);
+  if (e.code === 'KeyF') mount();
   if (e.code === 'KeyR') { setSchool('mine'); wheel(false); }
   if (e.code === 'Tab') { e.preventDefault(); const l = foes.filter(f => !f.dead); if (l.length) setTarget(l[(l.indexOf(target) + 1) % l.length]); }
 });
@@ -164,7 +165,7 @@ function sizeOv() { const d = Math.min(devicePixelRatio || 1, 2); ov.width = inn
 function float(txt, p, col, size) { if (floats.length > 40) floats.shift(); floats.push({ txt, p, col, size, t: 0, dx: rand(-14, 14) }); }
 function overlay(dt) {
   ox.clearRect(0, 0, innerWidth, innerHeight); const W = innerWidth, H = innerHeight, S = SCHOOL[school];
-  if (game.mode === 'menu') return; ox.lineCap = ox.lineJoin = 'round'; ox.textAlign = 'center';
+  if (game.mode === 'menu') return; if (game.roam) compass(H); ox.lineCap = ox.lineJoin = 'round'; ox.textAlign = 'center';
   for (const e of foes) if (!e.dead && e.born > .6) {
     const m = mid(e), s = screenOf(m), d = m.distanceTo(camera.position), px = pxAt(d);
     if (s.front && Math.abs(s.nx) < 1.05 && Math.abs(s.ny) < 1.1) {
@@ -186,6 +187,7 @@ let bannerT = 0; function banner(a, b = '') { $('banner').innerHTML = `<b>${a}</
 
 // ---- waves
 function startWave(n) {
+  if (game.roam) return;
   if (game.duel) return startDuel(n);
   game.wave = n; game.rest = 0; hourTo = n - 1; const boss = n % 5 === 0, q = [];
   const count = boss ? 4 + n / 5 : Math.min(22, 4 + Math.round(n * 1.6)); const pool = ['gloom', 'gloom', ...(n > 1 ? ['bat', 'gloom'] : []), ...(n > 2 ? ['hexer', 'hexer'] : []), ...(n > 3 ? ['wraith', 'bat'] : []), ...(n > 5 ? ['brute', 'wraith', 'hexer'] : [])];
@@ -198,25 +200,28 @@ const BOONS = [
   ['Sharp Mind', 'All spells hit 12% harder.', () => { game.power *= 1.12; }], ['Fleet Foot', 'Move 12% faster.', () => { player.speed *= 1.12; }], ['Red Thread', 'Heal 2 for every foe you fell.', () => { player.leech += 2; }],
   ...SCHOOLS.map(s => [SCHOOL[s].n + ' Mastery', `${SCHOOL[s].n} spells hit 35% harder.`, () => { game.mastery[s] = (game.mastery[s] || 1) * 1.35; }, s]),
 ];
-function offerBoon() { const p = BOONS.filter(b => (!game.duel || b[0] !== 'Red Thread') && (!mine || !b[3] || GEST.some(g => spellAt(g)[0] === b[3]))).sort(() => Math.random() - .5).slice(0, 3); game.mode = 'boon'; wheel(false); $('boons').innerHTML = p.map((b, i) => `<button data-b="${i}">${icon(b[3] || school)}<b>${b[0]}</b><span>${b[1]}</span></button>`).join(''); $('boons').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; p[b.dataset.b][2](); player.hp = Math.min(player.maxHp, player.hp + 25); show(null); game.mode = 'play'; startWave(game.wave + 1); tone(523, 784, .5, 'triangle', .2, .8); }; $('cleared').textContent = game.duel ? `${rivalOf(game.wave)[0]} yields` : `Wave ${game.wave} cleared`; show('boon'); }
+function offerBoon() { const p = BOONS.filter(b => (!game.duel || b[0] !== 'Red Thread') && (!mine || !b[3] || GEST.some(g => spellAt(g)[0] === b[3]))).sort(() => Math.random() - .5).slice(0, 3); game.mode = 'boon'; wheel(false); $('boons').innerHTML = p.map((b, i) => `<button data-b="${i}">${icon(b[3] || school)}<b>${b[0]}</b><span>${b[1]}</span></button>`).join(''); $('boons').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; p[b.dataset.b][2](); player.hp = Math.min(player.maxHp, player.hp + 25); show(null); game.mode = 'play'; startWave(game.wave + 1); tone(523, 784, .5, 'triangle', .2, .8); }; $('cleared').textContent = game.duel ? `${rivalOf(game.wave)[0]} yields` : game.roam ? `${roam.won} is free` : `Wave ${game.wave} cleared`; show('boon'); }
 
 // ---- screens
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('hud').classList.toggle('off', !!id); if (id) { touch.clear(); $('scrib').classList.remove('on'); stick.id = null; stick.x = stick.y = 0; placeStick(); } }
 function clearField() { for (const e of foes) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) scene.remove(e.frog.root); } foes.length = 0; for (const a of allies) scene.remove(a.m.root); allies.length = 0; for (const s of shots) killMesh(s.mesh); shots.length = 0; for (const z of zones) z.t = 999, z.end = null; for (const w of walls) w.t = 999; for (const f of live) f.dead = 1; for (const o of orbs) if (o.m) killMesh(o.m); orbs.length = 0; waiting.length = 0; sprites.length = 0; target = null; }
-function begin(from, duel = from?.duel) {
-  game.duel = duel ? 1 : 0;
-  audio(); clearField(); restoreWorld(); Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
-  if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(!from || from.mine ? 'mine' : school); startWave(from ? from.wave : 1);
+function begin(from, duel = from?.duel, open = from?.roam) {
+  game.duel = duel ? 1 : 0; game.roam = open ? 1 : 0;
+  audio(); clearField(); if (open) enterLand(); else { leaveLand(); restoreWorld(); } Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
+  if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(!from || from.mine ? 'mine' : school); if (open) startRoam(); else startWave(from ? from.wave : 1);
 }
-function pause() { if (game.mode !== 'play') return; game.mode = 'pause'; wheel(false); show('pause'); } function resume() { game.mode = 'play'; show(null); }
-function over() { game.mode = 'over'; if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 100 spells.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
+function pause() { if (game.mode !== 'play') return; game.mode = 'pause'; wheel(false); $('pause').classList.toggle('land', !!game.roam); show('pause'); if (game.roam) { saveRoam(); drawMap(); } } function resume() { game.mode = 'play'; show(null); }
+function over() { game.mode = 'over'; if (game.roam) return roamOver(); if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 100 spells.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
 function duelOver() { const won = game.wave - 1, old = store.get('duel', 0), nb = won > old; if (nb) store.set('duel', won); $('over').querySelector('h2').textContent = `${rivalOf(game.wave)[0]} wins`; $('result').innerHTML = `<dl><div><dt>Rivals beaten</dt><dd>${won}</dd></div><div><dt>Clashes and combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your longest winning run so far.' : old ? `Your longest winning run is ${old}.` : 'Tip: keep moving, and stun a rival who starts to mend.'}</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
-function toMenu() { clearField(); game.mode = 'menu'; hourTo = 0; menuInfo(); show('menu'); }
-function menuInfo() { menuPal(); const b = store.get('best', null); const d = store.get('duel', 0); $('best').textContent = [b && `Best swarm: wave ${b.wave}, ${b.score.toLocaleString()} points.`, d && `Best duel run: ${d} beaten.`, known.size && `${known.size} of 100 spells cast.`].filter(Boolean).join(' '); }
+function roamOver() { roam.stats = null; saveRoam(); roam.stats = store.get('roam', null); $('over').querySelector('h2').textContent = 'You fall'; $('result').innerHTML = `<dl><div><dt>Places freed</dt><dd>${roam.free.size} of ${toFree().length}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div></dl><p>You wake at the last safe place you stood. Everything you broke or freed stays as it is.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
+function toMenu() { clearField(); if (game.roam) { saveRoam(); roam.stats = store.get('roam', null); leaveLand(); game.roam = 0; } game.mode = 'menu'; hourTo = 0; menuInfo(); show('menu'); }
+function menuInfo() { menuPal(); const b = store.get('best', null); const d = store.get('duel', 0); $('best').textContent = [b && `Best swarm: wave ${b.wave}, ${b.score.toLocaleString()} points.`, d && `Best duel run: ${d} beaten.`, (k => k && `${k.free.length} places freed in the open world.`)(store.get('roam', null)), known.size && `${known.size} of 100 spells cast.`].filter(Boolean).join(' '); }
 let bookFrom = 'menu';
 function book(s = school) { $('tabs').innerHTML = SCHOOLS.map(k => `<button data-k="${k}" aria-pressed="${k === s}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join(''); $('list').innerHTML = GEST.map(g => { const p = SPELLS[s][g]; return `<li class="${known.has(s + g) ? 'got' : ''}" style="--k:${SCHOOL[s].c2}"><i title="${GNAME[g]}">${gestIcon(g)}</i><div><b>${p[4]}</b><p><strong>${p[0]}.</strong> ${p[1]}</p><small>${GNAME[g]}. ${p[2]} mana${known.has(s + g) ? '. Cast' : ''}</small></div></li>`; }).join(''); $('count').textContent = `${known.size} of 100 cast`; $('list').scrollTop = 0; }
 $('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) book(b.dataset.k); };
-for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('click', () => { audio(); ({ play: () => begin(null, 0), duel: () => begin(null, 1), again: () => begin(null, game.duel), resume, menu: toMenu, pause, book: () => { bookFrom = game.mode === 'menu' ? 'menu' : 'pause'; book(); show('book'); }, back: () => { menuInfo(); show(bookFrom); }, pal: () => openPal(game.mode === 'menu' ? 'menu' : 'pause'), paldone: () => { saveName(); if (mine) setSchool('mine', false); menuInfo(); show(palFrom); }, unpick: () => show('pal'), palnew: newPal, shuffle: shufflePal, paldel: deletePal, sound: () => { snd.on = !snd.on; if (snd.out) snd.out.gain.value = snd.on ? .55 : 0; store.set('sound', snd.on); soundLabel(); } })[b.dataset.do](); });
+for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('click', () => { audio(); ({ play: () => begin(null, 0), duel: () => begin(null, 1), roam: goRoam, again: () => begin(null, game.duel, game.roam), resume, menu: toMenu, pause, book: () => { bookFrom = game.mode === 'menu' ? 'menu' : 'pause'; book(); show('book'); }, back: () => { menuInfo(); show(bookFrom); }, pal: () => openPal(game.mode === 'menu' ? 'menu' : 'pause'), paldone: () => { saveName(); if (mine) setSchool('mine', false); menuInfo(); show(palFrom); }, unpick: () => show('pal'), palnew: newPal, shuffle: shufflePal, paldel: deletePal, sound: () => { snd.on = !snd.on; if (snd.out) snd.out.gain.value = snd.on ? .55 : 0; store.set('sound', snd.on); soundLabel(); } })[b.dataset.do](); });
+// shaping the land takes a moment the first time, so say so before the work starts
+function goRoam() { loadFolk(); if (LAND.h) return begin(null, 0, 1); banner('Shaping the land'); const b = document.querySelectorAll('[data-do=roam]'); b.forEach(x => { x.disabled = true; x.firstChild.textContent = 'Shaping the land'; }); setTimeout(() => { begin(null, 0, 1); b.forEach(x => { x.disabled = false; x.firstChild.textContent = 'Roam'; }); }, 60); }
 const soundLabel = () => document.querySelectorAll('[data-do=sound]').forEach(b => { b.textContent = snd.on ? 'Sound on' : 'Sound off'; }); snd.on = store.get('sound', true); soundLabel();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.ctx?.suspend(); } else snd.ctx?.resume(); });
 
@@ -238,14 +243,18 @@ function tick(raw) {
     castT -= raw; p.mana = Math.min(p.maxMana, p.mana + p.regen * dt * (p.fx.cold ? .4 : 1)); for (const k in p.fx) if ((p.fx[k].t -= dt) <= 0) { delete p.fx[k]; }
     if (target && !target.dead && ![...touch.values()].some(q => q.mode === 'look')) { const m = mid(target), dx = m.x - p.pos.x, dz = m.z - p.pos.z, k = 1 - Math.exp(-raw * 5); yaw += angDiff(Math.atan2(-dx, -dz), yaw) * k; pitch += (clamp(Math.atan2(m.y - p.pos.y, Math.hypot(dx, dz)) - .03, -.7, .7) - pitch) * k; }
     if (keys.ArrowLeft) yaw += raw * 2.2; if (keys.ArrowRight) yaw -= raw * 2.2; if (keys.ArrowUp) pitch = Math.min(1.1, pitch + raw * 1.4); if (keys.ArrowDown) pitch = Math.max(-.9, pitch - raw * 1.4);
+    if (game.roam) roamMove(dt, raw, moveVec(), p.speed * (p.fx.haste ? 1.55 : 1)); else {
     const m = moveVec(), sp = p.speed * (p.fx.haste ? 1.55 : 1), sy = Math.sin(yaw), cy = Math.cos(yaw); p.vx = lerp(p.vx || 0, (m[0] * cy + m[1] * sy) * sp, Math.min(1, dt * 11)); p.vz = lerp(p.vz || 0, (-m[0] * sy + m[1] * cy) * sp, Math.min(1, dt * 11));
     p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; if (p.fx.dash) { p.pos.x += p.fx.dash.v.x * dt; p.pos.z += p.fx.dash.v.z * dt; puff('air', p.pos.clone().add(v3(0, -.8, 0)), 2, 1); } keepOut(p.pos, .45, ARENA);
     if (p.vy || p.up > 0) { p.up += p.vy * dt; p.vy -= 17 * dt; if (p.up <= 0) { p.up = 0; p.vy = 0; if (p.fx.slam) { delete p.fx.slam; burst(v3(p.pos.x, 0, p.pos.z), { sch: 'air', r: 5.5, dmg: 26, push: 14, lift: 6 }); } } }
     p.pos.y = groundH(p.pos.x, p.pos.z) + 1.7 + p.up;
+    }
+    if (game.roam) { stepRoam(dt, raw); if (roam.tips?.length) { tipT += raw; $('tip').textContent = roam.tips[0]; if (tipT > 7) { roam.tips.shift(); tipT = 0; } } else $('tip').textContent = ''; } else {
     // waves
     game.next -= dt; const alive = foes.filter(f => !f.dead).length; if (game.queue.length && game.next <= 0 && alive < 6 + Math.min(4, game.wave / 2)) { spawnNext(); game.next = rand(.7, 1.9) / (1 + game.wave * .05); }
     if (!game.queue.length && !foes.length && game.next < 0) { game.rest += dt; if (game.rest > 1.4) offerBoon(); }
     if (tips < TIPS.length) { tipT += raw; $('tip').textContent = foes.length ? TIPS[tips][0] : ''; if (foes.length && TIPS[tips][1]()) { tips++; tipT = 0; } } else $('tip').textContent = '';
+    }
   }
   if (!frozen) { const fdt = dt * (p.fx.slowtime ? .22 : 1); stepFoes(fdt); stepAllies(dt); stepShots(dt); stepZones(dt); stepWalls(dt); stepOrbs(dt); stepFx(dt); stepSprites(dt); stepWorld(dt, raw); }
   stepLamps(raw); if (target?.dead) setTarget(null);
@@ -259,8 +268,9 @@ function tick(raw) {
   gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
   { // rack focus: your target first, else the nearest foe in view, else the middle distance
     let e = target && !target.dead ? target : null; if (!e) { let b = 26; const f = fwd(); for (const o of foes) if (!o.dead && o.born > .3) { const v = mid(o).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .8) { b = L; e = o; } } }
-    lens.to = game.mode === 'menu' ? 40 : e ? clamp(mid(e).distanceTo(player.pos), 1.6, 40) : 14; lens.f = 1 / lerp(1 / lens.f, 1 / lens.to, 1 - Math.exp(-raw * 5)); }
-  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); { const T = 40 / 2048; key.target.position.x = Math.round(key.target.position.x / T) * T; key.target.position.z = Math.round(key.target.position.z / T) * T; } key.position.copy(key.target.position).add(v3(sd.x, Math.max(sd.y, .36), sd.z).normalize().multiplyScalar(66)); grassU.uFeet.value.copy(p.pos); fill.target.position.copy(key.target.position); fill.position.copy(p.pos).add(v3(Math.sin(yaw) * 10 - Math.cos(yaw) * 7, 9, Math.cos(yaw) * 10 + Math.sin(yaw) * 7)); 
+    if (game.roam && !e) { let b = 11; const f = fwd(); for (const o of folk) { const v = v3(o.x, o.y + 1.4, o.z).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .9) { b = L; lens.folk = L; } } if (b === 11) lens.folk = 0; }
+    lens.to = game.mode === 'menu' ? 40 : e ? clamp(mid(e).distanceTo(player.pos), 1.6, 40) : game.roam ? Math.max(1.4, lens.folk || 34) : 14; lens.f = 1 / lerp(1 / lens.f, 1 / lens.to, 1 - Math.exp(-raw * 5)); }
+  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, LAND.on ? Math.max(landH(p.pos.x, p.pos.z), p.pos.y - 12) : 0, p.pos.z - 4); { const T = 40 / 2048; key.target.position.x = Math.round(key.target.position.x / T) * T; key.target.position.z = Math.round(key.target.position.z / T) * T; } key.position.copy(key.target.position).add(v3(sd.x, Math.max(sd.y, .36), sd.z).normalize().multiplyScalar(66)); grassU.uFeet.value.copy(p.pos); fill.target.position.copy(key.target.position); fill.position.copy(fill.target.position).add(v3(Math.sin(yaw) * 10 - Math.cos(yaw) * 7, 9, Math.cos(yaw) * 10 + Math.sin(yaw) * 7)); 
   hurtK = Math.max(0, hurtK - raw * 1.8); washC.multiplyScalar(Math.exp(-raw * 4)); const O = pOut.uniforms; O.hurt.value = hurtK; O.low.value = game.mode !== 'menu' && p.hp < 30 ? .25 + .1 * Math.sin(time.value * 5) : 0; O.wash.value.copy(washC);
   flushParticles(); flushSprites(); overlay(raw); hud(raw);
 }
@@ -271,11 +281,11 @@ function hud(raw) {
   if (game.kills > seenKills && player.leech) heal((game.kills - seenKills) * player.leech); seenKills = game.kills;
   if ((sayT -= raw) < 0) $('say').className = ''; if ((bannerT -= raw) < 0) $('banner').className = ''; guideT -= raw; $('guide').className = guideT > 0 && game.mode === 'play' && !wheelOpen ? 'on' : '';
   if (hudN++ % 4) return; const p = player, s = p.fx.shield; $('hp').style.transform = `scaleX(${p.hp / p.maxHp})`; $('mp').style.transform = `scaleX(${p.mana / p.maxMana})`; $('sh').style.transform = `scaleX(${s ? s.hp / s.max : 0})`; $('hpn').textContent = Math.ceil(p.hp); $('mpn').textContent = Math.floor(p.mana);
-  const left = game.queue.length + foes.filter(f => !f.dead).length; $('wave').textContent = game.wave ? `${game.duel ? 'Duel' : 'Wave'} ${game.wave}` : ''; $('left').textContent = game.duel ? '' : left ? `${left} left` : 'Clear'; $('score').textContent = game.duel ? '' : game.score.toLocaleString();
+  const left = game.queue.length + foes.filter(f => !f.dead).length; if (game.roam) { $('wave').textContent = roam.here?.n || 'The Wilds'; $('left').textContent = raid.p ? `${raid.left.length + raiders().length} raiders` : roam.act ? `${roam.queue.length + foes.filter(f => !f.dead).length} left` : `${roam.free.size} of ${toFree().length} freed`; $('score').textContent = game.score.toLocaleString(); } else $('wave').textContent = game.wave ? `${game.duel ? 'Duel' : 'Wave'} ${game.wave}` : ''; if (!game.roam) $('left').textContent = game.duel ? '' : left ? `${left} left` : 'Clear'; if (!game.roam) $('score').textContent = game.duel ? '' : game.score.toLocaleString();
   const b = foes.find(f => (f.K.boss || f.K.duel) && !f.dead); $('boss').hidden = !b || game.duel && bannerT > 0; if (b) $('bname').textContent = b.K.n, $('bhp').style.transform = `scaleX(${b.hp / b.max})`;
   const F = { cold: 'Drained', dome: 'Dome', hidden: 'Hidden', haste: 'Swift', slowtime: 'Time warp', thorns: 'Frost' }; $('buffs').textContent = Object.keys(F).filter(k => p.fx[k]).map(k => `${F[k]} ${Math.ceil(p.fx[k].t)}`).join('  ');
 }
 setSchool('mine', false); menuInfo(); show('menu'); $('load').remove();
-const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause', 'boon'].includes(game.mode) ? { wave: game.wave, duel: game.duel, score: game.score, power: game.power, mastery: game.mastery, school, mine, p: { hp: Math.max(40, player.hp), maxHp: player.maxHp, maxMana: player.maxMana, regen: player.regen, speed: player.speed, leech: player.leech } } : {});
+const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause', 'boon'].includes(game.mode) ? { wave: game.wave, duel: game.duel, roam: game.roam, score: game.score, power: game.power, mastery: game.mastery, school, mine, p: { hp: Math.max(40, player.hp), maxHp: player.maxHp, maxMana: player.maxMana, regen: player.regen, speed: player.speed, leech: player.leech } } : {});
 const boot = d => { if (d && d.wave) { school = d.school; begin(d); pause(); } }; hot?.ready ? hot.ready(boot) : boot(hot?.data);
 requestAnimationFrame(frame); linkCloud();

@@ -18,7 +18,14 @@ function noise2(x, y) {
 
 const ARENA = 36, WATER_Y = -1.6;
 // One height function drives the ground mesh, everything standing on it, and ground decals.
+// The open world (js/land.js) swaps in its own height map; everything below reads whichever is on.
+const LAND = { on: 0, N: 769, S: 2, R: 768, h: null, heap: null };
+const landU = { uHgt: { value: null }, uLnd: { value: null } };
+function landH(x, z) { const N = LAND.N, u = clamp((x + LAND.R) / LAND.S, 0, N - 1.001), v = clamp((z + LAND.R) / LAND.S, 0, N - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, h = LAND.h; return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + N] * (1 - f) + h[k + N + 1] * f) * g; }
+// Rubble piles up: how deep it lies on each square metre.
+function heapAt(x, z) { const W = LAND.R * 2, u = clamp(x + LAND.R - .5, 0, W - 1.001), v = clamp(z + LAND.R - .5, 0, W - 1.001), i = u | 0, j = v | 0, k = j * W + i, H = LAND.heap, a = H[k], b = H[k + 1], c = H[k + W], d = H[k + W + 1]; if (!(a | b | c | d)) return 0; const f = u - i, g = v - j; return ((a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + d * f) * g) * .005; }
 function groundH(x, z) {
+  if (LAND.on) return landH(x, z) - craterAt(x, z) + heapAt(x, z);
   const r = Math.hypot(x, z) || .001;
   let h = ((noise2(x * .06 + 9, z * .06 + 4) - .5) * 2 + (noise2(x * .21, z * .21) - .5) * .3) * smooth(7, 18, r);
   const lake = smooth(.3, .72, -z / r);
@@ -29,11 +36,11 @@ function groundH(x, z) {
 
 // ---- what spells have done to the ground, kept for the whole run: one texel per 37 cm.
 // r = burnt (over .75 still glowing), g = frost, b = wet, a = crater depth (1 = 1.6 m)
-const MARK = { N: 256, R: 48, D: 1.6, data: new Uint8Array(256 * 256 * 4) };
-const markTex = new THREE.DataTexture(MARK.data, MARK.N, MARK.N, THREE.RGBAFormat); markTex.minFilter = markTex.magFilter = THREE.LinearFilter; markTex.needsUpdate = true;
+const MARK = { N: 256, R: 48, D: 1.6, x: 0, z: 0, data: new Uint8Array(256 * 256 * 4) }; // x, z: the middle of the patch it covers. Texels wrap round, so the patch can follow you
+const markTex = new THREE.DataTexture(MARK.data, MARK.N, MARK.N, THREE.RGBAFormat); markTex.minFilter = markTex.magFilter = THREE.LinearFilter; markTex.wrapS = markTex.wrapT = THREE.RepeatWrapping; markTex.needsUpdate = true;
 function markAt(x, z, ch) { // bilinear, matching what the graphics card reads
-  const N = MARK.N, u = (x / MARK.R * .5 + .5) * N - .5, v = (z / MARK.R * .5 + .5) * N - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > N - 2 || j > N - 2) return 0;
-  const f = u - i, g = v - j, k = (j * N + i) * 4 + ch, d = MARK.data; return ((d[k] * (1 - f) + d[k + 4] * f) * (1 - g) + (d[k + N * 4] * (1 - f) + d[k + N * 4 + 4] * f) * g) / 255;
+  const N = MARK.N, u = (x / MARK.R * .5 + .5) * N - .5, v = (z / MARK.R * .5 + .5) * N - .5, i = Math.floor(u), j = Math.floor(v); if (Math.abs(x - MARK.x) > 47.7 || Math.abs(z - MARK.z) > 47.7) return 0;
+  const M = N - 1, f = u - i, g = v - j, a = i & M, b = i + 1 & M, c = (j & M) * N, e = (j + 1 & M) * N, d = MARK.data; return ((d[(c + a) * 4 + ch] * (1 - f) + d[(c + b) * 4 + ch] * f) * (1 - g) + (d[(e + a) * 4 + ch] * (1 - f) + d[(e + b) * 4 + ch] * f) * g) / 255;
 }
 function craterAt(x, z) { return markAt(x, z, 3) * MARK.D; }
 
@@ -46,7 +53,7 @@ function layerTex(kind, srgb) {
   for (let i = 0; i < LAYERS; i++) { x.drawImage(ASSET.img['t' + i + kind], 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); }
   const t = new THREE.DataArrayTexture(out, N, N, LAYERS); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-const albTex = layerTex('c', true), nraTex = layerTex('n', false), markU = { uMark: { value: markTex }, uTime: { value: 0 } };
+const albTex = layerTex('c', true), nraTex = layerTex('n', false), markU = { uMark: { value: markTex }, uMarkC: { value: new THREE.Vector2() }, uTime: { value: 0 } };
 // Which surface a part has: said outright (m), or read from its colour, or the model's default.
 const GOLD = ['#d8a850', '#c9a04a', '#e0a848', '#ffcf6a', '#cfd6e2', '#9aa0a8'], WOOD = ['#4a3428', '#6a4a32', '#5a3e2a', '#8a5a34', '#5a4030', '#3e2c20', '#6b4a34'];
 
@@ -134,40 +141,78 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a
 
 // Physically based, plus: tri-planar surface detail, glowing vertices, rim light, status tint, hit flash and a burning dissolve.
 const rimColor = { value: new Col('#ffb27a') };
-const GLSL_MARK = `uniform sampler2D uMark;vec4 markAt(vec2 p){vec2 q=p/${(MARK.R*2).toFixed(1)}+.5;return any(greaterThan(abs(q-.5),vec2(.497)))?vec4(0.):texture2D(uMark,q);}\n`;
+const GLSL_MARK = `uniform sampler2D uMark;uniform vec2 uMarkC;vec4 markAt(vec2 p){return any(greaterThan(abs(p-uMarkC),vec2(47.7)))?vec4(0.):texture2D(uMark,p/${(MARK.R*2).toFixed(1)}+.5);}\n`;
+// the open world's height and surface maps: r height; r,g slope, b bare earth, a woodland
+const GLSL_LAND = `uniform sampler2D uHgt,uLnd;vec2 landUV(vec2 p){return ((p+${LAND.R.toFixed(1)})/${LAND.S.toFixed(1)}+.5)/${LAND.N.toFixed(1)};}\n`;
 // opt.world: shows the lasting marks. opt.ground: blends grass, mud and cliff by the three surf weights.
 function creatureMat(opt = {}) {
-  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uTime: markU.uTime };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: opt.side || THREE.FrontSide, envMapIntensity: opt.env ?? 1.05 });
-  m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}) };
+  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uMarkC: markU.uMarkC, uTime: markU.uTime, ...landU, uRing: { value: new THREE.Vector4() } };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: !opt.block && !opt.roam, side: opt.side || THREE.FrontSide, envMapIntensity: opt.env ?? 1.05 });
+  m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}), ...(opt.roam ? { ROAM: 1 } : {}), ...(opt.block ? { BLOCK: 1 } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute float glow;attribute vec3 surf;varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;\n' + GLSL_MARK + s.vertexShader
+    s.vertexShader = `varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;
+      #ifdef BLOCK
+      attribute vec3 inset;attribute vec4 aB;attribute vec3 aO;varying vec3 vBp,vBs;
+      #elif !defined(ROAM)
+      attribute float glow;attribute vec3 surf;
+      #endif
+      #ifdef ROAM
+      uniform vec4 uRing;
+      #endif\n` + GLSL_LAND + GLSL_MARK + s.vertexShader
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        #ifdef ROAM
+        vec2 rp=position.xz*uRing.z+uRing.xy;{vec2 q=texture2D(uLnd,landUV(rp)).rg*2.-1.;objectNormal=vec3(q.x,sqrt(max(.05,1.-dot(q,q))),q.y);}
+        #define GP rp
+        #else
+        #define GP position.xz
+        #endif
         #ifdef GROUND
-        float cd=markAt(position.xz).a;{float e=.4;vec2 gd=vec2(markAt(position.xz+vec2(e,0.)).a-markAt(position.xz-vec2(e,0.)).a,markAt(position.xz+vec2(0.,e)).a-markAt(position.xz-vec2(0.,e)).a)*${(MARK.D/.8).toFixed(2)};objectNormal=normalize(objectNormal+vec3(gd.x,0.,gd.y));}
+        float cd=markAt(GP).a;{float e=.4;vec2 gd=vec2(markAt(GP+vec2(e,0.)).a-markAt(GP-vec2(e,0.)).a,markAt(GP+vec2(0.,e)).a-markAt(GP-vec2(0.,e)).a)*${(MARK.D/.8).toFixed(2)};objectNormal=normalize(objectNormal+vec3(gd.x,0.,gd.y));}
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef ROAM
+        transformed=vec3(rp.x,texture2D(uHgt,landUV(rp)).r-uRing.w,rp.y);vGlow=0.;vOP=transformed;vON=objectNormal;vSurf=vec3(0.);
+        #elif defined(BLOCK)
+        vBs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vBp=position;
+        transformed-=inset*min(vec3(.3),.028/max(vBs,vec3(.001)));vOP=transformed*vBs+aO;vON=normal;vSurf=vec3(aB.x,aB.y,0.);vGlow=aB.z;
+        #else
         vGlow=glow;vOP=position;vON=normal;vSurf=surf;
+        #endif
         #ifdef GROUND
         transformed.y-=cd*${MARK.D.toFixed(2)};
         #endif
         vec4 wq=vec4(transformed,1.);
         #ifdef USE_INSTANCING
-        wq=instanceMatrix*wq;vOP*=length(instanceMatrix[1].xyz);
+        wq=instanceMatrix*wq;
+        #ifndef BLOCK
+        vOP*=length(instanceMatrix[1].xyz);
+        #endif
         #endif
         vWP=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = 'varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n'
+    s.fragmentShader = 'varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n#ifdef BLOCK\nvarying vec3 vBp,vBs;\n#endif\nfloat glz=1.;\n#ifdef ROAM\nuniform vec4 uRing;vec3 rn;\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_INSTANCING_COLOR)\n#define vColor diffuseColor.rgb*.3\n#endif\n' + GLSL_LAND
       + `const float LS[16]=float[16](${LAYER_SCALE.map(x => x.toFixed(3)).join()});\n` + GLSL_NOISE + GLSL_MARK + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.; if(uDis>0.&&dn<uDis)discard;
         vec3 alb,dN;float rgh,met=vSurf.z;
         #ifdef GROUND
-        vec2 gp=vWP.xz;vec3 gw=vSurf;float far=smoothstep(14.,60.,length(vViewPosition));
+        vec2 gp=vWP.xz;vec3 gw=vSurf;
+        #ifdef ROAM
+        {vec4 L=texture2D(uLnd,landUV(gp));vec2 q=L.rg*2.-1.;rn=vec3(q.x,sqrt(max(.05,1.-dot(q,q))),q.y);float pn=fbm(gp*.11),sh=smoothstep(-.5,-1.3,vWP.y),di=clamp(smoothstep(.25,.62,L.b+(pn-.5)*.5)+smoothstep(.62,.78,pn)*.55+sh,0.,1.),ro=smoothstep(.36,.6,length(q)+(pn-.5)*.12);
+        gw=vec3((1.-di)*(1.-ro),di*(1.-ro),ro);vec3 gc=mix(vec3(.074,.102,.019),vec3(.205,.174,.034),pn*pn*1.5);gc=mix(gc,vec3(.05,.066,.018),L.a*.65);gc=mix(gc,vec3(.082,.074,.036),di);gc=mix(gc,vec3(.274,.195,.098),sh*.7);diffuseColor.rgb=mix(gc,vec3(.184,.171,.15),ro);}
+        #endif
+        float far=smoothstep(14.,60.,length(vViewPosition));
         vec3 a0=mix(texture(uAlb,vec3(gp*LS[11],11.)).rgb,texture(uAlb,vec3(gp*LS[11]*.23,11.)).rgb,.35+.4*far),a1=mix(texture(uAlb,vec3(gp*LS[12],12.)).rgb,texture(uAlb,vec3(gp*LS[12]*.27,12.)).rgb,.3+.4*far),a2=texture(uAlb,vec3(gp*LS[13],13.)).rgb;
+        #ifdef ROAM
+        if(gw.z>.02){vec3 t=pow(abs(rn),vec3(3.));t/=t.x+t.y+t.z;a2=a2*t.y+texture(uAlb,vec3(vWP.zy*LS[13],13.)).rgb*t.x+texture(uAlb,vec3(vWP.xy*LS[13],13.)).rgb*t.z;}
+        #endif
+       
         gw=max(gw*(.35+3.*vec3(a0.g,a1.g,a2.g)),0.);gw=pow(gw,vec3(2.));gw/=gw.x+gw.y+gw.z+1e-4;
         alb=a0*gw.x+a1*gw.y+a2*gw.z;alb=pow(alb*6.4,vec3(1.45))/6.4*mix(.7,1.25,fbm(gp*.35));vec3 gn=texture(uNra,vec3(gp*LS[11],11.)).rgb*gw.x+texture(uNra,vec3(gp*LS[12],12.)).rgb*gw.y+texture(uNra,vec3(gp*LS[13],13.)).rgb*gw.z;
         dN=vec3(gn.r-.5,0.,.5-gn.g)*1.6;rgh=clamp(.62+gn.b*.4,.1,1.);met=0.;
+        #ifdef ROAM
+        dN*=1.-.65*gw.z;rgh=mix(rgh,.95,gw.z);
+        #endif
         #else
         float lay=floor(vSurf.x+.5);vec3 tw=pow(abs(normalize(vON)),vec3(5.));tw/=tw.x+tw.y+tw.z;vec3 tp=vOP*uTile*LS[int(lay)];
         alb=texture(uAlb,vec3(tp.zy,lay)).rgb*tw.x+texture(uAlb,vec3(tp.xz,lay)).rgb*tw.y+texture(uAlb,vec3(tp.xy,lay)).rgb*tw.z;
@@ -180,6 +225,10 @@ function creatureMat(opt = {}) {
           dN*=1.9;rgh=clamp(rgh+(fi-.5)*.35+.06,.2,1.);}
         #endif
         diffuseColor.rgb*=mix(vec3(1.),alb*6.4,1.-min(1.,vGlow));
+        #ifdef BLOCK
+        {vec3 e=(.5-abs(vBp))*vBs;float a=min(e.x,min(e.y,e.z)),c=max(e.x,max(e.y,e.z)),b=e.x+e.y+e.z-a-c;diffuseColor.rgb*=mix(lay==8.?.86:.62,1.,smoothstep(0.,.07,b));
+        if(vGlow>1.){vec3 q=abs(vBp)*vBs,g=abs(fract(vOP*2.6+vec3(.5))-.5);float ld=min(g.y,vBs.x>vBs.z?g.x:g.z),gl=smoothstep(.03,.075,ld);diffuseColor.rgb*=gl;glz=gl*(.45+.75*vn(floor(vOP.xy*2.6)+floor(vOP.z*2.6)));}}
+        #endif
         vec4 mk=vec4(0.);float ember=0.;
         #ifdef WORLD
         mk=markAt(vWP.xz);
@@ -195,13 +244,13 @@ function creatureMat(opt = {}) {
         diffuseColor.rgb=mix(diffuseColor.rgb,uTint,uTintA);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met*(1.-uTintA);')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+normalMatrix*dN*1.7*uBump);')
+      .replace('#include <normal_fragment_maps>', '\n#ifdef ROAM\nif(uRing.z>1.)normal=normalize(normalMatrix*rn);\n#endif\nnormal=normalize(normal+normalMatrix*dN*1.7*uBump);')
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
-        totalEmissiveRadiance+=vColor*(vGlow*uGlow+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember;
+        totalEmissiveRadiance+=vColor*(vGlow*uGlow*glz+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember;
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };
-  m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0);
+  m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0) + (opt.roam ? 1 : 0) + (opt.block ? 1 : 0);
   m.u = u;
   return m;
 }

@@ -1,0 +1,106 @@
+// Roaming the open world: walking, swimming, the broom, who holds each place, the map, and what is remembered.
+const roam = { fly: 0, here: null, last: null, act: null, free: new Set(), queue: [], tick: 0, wander: 45, saveT: 0, trail: [], at: [0, 16], felled: 0 };
+const NAMED = PLACES, big = () => NAMED.filter(p => !p.wild), toFree = () => NAMED.filter(p => !p.wild && !p.safe);
+const arenaSet = { props: [], bodies: [], solids: [] }, swap = (a, b) => { a.length = 0; for (const x of b) a.push(x); };
+
+function enterLand() {
+  if (LAND.on) return; if (!LAND.h) shapeLand();
+  restoreWorld(); for (const [k, l] of [['props', props], ['bodies', bodies], ['solids', solids]]) { arenaSet[k] = [...l]; l.length = 0; } fires.length = embers.length = 0;
+  LAND.on = 1; for (const m of arenaMeshes) m.visible = false; for (const r of rings) r.m.visible = true; for (const k of roamPools) k.m.visible = true; grassLand.visible = true; lake.scale.setScalar(3.4); scene.fog.near = 85; scene.fog.far = 560; broom.visible = false;
+  tileAt.fill(null); MARK.data.fill(0); if (!roam.loaded) loadRoam(); roam.at0 = null;
+}
+function leaveLand() {
+  if (!LAND.on) return; saveRoam(); clearFolk(); for (let i = 0; i < 256; i++) stowTile(i); tileAt.fill(null); struct.close.length = 0;
+  LAND.on = 0; for (const m of arenaMeshes) m.visible = true; for (const r of rings) r.m.visible = false; for (const k of roamPools) k.m.visible = false; for (const k of BM) k.m.visible = false; grassLand.visible = false; lake.scale.setScalar(1); scene.fog.near = 45; scene.fog.far = 430; lake.position.x = lake.position.z = 0; broom.visible = false; roam.fly = 0;
+  MARK.x = MARK.z = 0; markU.uMarkC.value.set(0, 0); struct.fall.length = struct.burn.length = 0; struct.dirty.clear();
+  swap(props, arenaSet.props); swap(bodies, arenaSet.bodies); swap(solids, arenaSet.solids); restoreWorld(); $('hud').classList.remove('roam');
+}
+
+// ---- what is loaded: buildings to 300 m, solid woods to 74 m, marks to 48 m
+function stream(force) {
+  const { x, z } = player.pos; moveMarks(x, z, force); slideRings(x, z); lake.position.x = x; lake.position.z = z;
+  if (force || !roam.at0 || Math.hypot(x - roam.at0[0], z - roam.at0[1]) > 11) {
+    roam.at0 = [x, z]; for (const p of PLACES) if (!p.built && Math.hypot(p.x - x, p.z - z) < (p.t === 'castle' || p.t === 'wall' ? 470 : 340)) { const G = layOut(p); for (const B of G) if (roam.broken?.[B.id]) wearDown(B, roam.broken[B.id]); if (!force) break; }
+    const list = []; for (const B of structs) { const d = Math.max(0, Math.hypot(B.x - x, B.z - z) - B.R); if (d < (B.top - B.y > 14 ? 430 : 290)) list.push([B, d]); } list.sort((a, b) => a[1] - b[1]); packBlocks(list, x, z);
+    const near3 = plant(x, z, 1), chips = bodies.filter(b => b.chip), was = new Set(props); swap(props, near3); swap(solids, []); swap(bodies, chips); for (const g of near3) { for (const b of g.parts) if (!b.gone) bodies.push(b); if (g.solid && !g.dead) solids.push(g.solid); for (const l of g.logs || []) solids.push(l); } for (const B of struct.live) for (const b of B.body.values()) if (B.st[b.j] === 1) bodies.push(b); if (held && !bodies.includes(held)) held = null; void was;
+    for (const p of PLACES) if (p.pit && Math.hypot(p.x - x, p.z - z) < 90) { if (!p.fire) { const X = p.x + p.pit[0], Z = p.z + p.pit[1]; p.fire = thing('pit', X, Z, { r: .9, block: 1.1, h: .6, hp: 120, lit: 1, parts: [loose3(RP.pit, { x: X, z: Z, y: landH(X, Z), s: 1, r: .9 })] }); } if (!p.fire.dead) { const b = p.fire.parts[0]; b.i = RP.pit.n++; show3(b); RP.pit.m.count = RP.pit.n; props.push(p.fire); bodies.push(b); solids.push(p.fire.solid); } }
+  }
+  struct.close = struct.live.filter(B => Math.hypot(B.x - x, B.z - z) < B.R + 48);
+}
+
+// ---- moving: walk over rubble and up stairs, wade and swim, or take the broom
+const broom = (() => { const g = new THREE.Group(), tw = []; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .018 + .05 * Math.sqrt(i / 46); tw.push([geo.cyl, pick(['#8a6a3c', '#745630', '#9a7a48']), { p: [Math.cos(a) * r * 1.4, Math.sin(a) * r * 1.4, .62 + (i % 5) * .02], r: [Math.PI / 2 + Math.sin(a) * r * 2.4, 0, -Math.cos(a) * r * 2.4], s: [.0045, .42, .0045], m: 'wood' }]); }
+  g.add(new THREE.Mesh(mergeParts([[branch(v3(0, 0, .5), v3(0, .03, -1.15), .021, .015, .05, 3), '#5a3a22', { m: 'wood', rough: .35 }], [geo.torus, '#c9a04a', { p: [0, 0, .46], s: [.032, .032, .1], g: .1 }], [geo.torus, '#c9a04a', { p: [0, .028, -1.05], s: [.017, .017, .06], g: .1 }], ...tw]), creatureMat({ rim: .3, tile: 6 }))); g.position.set(.02, -.52, -.62); g.rotation.x = .06; g.visible = false; camera.add(g); return g; })();
+function mount(on = !roam.fly) { if (!game.roam || game.mode !== 'play') return; roam.fly = on ? 1 : 0; broom.visible = !!on; $('broom').classList.toggle('on', !!on); $('broom').setAttribute('aria-pressed', !!on); if (on) { player.vy = 4; roam.soft = 1; hiss(400, 1200, .5, .35); tone(330, 660, .4, 'triangle', .12); store.get('flew', 0) || (say('Up!', 0, 'Look where you want to go'), sayT = 2.4, store.set('flew', 1)); } else { roam.soft = 1; hiss(900, 300, .4, .25); } }
+function roamMove(dt, raw, m, sp) {
+  const p = player, sy = Math.sin(yaw), cy = Math.cos(yaw), P = p.pos; let feet = P.y - 1.7;
+  if (roam.fly) {
+    const f = fwd(), a = -m[1], V = 17 * (p.fx.haste ? 1.4 : 1), k = 1 - Math.exp(-dt * 2.2); p.vx = lerp(p.vx || 0, (f.x * a + cy * m[0] * .55) * V, k); p.vz = lerp(p.vz || 0, (f.z * a - sy * m[0] * .55) * V, k); p.vy = lerp(p.vy, f.y * a * V, k * 1.3);
+    P.x += p.vx * dt; P.z += p.vz * dt; landKeep(P, .6); const base = Math.max(groundH(P.x, P.z), WATER_Y, footing(P.x, P.z, feet)); feet += p.vy * dt + Math.sin(time.value * 1.7) * .08 * dt; const low = base + 1.3, high = landH(P.x, P.z) + 95; if (feet < low) { feet = lerp(feet, low, 1 - Math.exp(-dt * 9)); p.vy = Math.max(p.vy, 0); } if (feet > high) { feet = high; p.vy = Math.min(p.vy, 0); } P.y = feet + 1.7; p.up = Math.max(0, feet - base); camera.userData.kick = Math.max(camera.userData.kick || 0, Math.hypot(p.vx, p.vz) * .42); return;
+  }
+  const g0 = groundH(P.x, P.z), wet = g0 < WATER_Y - .9 && feet < WATER_Y - .5; if (wet) sp *= .6; else if (g0 < WATER_Y - .2 && feet < WATER_Y) sp *= .75;
+  const k = Math.min(1, dt * (p.up > .3 ? 4 : 11)); p.vx = lerp(p.vx || 0, (m[0] * cy + m[1] * sy) * sp, k); p.vz = lerp(p.vz || 0, (-m[0] * sy + m[1] * cy) * sp, k); P.x += p.vx * dt; P.z += p.vz * dt;
+  if (p.fx.dash) { const n = 4; for (let i = 0; i < n; i++) { P.x += p.fx.dash.v.x * dt / n; P.z += p.fx.dash.v.z * dt / n; landKeep(P, .45); } puff('air', P.clone().add(v3(0, -.8, 0)), 2, 1); } landKeep(P, .45);
+  const base = Math.max(groundH(P.x, P.z), WATER_Y - 1.02, footing(P.x, P.z, feet)), gap = feet - base;
+  if (p.vy > 0 || gap > .5 || p.up > 0 && gap > .02) { p.vy -= 17 * dt; if (roam.soft) p.vy = Math.max(p.vy, -7); feet += p.vy * dt; if (feet <= base) { const v = -p.vy; feet = base; p.vy = 0; roam.soft = 0; if (v > 9) { shake(.2); hiss(160, 60, .2, .4, 1, 'lowpass'); smoke(v3(P.x, base, P.z), 3, DUST, .8); } if (p.fx.slam) { delete p.fx.slam; burst(v3(P.x, 0, P.z), { sch: 'air', r: 5.5, dmg: 26, push: 14, lift: 6 }); } } }
+  else { feet = lerp(feet, base, 1 - Math.exp(-dt * 16)); p.vy = 0; roam.soft = 0; }
+  P.y = feet + 1.7; p.up = Math.max(0, feet - base); if (p.up < .06) p.up = 0; if (wet && Math.random() < dt * 12 * Math.hypot(p.vx, p.vz)) puff('water', v3(P.x, WATER_Y, P.z), 2, 1.4);
+}
+
+// ---- who holds what
+const guards = p => p.foes ? [...p.foes] : [];
+function stepRoam(dt, raw) {
+  const { x, z } = player.pos; stepBlocks(dt); if ((roam.tick -= raw) < 0) { roam.tick = .2; stream(); let h = null, hd = 1e9; for (const p of PLACES) { const d = Math.hypot(p.x - x, p.z - z) - p.r * (p.t === 'bridge' || p.t === 'wall' ? 8 : 1); if (d < (p.wild ? 4 : 22) && d < hd) { hd = d; h = p; } } if (h !== roam.here) { roam.here = h; if (h && !h.wild && roam.last !== h) { roam.last = h; banner(h.n, h.safe ? raid.p === h ? 'Under attack' : 'Friendly ground' : roam.free.has(h.id) ? 'Freed' : h.rival ? 'A rival keeps this tower' : 'Held by dark creatures'); tone(196, 294, 1.2, 'triangle', .14, .8); if (h.safe || roam.free.has(h.id)) roam.at = [x, z]; } } }
+  const dist = p => Math.hypot(p.x - x, p.z - z), alive = foes.filter(f => !f.dead).length; let A = roam.act;
+  if (A && dist(A) > A.r + 95) { for (const e of foes) if (e.home === A) e.dead ||= 5; roam.act = A = null; roam.queue.length = 0; target = null; }
+  if (!A) for (const p of PLACES) if (!p.wild && !p.safe && !roam.free.has(p.id) && dist(p) < p.r + 20 && player.pos.y - landH(x, z) < 26) { roam.act = A = p; game.wave = p.lv; roam.queue = p.rival ? ['rival'] : guards(p); roam.next = .4; break; }
+  if (A) { roam.next -= dt; if (roam.queue.length && roam.next < 0 && alive < 6) { const k = roam.queue.shift(); if (k === 'rival') callRival(A); else { const [X, Z] = openSpot(A); const e = spawnFoe(k, X, Z); e.home = A; } roam.next = rand(.5, 1.6); } if (!roam.queue.length && !foes.some(f => f.home === A)) freed(A); }
+  else if (!raid.p && !foes.length && (roam.wander -= dt) < 0) { roam.wander = rand(20, 55); lurkers(); }
+  stepFolk(dt, raw);
+  // a guard or raider who has lost you, or cannot get at you, steps through the air and tries again
+  for (const e of foes) if (!e.dead && (e.home && e.home === A || e.raid && raid.p)) { const d = dist(e), blocked = d > 5 && e.px !== undefined && !lineTo(e); e.lost = d > 32 || blocked ? (e.lost || 0) + dt : 0; if (e.lost > (d > 32 ? 5 : 14)) { e.lost = 0; const [X, Z] = openSpot(e.home || raid.p); puff('shadow', mid(e), 20, 3); e.x = e.sx = X; e.z = e.sz = Z; e.y = 0; puff('shadow', mid(e), 20, 3); rune({ x: X, z: Z }, 1.8, 'shadow', 1); } }
+  for (const e of foes) if (!e.dead) { if (!e.home && !e.raid && dist(e) > 105) e.dead = 5; if (landH(e.x, e.z) < WATER_Y + .2 && !e.K.fly) { e.x = e.sx ?? e.x; e.z = e.sz ?? e.z; } else { e.sx = e.x; e.sz = e.z; } }
+  for (const B of struct.close) if (B.chimney && Math.random() < dt * 1.6) { const [u, y, w] = B.chimney, X = B.x0 + u * Math.cos(B.a) + w * Math.sin(B.a), Z = B.z0 - u * Math.sin(B.a) + w * Math.cos(B.a); if (!B.fresh && footing(X, Z, B.y + y) < B.y + y - 2.5) B.chimney = null; else smoke(v3(X, B.y + y, Z), 1, '#a8a4a0', .7, .5); }
+  if ((roam.day = (roam.day || 0) + dt) > 170) { roam.day = 0; hourTo++; } if ((roam.saveT += raw) > 25) { roam.saveT = 0; saveRoam(); }
+}
+// Can this foe and you see each other? Checked in turn, a few times a second.
+function lineTo(e) { if (e.eyeT > time.value) return e.eye; e.eyeT = time.value + rand(.4, .7); const a = mid(e), b = player.pos, n = Math.min(24, Math.ceil(a.distanceTo(b) / 1.3)); e.eye = 1; for (let i = 1; i < n; i++) if (brickAt(a.clone().lerp(b, i / n), .1)) { e.eye = 0; break; } return e.eye; }
+function openSpot(p) { const { x, z } = player.pos; let X, Z, g = 0; do { const a = rand(TAU), r = rand(9, 22), o = g > 25 ? { x, z } : { x: lerp(p.x, x, .45), z: lerp(p.z, z, .45) }; X = o.x + Math.sin(a) * r; Z = o.z + Math.cos(a) * r; } while (g++ < 50 && (landH(X, Z) < -1 || Math.hypot(X - x, Z - z) < 8 || footing(X, Z, landH(X, Z) + 9) > landH(X, Z) + .5 || brickAt(v3(X, landH(X, Z) + 1, Z), .8))); return [X, Z]; }
+function callRival(p) { const n = p.rival + (roam.free.size >> 2), [X, Z] = openSpot(p), e = spawnFoe('rival', X, Z), [name, title, schools, tint] = rivalOf(n); e.lv = n; e.size = 1.04; e.home = p; e.K = { ...KINDS.rival, n: name, sp: 3 + Math.min(1.6, n * .16), dmg: 8 + n * 1.4 }; e.hp = e.max = 320 + 95 * n; e.schools = schools; e.cd = 2.4; e.side = 1; e.turn = 1.5; e.guard = e.guardCd = e.immune = 0; e.heals = n > 2 ? 1 : 0; e.m.mat.color.set(tint); banner(name, title); setTarget(e); }
+function freed(p) { roam.won = p.n; roam.free.add(p.id); roam.act = null; roam.at = [player.pos.x, player.pos.z]; game.score += 250 * p.lv; heal(60); player.mana = player.maxMana; saveRoam(); const all = toFree().every(q => roam.free.has(q.id)); banner(p.n + ' is free', all ? 'The whole land is free. It is yours to roam.' : `${roam.free.size} of ${toFree().length} places freed`); tone(523, 784, .7, 'triangle', .2, .8); later(() => { if (game.mode === 'play' && game.roam) offerBoon(); }, 2600); }
+
+// ---- remembering
+const pack64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) if (a[i + j]) b |= 1 << j; s += String.fromCharCode(b); } return btoa(s); };
+function wearDown(B, s) { const t = atob(s); for (let i = 0; i < B.n; i++) if (t.charCodeAt(i >> 3) >> (i & 7) & 1) scatterRubble(B, i); B.fresh = 0; }
+function saveRoam() { if (!LAND.on) return; const broken = { ...(roam.broken || {}) }; for (const B of structs) if (!B.fresh) broken[B.id] = pack64(B.st); for (const q of squares.values()) if (q.props) for (const g of q.props) if (g.id && g.dead) wild.felled.add(g.id); roam.broken = broken; store.set('roam', { v: 1, free: [...roam.free], at: roam.at, felled: [...wild.felled].slice(-1500), broken, score: game.score, kills: game.kills, power: game.power, mastery: game.mastery, p: { maxHp: player.maxHp, maxMana: player.maxMana, regen: player.regen, speed: player.speed, leech: player.leech } }); }
+function loadRoam() { roam.loaded = 1; const s = store.get('roam', null); if (!s || s.v !== 1) return; roam.free = new Set(s.free); roam.at = s.at; roam.broken = s.broken; wild.felled = new Set(s.felled); roam.stats = s; }
+function healLand() { // put every stone back
+  roam.broken = null; wild.felled.clear(); squares.clear(); tiles.clear(); tileAt.fill(null); MARK.data.fill(0); LAND.heap.fill(0); structs.length = struct.live.length = struct.close.length = struct.fall.length = struct.burn.length = 0; struct.dirty.clear(); for (const p of PLACES) { p.built = null; p.fire = null; } for (const b of bodies) if (b.chip) { b.gone = 1; show3(b); } bodies.length = fires.length = embers.length = 0; for (const k of [...CH.stone, ...CH.wood, RP.stump]) { k.n = 0; k.use.length = 0; } held = null; stream(1); player.pos.y = Math.max(groundH(player.pos.x, player.pos.z), footing(player.pos.x, player.pos.z, player.pos.y)) + 1.7; saveRoam();
+}
+function goTo(x, z) { player.pos.set(x, landH(x, z) + 1.7, z); player.vx = player.vz = player.vy = player.up = 0; stream(1); const p = player.pos; landKeep(p, .5); for (let i = 0; i < 30 && brickAt(v3(p.x, p.y - .8, p.z), .5); i++) p.x += 1; p.y = Math.max(landH(p.x, p.z) + heapAt(p.x, p.z), WATER_Y - 1) + 1.7; }
+function startRoam() { const s = roam.stats; if (s) { game.score = s.score; game.power = s.power; game.mastery = s.mastery; Object.assign(player, s.p); player.hp = player.maxHp; player.mana = player.maxMana; } roam.act = roam.here = roam.last = null; roam.queue.length = 0; clearFolk(); loadFolk(); raid.next = rand(75, 130); raid.calm = 0; raid.seen = undefined; roam.wander = 8; roam.fly = 0; broom.visible = false; $('broom').classList.remove('on'); game.queue = []; game.wave = 1; $('hud').classList.add('roam'); goTo(...roam.at); yaw = roam.free.size || roam.at[1] !== 16 ? yaw : 0; hourTo = [3, 0, 1, 2][Math.random() * 2 | 0]; setHour(hourTo, 1); tips = 99; if (!store.get('roamed', 0)) { roam.tips = [...ROAMTIPS]; store.set('roamed', 1); } }
+const ROAMTIPS = ['Everything here breaks. Aim at a wall and cast.', 'The broom button takes you up. Look where you want to fly.', 'Monsters keep outside the towns, but some days they raid. Listen for the bell.', 'Marks along the top point to places to free. Pause for the map.'];
+
+// ---- the strip along the top, and the map behind the pause button
+function compass(H) {
+  if (!$('boss').hidden) return; const W = innerWidth, port = H > W, w = port ? W - 64 : Math.min(330, W * .4), cx = W / 2, top = (parseFloat(getComputedStyle($('pausebtn')).top) || 12), y = port ? top + 74 : top + 16, face = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), S = w / 2 / 1.25;
+  ox.save(); ox.beginPath(); ox.rect(cx - w / 2 - 20, y - 20, w + 40, 60); ox.clip(); ox.lineWidth = 2; ox.font = '600 15px Grenze,Georgia,serif'; ox.shadowColor = 'rgba(4,18,28,.9)'; ox.shadowBlur = 5;
+  for (const [n, a] of [['N', Math.PI], ['E', Math.PI / 2], ['S', 0], ['W', -Math.PI / 2]]) { const d = angDiff(face, a); if (Math.abs(d) < 1.25) { ox.globalAlpha = .75 * (1 - Math.abs(d) / 1.4); ox.fillStyle = '#fff'; ox.fillText(n, cx + d * S, y + 5); } }
+  let best = null, bd = .22; const list = big().map(p => ({ p, d: Math.hypot(p.x - player.pos.x, p.z - player.pos.z) })).filter(o => o.d > o.p.r * .7 && (o.d < 520 || o.p === nextPlace())).sort((a, b) => b.d - a.d);
+  for (const o of list) { const { p, d } = o, a = angDiff(face, Math.atan2(p.x - player.pos.x, p.z - player.pos.z)); if (Math.abs(a) > 1.25) continue; const X = cx + a * S, r = clamp(9 - d / 90, 4, 8), ok = (p.safe || roam.free.has(p.id)) && raid.p !== p; ox.globalAlpha = 1 - Math.abs(a) / 1.5; ox.fillStyle = ok ? '#ffe3c2' : p.rival ? '#c79aff' : '#ff8a6a'; ox.beginPath(); ox.moveTo(X, y - r); ox.lineTo(X + r, y); ox.lineTo(X, y + r); ox.lineTo(X - r, y); ox.fill(); if (Math.abs(a) < bd) { bd = Math.abs(a); best = o; } }
+  ox.restore(); if (best) { ox.font = '600 16px Grenze,Georgia,serif'; ox.fillStyle = '#fff'; ox.shadowColor = 'rgba(4,18,28,.9)'; ox.shadowBlur = 5; ox.fillText(`${best.p.n}, ${Math.round(best.d / 5) * 5} m`, cx, y + 27); ox.shadowBlur = 0; }
+}
+function nextPlace() { let b = null, m = 1e9; for (const p of toFree()) if (!roam.free.has(p.id)) { const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z) + p.lv * 60; if (d < m) { m = d; b = p; } } return b; }
+let mapBase = null;
+function drawMap() {
+  const c = $('map'), S = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)) || 600; c.width = c.height = S; const x = c.getContext('2d'), N = LAND.N;
+  if (!mapBase) { mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = N; const g = mapBase.getContext('2d'), im = g.createImageData(N, N), d = im.data, L = LAND.map, H = LAND.h; for (let k = 0; k < N * N; k++) { const h = H[k], sh = clamp(1 + (L[k * 4] / 255 - .5) * 2.2 + (L[k * 4 + 1] / 255 - .5) * 2.2, .45, 1.5), w = WOODS[k] / 255, r = LAND.dirt[k] / 255, line = Math.floor(h / 6) !== Math.floor(H[Math.max(0, k - 1)] / 6) || Math.floor(h / 6) !== Math.floor(H[Math.max(0, k - N)] / 6) ? .9 : 1; let q = h < WATER_Y ? [86, 118, 128] : [lerp(214, 128, w), lerp(192, 138, w), lerp(148, 92, w)]; if (h >= WATER_Y) { q = [lerp(q[0], 122, r * .8), lerp(q[1], 84, r * .8), lerp(q[2], 54, r * .8)]; q = q.map(v => v * sh * line); } d[k * 4] = q[0]; d[k * 4 + 1] = q[1]; d[k * 4 + 2] = q[2]; d[k * 4 + 3] = 255; } g.putImageData(im, 0, 0); }
+  const at = (X, Z) => [(X + 740) / 1480 * S, (Z + 740) / 1480 * S], k = S / c.clientWidth || 1; x.drawImage(mapBase, 14, 14, N - 28, N - 28, 0, 0, S, S); x.textAlign = 'center'; x.lineJoin = 'round';
+  x.fillStyle = 'rgba(60,40,26,.7)'; for (const p of PLACES) if (p.wild) { const [X, Y] = at(p.x, p.z); x.fillRect(X - 1.5 * k, Y - 1.5 * k, 3 * k, 3 * k); }
+  for (const p of big()) { const [X, Y] = at(p.x, p.z), ok = p.safe || roam.free.has(p.id), r = 6 * k; x.fillStyle = ok ? '#fff1da' : p.rival ? '#a86aff' : '#d8402e'; x.strokeStyle = '#2a1a12'; x.lineWidth = 2 * k; x.beginPath(); x.moveTo(X, Y - r); x.lineTo(X + r, Y); x.lineTo(X, Y + r); x.lineTo(X - r, Y); x.closePath(); x.stroke(); x.fill(); x.font = `700 ${14 * k}px Grenze,Georgia,serif`; x.lineWidth = 3.500 * k; x.strokeStyle = 'rgba(250,236,208,.85)'; const tw = x.measureText(p.n).width / 2 + 4 * k, tx = clamp(X, tw, S - tw), ty = Y > S - 24 * k ? Y - 11 * k : Y + 19 * k; x.strokeText(p.n, tx, ty); x.fillStyle = '#2a1a12'; x.fillText(p.n, tx, ty); }
+  const [X, Y] = at(player.pos.x, player.pos.z); x.save(); x.translate(X, Y); x.rotate(-yaw); x.fillStyle = '#1c6fd0'; x.strokeStyle = '#fff'; x.lineWidth = 2 * k; x.beginPath(); x.moveTo(0, -11 * k); x.lineTo(8 * k, 9 * k); x.lineTo(0, 4 * k); x.lineTo(-8 * k, 9 * k); x.closePath(); x.stroke(); x.fill(); x.restore();
+  $('mapsay').textContent = `${roam.free.size} of ${toFree().length} places freed. Tap a town or a freed place to travel there.`;
+}
+$('map').addEventListener('click', e => { const r = $('map').getBoundingClientRect(), X = (e.clientX - r.left) / r.width * 1480 - 740, Z = (e.clientY - r.top) / r.height * 1480 - 740; let b = null, m = 75; for (const p of big()) { const d = Math.hypot(p.x - X, p.z - Z); if (d < m) { m = d; b = p; } } if (!b) return; if (!(b.safe || roam.free.has(b.id))) { $('mapsay').textContent = `${b.n} is not free yet. Go there and clear it first.`; return; } if (roam.act) { $('mapsay').textContent = 'Not in the middle of a fight.'; return; } mount(false); roam.fly = 0; broom.visible = false; $('broom').classList.remove('on'); clearField(); clearFolk(); goTo(b.x + b.r * .3, b.z + b.r * .5); roam.last = null; resume(); });
+$('broom').addEventListener('click', () => { audio(); mount(); });
+let healAsk = 0; $('healland').addEventListener('click', () => { if (!healAsk) { healAsk = 1; $('healland').textContent = 'Tap again to rebuild it all'; setTimeout(() => { healAsk = 0; $('healland').textContent = 'Rebuild the land'; }, 3500); return; } healAsk = 0; $('healland').textContent = 'Rebuild the land'; clearField(); healLand(); resume(); say('Reparo', 0, 'Every stone is back in place'); sayT = 2.4; });

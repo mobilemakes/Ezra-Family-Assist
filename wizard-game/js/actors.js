@@ -23,15 +23,16 @@ const clothVert = v => v.replace('#include <begin_vertex>', '#include <begin_ver
 const clothDepth = u => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = GLSL_CLOTH + clothVert(s.vertexShader); }; m.customProgramCacheKey = () => 'clothdepth'; return m; };
 // Photographed colour, pores and weave in the normal map, wear in its blue channel. Skin lets a little light through.
 function actorMat(map, nrm, o = {}) {
-  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: o.rim ?? .5 }, uGlow: { value: 1 }, uRim: rimColor, uEyeR: { value: new THREE.Vector4(...(o.eyeRect || [9, 9, 9, 9])) }, uEyeC: { value: new Col(o.eye || '#000').multiplyScalar(o.eyeK || 0) }, uWisp: { value: o.wisp || 0 }, uTime: markU.uTime, uSway: { value: v3() }, uWind: { value: v3() }, uPh: { value: rand(TAU) } };
+  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: o.rim ?? .5 }, uGlow: { value: 1 }, uRim: rimColor, uEyeR: { value: new THREE.Vector4(...(o.eyeRect || [9, 9, 9, 9])) }, uEyeC: { value: new Col(o.eye || '#000').multiplyScalar(o.eyeK || 0) }, uWisp: { value: o.wisp || 0 }, uDyeR: { value: new THREE.Vector4(9, 9, 9, 9) }, uDye: { value: new Col('#fff') }, uTime: markU.uTime, uSway: { value: v3() }, uWind: { value: v3() }, uPh: { value: rand(TAU) } };
   const m = new THREE.MeshStandardMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(1.25, 1.25), alphaTest: .45, side: THREE.DoubleSide, envMapIntensity: 1.6 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vOP;\n' + GLSL_CLOTH + clothVert(s.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(loose>.004){fold(position,loose);objectNormal=normalize(objectNormal-(clothGrad-objectNormal*dot(clothGrad,objectNormal)));}');
-    s.fragmentShader = 'varying vec3 vOP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uWisp,uTime;uniform vec3 uTint,uDisC,uRim,uEyeC;uniform vec4 uEyeR;\n' + GLSL_NOISE + s.fragmentShader
+    s.fragmentShader = 'varying vec3 vOP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uWisp,uTime;uniform vec3 uTint,uDisC,uRim,uEyeC;uniform vec4 uEyeR,uDyeR;uniform vec3 uDye;\n' + GLSL_NOISE + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.;if(uDis>0.&&dn<uDis)discard;
         if(uWisp>0.){float w=smoothstep(.75,.0,vOP.y);if(fbm(vOP.xz*7.+vec2(vOP.y*3.-uTime*.9,uTime*.4))<w*.72)discard;}
+        diffuseColor.rgb*=mix(vec3(1.),uDye,step(uDyeR.x,vMapUv.x)*step(vMapUv.x,uDyeR.z)*step(uDyeR.y,vMapUv.y)*step(vMapUv.y,uDyeR.w));
         diffuseColor.rgb=mix(diffuseColor.rgb*1.25,uTint,uTintA);
         float isEye=step(uEyeR.x,vMapUv.x)*step(vMapUv.x,uEyeR.z)*step(uEyeR.y,vMapUv.y)*step(vMapUv.y,uEyeR.w);`)
       .replace('#include <roughnessmap_fragment>', 'vec3 nrx=texture2D(normalMap,vNormalMapUv).xyz;float roughnessFactor=clamp(nrx.b,.06,1.);')
