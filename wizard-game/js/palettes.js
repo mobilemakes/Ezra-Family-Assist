@@ -70,9 +70,9 @@ function saveName() { const v = $('palname').value.trim().slice(0, 18), p = pal(
 function newPal() { const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), names = pals().map(k => recs[k].name); let n = 1; while (names.includes('My magic' + (n > 1 ? ' ' + n : ''))) n++; keep(id, { name: 'My magic' + (n > 1 ? ' ' + n : ''), s: { ...pal().s }, made: Date.now() }); choosePal(id); $('chips').scrollLeft = 1e5; }
 function shufflePal() { const bag = SCHOOLS.flatMap(s => GEST.map(g => s + g)), s = {}; for (const g of GEST) s[g] = bag.splice(Math.random() * bag.length | 0, 1)[0]; const p = pal(); keep(palId(), { ...p, s }); drawPal(); menuPal(); }
 function deletePal() { if (!armed) { armed = 1; $('paldel').textContent = 'Tap again to delete'; return; } const id = palId(), l = pals(), i = l.indexOf(id); keep(id, { gone: true }); choosePal(l[i + 1] || l[i - 1]); }
-$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (palId() !== 'g1') handPal = palId(); choosePal(b.dataset.id); if (b.dataset.id === 'g1') checkShop(); };
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; sawPal(b.dataset.id); choosePal(b.dataset.id); };
 $('buy').onclick = () => useShop('buy'); $('restore').onclick = () => useShop('restore');
-$('palbody').onclick = e => { const b = e.target.closest('[data-g]'); if (b && !(palId() === 'g1' && locked('god'))) { slot = b.dataset.g; pickS = keyOf(pal().s[slot])[0]; drawPick(); show('pick'); } };
+$('palbody').onclick = e => { const b = e.target.closest('[data-g]'); if (b && !shut(palId())) { slot = b.dataset.g; pickS = keyOf(pal().s[slot])[0]; drawPick(); show('pick'); } };
 $('palname').addEventListener('change', saveName); $('palname').addEventListener('blur', () => scrollTo(0, 0)); $('palname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
 // ---- choosing a spell for one slot
@@ -82,4 +82,4 @@ function drawPick() {
   $('plist').innerHTML = GEST.map(g => { const k = pickS + g, p = SPELLS[pickS][g], at = GEST.find(x => s[x] === k); return `<li class="${at === slot ? 'got' : ''}" style="--k:${SCHOOL[pickS].c2}"><button data-p="${k}"><i>${at ? gestIcon(at) : spellPic(pickS, g)}</i><div><b>${p[0]}</b><p>${p[1]}</p><small>${p[2]} mana${at === slot ? '. Here now' : at ? `. On “${GNAME[at].toLowerCase()}”, they will swap` : ''}</small></div></button></li>`; }).join(''); $('plist').scrollTop = 0;
 }
 $('ptabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pickS = b.dataset.k; drawPick(); } };
-$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === pal().s[slot]) { show('pal'); return; } if (locked(pickS)) { showLegend(); return; } if (GIFTS[palId()] && pals().length < PAL_MAX) newPal(); const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };
+$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === pal().s[slot]) { show('pal'); return; } if (locked(pickS)) { showShop(wareOf(pickS)); return; } if (GIFTS[palId()] && pals().length < PAL_MAX) newPal(); const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };

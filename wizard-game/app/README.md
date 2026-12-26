@@ -15,16 +15,18 @@ Once, in a browser:
 
 Then, for each version: **Actions**, **iPhone app**, **Run workflow**, tick **Send to TestFlight**. The build shows up in TestFlight after Apple has processed it.
 
-## Selling Legendary
+## Selling Legendary and Builder
 
-The ten Legendary spells are locked in the app until they are bought. `ios/App/App/Shop.swift` talks to Apple and `../js/shop.js` shows the shop. On the website they stay free.
+The Legendary spells and the Builder spells are locked in the app until each is bought. `ios/App/App/Shop.swift` talks to Apple and `../js/shop.js` shows the shop. On the website both are free.
 
 In App Store Connect:
 
 1. Under **Business**, accept the Paid Apps agreement and fill in the bank and tax forms.
-2. In the app, open **In-App Purchases** and add a **Non-Consumable** with the product ID `com.mobilemakes.christiansworldofmagic.legendary`. Give it a name, a price and a picture. The app shows the price Apple gives it.
+2. In the app, open **In-App Purchases** and add two **Non-Consumable** items, with these product IDs. Give each a name, a price and a picture. The app shows the prices Apple gives it.
+   - `com.mobilemakes.christiansworldofmagic.legendary` ($2.99)
+   - `com.mobilemakes.christiansworldofmagic.builder`
 
-Until that exists, the button in the app says "Not on sale yet". Purchases made in TestFlight are not charged.
+Until an item exists, the button in the app says "Not on sale yet". Purchases made in TestFlight are not charged.
 
 ## On a Mac
 

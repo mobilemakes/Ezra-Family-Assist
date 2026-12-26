@@ -9,7 +9,7 @@ class GameViewController: CAPBridgeViewController {
     }
 }
 
-/// One thing to buy, once: the Legendary spells. Apple holds the record, checks it and restores it.
+/// Two things to buy, each once: the Legendary spells and the Builder spells. Apple holds the record, checks it and restores it.
 @objc(ShopPlugin)
 public class ShopPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ShopPlugin"
@@ -19,7 +19,8 @@ public class ShopPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "buy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
     ]
-    private static let legendary = "com.mobilemakes.christiansworldofmagic.legendary"
+    private static let items = ["legendary", "builder"]
+    private static func productID(_ item: String) -> String { "com.mobilemakes.christiansworldofmagic." + item }
     private var updates: Task<Void, Never>?
 
     override public func load() {
@@ -33,16 +34,21 @@ public class ShopPlugin: CAPPlugin, CAPBridgedPlugin {
 
     deinit { updates?.cancel() }
 
-    private static func owned() async -> Bool {
+    private static func owned() async -> [String: Bool] {
+        var ids = Set<String>()
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result, transaction.productID == legendary, transaction.revocationDate == nil { return true }
+            if case .verified(let transaction) = result, transaction.revocationDate == nil { ids.insert(transaction.productID) }
         }
-        return false
+        return Dictionary(uniqueKeysWithValues: items.map { ($0, ids.contains(productID($0))) })
     }
 
     private static func state() async -> [String: Any] {
-        let product = try? await Product.products(for: [legendary]).first
-        return ["owned": await owned(), "price": product?.displayPrice ?? ""]
+        let products = (try? await Product.products(for: items.map(productID))) ?? []
+        var prices: [String: String] = [:]
+        for item in items {
+            if let product = products.first(where: { $0.id == productID(item) }) { prices[item] = product.displayPrice }
+        }
+        return ["owned": await owned(), "prices": prices]
     }
 
     @objc func state(_ call: CAPPluginCall) {
@@ -50,20 +56,24 @@ public class ShopPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func buy(_ call: CAPPluginCall) {
+        guard let item = call.getString("item"), Self.items.contains(item) else {
+            call.reject("Unknown item")
+            return
+        }
         Task { @MainActor in
             do {
-                guard let product = try await Product.products(for: [Self.legendary]).first else {
+                guard let product = try await Product.products(for: [Self.productID(item)]).first else {
                     call.reject("The product is not in the App Store")
                     return
                 }
                 switch try await product.purchase() {
                 case .success(.verified(let transaction)):
                     await transaction.finish()
-                    call.resolve(["owned": true])
+                    call.resolve(["owned": [item: true]])
                 case .success(.unverified):
                     call.reject("The purchase could not be verified")
                 case .pending:
-                    call.resolve(["owned": false, "pending": true])
+                    call.resolve(["owned": await Self.owned(), "pending": true])
                 case .userCancelled:
                     call.resolve(["owned": await Self.owned()])
                 @unknown default:

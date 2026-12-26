@@ -49,7 +49,7 @@ function context(t, pt) {
 let lastDir = [0, -1], aimPt = null;
 function cast(g, pt) {
   if (game.mode !== 'play' || castT > 0) return; if (handsFull()) { castT = .2; buzz('MEDIUM'); throwAny(g); return; }
-  const [sch, own] = spellAt(g), s = SPELLS[sch][own]; if (locked(sch)) { showLegend(); return; } const t = target && !target.dead && g !== 'G' ? target : null;
+  const [sch, own] = spellAt(g), s = SPELLS[sch][own]; if (locked(sch)) { showShop(wareOf(sch)); return; } const t = target && !target.dead && g !== 'G' ? target : null;
   const cost = game.lastCost = sch === 'god' && !game.roam && !game.learn ? s[2] * 2.5 : sch === 'build' ? (standIn(own) || s)[2] : s[2];
   if (player.mana < cost) { say('Not enough mana', 1); tone(140, 110, .15, 'square', .06); return; }
   if (sch !== school) wear(sch);
@@ -171,7 +171,7 @@ $('school').addEventListener('pointermove', e => { if (hold) { const b = under(e
 $('school').addEventListener('pointerup', e => { if (!hold) return; hold = 0; const b = under(e); if (b) { setSchool(b.dataset.s); wheel(false); } });
 $('school').addEventListener('keydown', e => { if (e.key === 'Enter') wheel(!wheelOpen); });
 // the tap that opened the wheel also arrives here as a click, so ignore that one
-$('wheel').addEventListener('click', e => { if (performance.now() - openedAt < 300) return; const q = e.target.closest('[data-p]'); if (q) { if (q.dataset.p === 'g1' && locked('god')) { showLegend(); return; } keep('choice', { pick: q.dataset.p }); setSchool('mine'); wheel(false); return; } if (e.target.closest('#wpals')) return; const b = e.target.closest('[data-s]'); if (b) setSchool(b.dataset.s); wheel(false); });
+$('wheel').addEventListener('click', e => { if (performance.now() - openedAt < 300) return; const q = e.target.closest('[data-p]'); if (q) { if (shut(q.dataset.p)) { showShop(q.dataset.p); return; } keep('choice', { pick: q.dataset.p }); setSchool('mine'); wheel(false); return; } if (e.target.closest('#wpals')) return; const b = e.target.closest('[data-s]'); if (b) setSchool(b.dataset.s); wheel(false); });
 
 // ---- overlay canvas: flick trails, damage numbers, health bars, lock ring, off-screen arrows
 const ov = $('ov'), ox = ov.getContext('2d'), floats = [], trails = [];

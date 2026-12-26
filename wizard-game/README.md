@@ -48,7 +48,7 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/folk.js` | Townsfolk, raids, and monsters that keep outside the towns |
 | `js/roam.js` | Open world: walking, swimming, the broom, strongholds, compass, map, saving |
 | `js/builder.js` | The Builder: lifting and throwing, walls, bridges, towers, cottages, trees, hills, and saving what was built |
-| `js/shop.js` | Legendary in the iPhone app: the lock, buying and restoring. On the website it is free |
+| `js/shop.js` | Legendary and Builder in the iPhone app: the lock, buying and restoring. On the website both are free |
 | `js/god.js` | Legendary spells, craters and mountains in the open world, floods, earthquakes, force fields, mending |
 | `js/story.js` | The narrated flight and the ending: camera shots and captions timed to `assets/voice/*.mp3` |
 | `js/chapters.js` | The Long Night and The Sky Islands: sieges, hearth fires, the Winter Queen, islands, rings, the dragon, and the Chapters screen |
