@@ -157,10 +157,20 @@ function sfx(k, g = 1, at, gap = .06) { // `at` makes it quieter with distance a
 // Which music suits what you are doing. Each list plays in turn.
 const SONGS = { menu: ['dance-of-the-sugar-plum-fairy', 'magistar'], roam: ['enchanted-valley', 'frost-waltz', 'the-snow-queen', 'moonlight-hall'], swarm: ['the-path-of-the-goblin-king', 'magistar'], duel: ['final-battle-of-the-dark-wizards', 'moonlight-hall'] }, songAt = {};
 const songFor = () => game.mode === 'menu' ? 'menu' : game.learn || game.roam ? 'roam' : game.duel ? 'duel' : 'swarm';
+// The iPhone app gave no sound at all from an <audio> element fed through the mixer, though effects played. So there a song is decoded
+// whole and played the way effects are. 32 kHz keeps one song near 50 MB.
+function songBox() {
+  let src = null, buf = null, at = 0, t0 = 0; const box = { onended: null, get playing() { return !!src; } };
+  const stop = () => { if (src) { src.onended = null; try { src.stop(); } catch { } src.disconnect(); src = null; } };
+  box.load = b => { stop(); buf = b; at = 0; }; box.pause = () => { if (!src) return; at += snd.ctx.currentTime - t0; stop(); };
+  box.play = async () => { if (src || !buf) return; const s = src = snd.ctx.createBufferSource(); s.buffer = buf; s.connect(snd.mus); s.onended = () => { src = null; at = 0; box.onended?.(); }; t0 = snd.ctx.currentTime; s.start(0, at % buf.duration); };
+  return box;
+}
+const readSong = b => new Promise((ok, no) => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; new O(2, 1, 32000).decodeAudioData(b, ok, no); });
 async function song(set, skip) {
   if (!snd.ctx || !snd.music) return; const same = snd.now === set; if (same && !skip) { snd.el?.play().catch(() => 0); return; } snd.now = set; const n = songAt[set] = same || songAt[set] !== undefined ? ((songAt[set] ?? -1) + 1) % SONGS[set].length : Math.random() * SONGS[set].length | 0, id = snd.job = (snd.job || 0) + 1, g = snd.mus.gain;
-  if (!snd.el) { const e = snd.el = new Audio(); snd.ctx.createMediaElementSource(e).connect(snd.mus); e.onended = () => song(snd.now, 1); e.src = SILENCE; e.play().catch(() => 0); } else g.setTargetAtTime(0, snd.ctx.currentTime, .3);
-  const b = await fetch(`assets/music/${SONGS[set][n]}.mp3`).then(r => r.ok ? r.blob() : null).catch(() => null); if (id !== snd.job) return; if (!b) { snd.now = null; return; } setTimeout(() => { if (id !== snd.job) return; if (snd.url) URL.revokeObjectURL(snd.url); snd.el.src = snd.url = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); snd.el.play().catch(() => 0); volumes(); }, same ? 500 : 900);
+  if (!snd.el && shop.on) { const e = snd.el = songBox(); e.onended = () => song(snd.now, 1); } else if (!snd.el) { const e = snd.el = new Audio(); snd.ctx.createMediaElementSource(e).connect(snd.mus); e.onended = () => song(snd.now, 1); e.src = SILENCE; e.play().catch(() => 0); } else g.setTargetAtTime(0, snd.ctx.currentTime, .3);
+  const b = await fetch(`assets/music/${SONGS[set][n]}.mp3`).then(r => r.ok ? shop.on ? r.arrayBuffer().then(readSong) : r.blob() : null).catch(() => null); if (id !== snd.job) return; if (!b) { snd.now = null; return; } setTimeout(() => { if (id !== snd.job) return; if (shop.on) { snd.el.load(b); if (snd.music && !document.hidden) snd.el.play(); volumes(); return; } if (snd.url) URL.revokeObjectURL(snd.url); snd.el.src = snd.url = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); snd.el.play().catch(() => 0); volumes(); }, same ? 500 : 900);
 }
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; // unlocks the player inside the first touch, before the song has arrived
 function stepSound(raw) {
