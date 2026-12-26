@@ -1,0 +1,69 @@
+Fill in the App Store page for my iPhone game in App Store Connect. Work in my Chrome, where I am signed in.
+
+RULES
+- Never submit the app for review. Stop when everything is filled in and saved.
+- Do not accept agreements or enter bank or tax details. Tell me when one is needed and I will do it.
+- Read the age rating, app privacy and content rights answers back to me before you save them.
+- Add the pictures yourself if you can; otherwise tell me when you reach that box.
+- If a page looks different from these notes, say so and ask me.
+
+START: https://appstoreconnect.apple.com/apps  -> open Christian's World of Magic
+
+APP INFORMATION
+Subtitle: 120 spells. One wild world.
+Category: Games, then Adventure and Action
+Content rights: contains third-party content (credited music), and I have the rights
+Age rating: cartoon or fantasy violence = Frequent; everything else = None or No
+
+APP PRIVACY
+Privacy Policy URL: https://mobilemakes.github.io/christians-world-of-magic/privacy.html
+Data collection: No, we do not collect data
+
+PRICING: Free
+
+VERSION 1.0
+Promotional text:
+Pick up your wand. Fly over a snowy world, save its towns, face a dragon, and break almost anything you can see. Plays without the internet.
+
+Description:
+You have a wand, a broom and a whole snowy world to fight for.
+
+Christian's World of Magic is a first-person wizard game. Cast fire, ice, lightning, water and wind. Fly over castles and villages. Knock down almost anything you see, then put it all back.
+
+ROAM
+Explore an open world of towns and strongholds. Drive out the goblins and giants and light the lamps again.
+
+CHAPTERS
+Save the nine towns, face the Winter Queen in The Long Night, and fly up to The Sky Islands to meet a dragon. Twelve Wishing Stars hide between them.
+
+SWARM AND DUEL
+Hold off waves of creatures, or take on one rival wizard at a time.
+
+MAKE YOUR OWN SPELL SET
+Mix your favorite spells and take them into any battle.
+
+No ads. No account. Plays without the internet.
+
+100 spells are included. Legendary and Builder add ten spells each and are optional one-time purchases.
+
+Keywords: wizard,spells,wand,dragon,fantasy,adventure,castle,broom,flying,open world,building,duel,snow,winter
+Support URL: https://mobilemakes.github.io/christians-world-of-magic/support.html
+Marketing URL: https://mobilemakes.github.io/christians-world-of-magic/
+Copyright: ask me whose name to use, then write 2026 and that name
+Sign-in required for review: No
+Screenshots: store/iphone folder for iPhone 6.9-inch, store/ipad folder for iPad 13-inch, in number order
+
+IN-APP PURCHASES (both Non-Consumable)
+1) Reference name: Legendary
+   Product ID: com.mobilemakes.christiansworldofmagic.legendary
+   Price: $2.99
+   Display name: Legendary Spells
+   Description: Craters, floods, volcanoes: ten huge spells
+   Review screenshot: store/purchases/legendary.png
+2) Reference name: Builder
+   Product ID: com.mobilemakes.christiansworldofmagic.builder
+   Price: $1.99
+   Display name: Builder Spells
+   Description: Raise towers, dig, plant and throw things
+   Review screenshot: store/purchases/builder.png
+Product IDs can never be changed, so read them back to me before saving.
