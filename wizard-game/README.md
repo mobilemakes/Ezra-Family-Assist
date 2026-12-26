@@ -1,4 +1,4 @@
-# Spellwake
+# Christian's World of Magic
 
 A first-person wizard game for phones and computers: a wand, a castle over a lake, and a hundred spoken spells. It is a private homage to the wizarding-world genre, not an official product; some incantations come from Harry Potter and should be renamed in `WORDS` (js/spells.js) before any public or commercial release. It loads image and model files, so serve the folder rather than opening the file directly: run `python3 -m http.server` in here and visit http://localhost:8000. three.js comes from a CDN, so it needs a connection.
 
@@ -15,7 +15,7 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Drag anywhere else | Look around (a long drag also drops the lock) |
 | Round button, keys 1 to 0, Q/E or mouse wheel | Change school (R returns to your palette) |
 
-Three modes. **Roam** is an open world about 1.5 km across with five towns and nine strongholds, on foot or by broom (the button above the round one, or F). Every building, wall, bridge and tree is made of blocks that break, burn and fall when what holds them up is gone. Beat everyone in a stronghold to free it and pick a boon. Townsfolk walk and talk in the towns; monsters stay outside, but every few minutes a band may raid the town you are in. Anyone knocked down gets up once the raid is over. Pause for the map, fast travel and "Rebuild the land". Progress, felled trees and broken blocks are saved in the browser.
+Three modes. **Roam** is an open world about 1.5 km across with five towns and nine strongholds, on foot or by broom (the button above the round one, or F). Every building, wall, bridge and tree is made of blocks that break, burn and fall when what holds them up is gone. Beat everyone in a stronghold to free it and pick a boon. About forty people fill each town (stallholders, chatting groups, sword-carrying guards), families keep the farms, travellers walk the roads, and people settle again in strongholds you free. Monsters stay outside the towns, but every few minutes a band may raid the town you are in. Anyone knocked down gets up once the raid is over. Pause for the map, fast travel and "Rebuild the land". Progress, felled trees and broken blocks are saved in the browser.
 
 **Swarm** is waves of creatures with a boss every fifth wave. **Duel** is one rival wizard at a time: eight rivals who strafe, dodge, ward, heal and cast from the same schools, each tougher than the last. Spells that meet in mid-air burst against each other.
 

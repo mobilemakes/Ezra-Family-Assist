@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Spellwake</title>
+<html lang="en"><head><meta charset="utf-8"><title>Christian’s World of Magic</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta name="claude:search" content="A first-person wizard game played in the browser on a phone or computer. You move with a see-through thumb stick, tap foes to target them, and draw on a pad to cast 100 spells across ten schools, using spell palettes you build and save. In Roam mode you explore a large open world on foot or by broom, where townsfolk live, monsters sometimes raid, and every village, castle, bridge and forest can be wrecked. In Swarm mode waves of creatures attack, and in Duel mode you fight one rival wizard at a time. A 3D fantasy FPS action game.">
+<meta name="claude:search" content="A first-person wizard game played in the browser on a phone or computer. You move with a see-through thumb stick, tap foes to target them, and draw on a pad to cast 100 spells across ten schools, using spell palettes you build and save. In Roam mode you explore a large open world on foot or by broom, where crowds of townsfolk live, monsters sometimes raid, and every village, castle, bridge and forest can be wrecked. In Swarm mode waves of creatures attack, and in Duel mode you fight one rival wizard at a time. A 3D fantasy FPS action game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600;700&display=swap">
 <style>
@@ -34,7 +34,7 @@ svg{width:1.6em;height:1.6em;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #wheel{position:fixed;inset:0;background:radial-gradient(#0a2230a6,#0a2230d9);z-index:2}#ring{position:absolute;left:50%;top:48%;--d:min(37vw,34vh,190px)}
 #ring button{position:absolute;left:calc(var(--x)*var(--d));top:calc(var(--y)*var(--d));transform:translate(-50%,-50%);width:66px;height:66px;display:grid;place-content:center;justify-items:center;color:var(--k);line-height:1;border-radius:50%;transition:transform .12s}#ring svg{width:34px;height:34px;pointer-events:none}#ring span{font-size:15px;color:#fff;pointer-events:none}#ring .sel{background:var(--k);color:#0a1c28;transform:translate(-50%,-50%) scale(1.18)}#ring .sel span{color:#0a1c28}
 .screen{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;padding:calc(24px + var(--t)) calc(24px + var(--r)) calc(28px + var(--b)) calc(24px + var(--l));touch-action:auto}
-h1,h2{font-family:"Grenze Gotisch",Grenze,serif;font-weight:700;line-height:.95;margin:0;color:var(--sand)}h1{font-size:clamp(64px,17vw,132px);text-shadow:0 3px 0 #7a3a2a,0 8px 40px #2a1420aa}h2{font-size:clamp(38px,9vw,58px)}
+h1,h2{font-family:"Grenze Gotisch",Grenze,serif;font-weight:700;line-height:.95;margin:0;color:var(--sand)}h1 span{display:block;font-size:.62em;margin-bottom:.06em}h1{font-size:clamp(50px,13.5vw,118px);text-shadow:0 3px 0 #7a3a2a,0 8px 40px #2a1420aa}h2{font-size:clamp(38px,9vw,58px)}
 #menu{justify-content:space-between;align-items:center;text-align:center;background:linear-gradient(#0d2a3b40,#0d2a3b00 35%,#0d2a3b00 50%,#0d2a3be0)}#menu p{margin:6px 0 0;font-size:20px;text-shadow:0 1px 8px #04121c;text-wrap:balance}
 .go{min-height:58px;padding:0 44px;border-radius:30px;background:var(--sand);color:#3a1a14;font:700 28px/1 "Grenze Gotisch",Grenze,serif;box-shadow:0 5px 0 #a8583a,0 12px 34px #0007}.modes{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.modes .go{min-width:min(42vw,210px);padding:10px 22px}.modes small{display:block;font:600 16px/1.2 Grenze,serif;margin-top:3px}.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8583a}
 .alt{min-height:48px;padding:0 22px;border-radius:26px;background:#0d2a3bb3;font-weight:600;font-size:19px}.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}.foot{display:grid;gap:14px;justify-items:center}
@@ -46,7 +46,7 @@ dl{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}d
 .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 28px;align-content:start}.list li{display:flex;gap:14px;align-items:center;padding:9px 0}.list i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:var(--k);background:#ffffff12;flex:none}.list .got i{background:var(--k);color:#0a1c28}.list b{font-size:21px;line-height:1.1}.list p{margin:0}.list small{font-size:15px;color:#b5d0dc}
 @media(orientation:portrait) and (max-width:640px){#scrib{left:148px;right:calc(92px + var(--r));width:auto;height:172px;transform:none}#school{width:68px;height:68px;right:calc(12px + var(--r));bottom:calc(68px + var(--b))}#school svg{width:28px;height:28px}#school b{font-size:13px}#say{bottom:calc(204px + var(--b))}}
 @media(max-width:640px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.tabs button{min-height:52px}}
-@media(max-height:500px){#scrib{height:118px;bottom:calc(12px + var(--b))}#say{bottom:calc(136px + var(--b));font-size:23px}#say small{font-size:15px}.screen{padding-block:calc(12px + var(--t)) calc(14px + var(--b))}h1{font-size:72px}.how{display:none}#banner{top:16%}#tip{top:calc(64px + var(--t))}#guide{--d:min(30vh,150px)}#guide span{left:calc(var(--x)*var(--d)*1.5)}#ring{--d:36vh;top:50%}#ring button{width:56px;height:56px}.mid{gap:12px}#boss{top:calc(12px + var(--t));width:36vw}#boons button{min-height:84px;padding:12px}#school{width:74px;height:74px;bottom:calc(16px + var(--b))}.tabs{grid-template-columns:repeat(10,minmax(0,1fr))}.tabs span{display:none}.tabs button{min-height:44px}}
+@media(max-height:500px){#scrib{height:118px;bottom:calc(12px + var(--b))}#say{bottom:calc(136px + var(--b));font-size:23px}#say small{font-size:15px}.screen{padding-block:calc(12px + var(--t)) calc(14px + var(--b))}h1{font-size:58px}h1 span{display:inline;font-size:1em}.how{display:none}#banner{top:16%}#tip{top:calc(64px + var(--t))}#guide{--d:min(30vh,150px)}#guide span{left:calc(var(--x)*var(--d)*1.5)}#ring{--d:36vh;top:50%}#ring button{width:56px;height:56px}.mid{gap:12px}#boss{top:calc(12px + var(--t));width:36vw}#boons button{min-height:84px;padding:12px}#school{width:74px;height:74px;bottom:calc(16px + var(--b))}.tabs{grid-template-columns:repeat(10,minmax(0,1fr))}.tabs span{display:none}.tabs button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:linear-gradient(#1c4f7c,#e08a6a 65%,#ffc182);padding:24px}#load p{font-size:20px}
 .list li:has(>button){padding:0}.list li button{display:flex;gap:14px;align-items:center;width:100%;padding:9px 0;text-align:left}
@@ -77,7 +77,7 @@ dl{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}d
   <button id="school" aria-label="Change school of magic"></button>
 </div>
 <div id="wheel" hidden><div id="ring"></div></div>
-<div class="screen" id="menu"><div><h1>Spellwake</h1><p>One wand, ten schools, a hundred spells.</p></div>
+<div class="screen" id="menu"><div><h1><span>Christian’s </span>World of Magic</h1><p>A whole world, one wand, a hundred spells.</p></div>
   <div class="foot"><div class="how">
     <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="14" cy="10" r="3.500"/></svg>Left stick to move</div>
     <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.500"/></svg>Tap a foe to target it</div>
@@ -94,7 +94,7 @@ dl{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}d
   <div id="palacts"><input id="palname" maxlength="18" aria-label="Palette name" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="alt" data-do="shuffle">Shuffle</button><button class="alt" id="paldel" data-do="paldel">Delete</button></div>
   <div class="modes" id="palgo"><button class="go" data-do="roam">Roam</button><button class="go" data-do="play">Swarm</button><button class="go" data-do="duel">Duel</button></div></div>
 <div class="screen" id="pick" hidden><header><h2 id="pickname"></h2><button class="alt" data-do="unpick">Cancel</button></header><div id="ptabs" class="tabs"></div><ul id="plist" class="list"></ul></div>
-<div id="load"><h1>Spellwake</h1><p id="loadmsg">Growing the forest</p></div>
+<div id="load"><h1><span>Christian’s </span>World of Magic</h1><p id="loadmsg">Growing the forest</p></div>
 <script>addEventListener('error',function(e){var m=document.getElementById('loadmsg');if(m&&(e.message||(e.target&&e.target.src)))m.textContent='The game could not start. It needs WebGL 2 and an internet connection.'},true)</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="js/assets.js"></script>
