@@ -1,0 +1,30 @@
+# Films the scenes of the trailer, one machine for each scene. The frames are kept for three days.
+name: Trailer
+on:
+  push:
+    branches: [main]
+    paths: ['trailer/**', '.github/workflows/trailer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [title, castle, hero, dragon, soar, camp, crash, quake, queen, rings, build, goblins, giant, fire, storm, ice, water, flood, wand, hole, duel, pet]
+    defaults:
+      run: { working-directory: trailer }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: |
+          node film.js 1920 1080 1 ${{ matrix.scene }} | tee log.txt
+          ! grep -q ERR log.txt
+          ls frames/${{ matrix.scene }} | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'scene-${{ matrix.scene }}', path: 'trailer/frames/${{ matrix.scene }}', retention-days: 3, compression-level: 0 }
