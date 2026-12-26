@@ -80,13 +80,13 @@ function stepFolk(dt, raw) {
 const BAND = [['gloom', 'gloom', 'gloom', 'gloom'], ['gloom', 'gloom', 'gloom', 'bat', 'bat'], ['gloom', 'gloom', 'hexer', 'bat', 'bat'], ['wraith', 'gloom', 'gloom', 'hexer', 'gloom'], ['brute', 'gloom', 'gloom', 'gloom', 'hexer']];
 function startRaid(p) {
   raid.p = p; raid.t = 0; raid.hurt = 0; raid.a = Math.atan2(player.pos.x - p.x, player.pos.z - p.z) + rand(-1.3, 1.3); const k = Math.min(BAND.length - 1, roam.free.size >> 1); raid.left = [...pick(BAND.slice(Math.max(0, k - 1), k + 1))]; if (roam.free.size > 5) raid.left.push('gloom', 'hexer'); raid.left.push('gloom', 'gloom', 'gloom'); raid.n = raid.left.length; game.wave = 1 + (roam.free.size >> 1);
-  banner(p.n + ' is under attack', 'Drive them off'); for (let i = 0; i < 4; i++) later(() => { tone(392, 388, 1.6, 'triangle', .22, .8); tone(987, 980, 1.1, 'sine', .08, .6); }, i * 850); // the church bell
+  banner(p.n + ' is under attack', 'Drive them off'); for (let i = 0; i < 4; i++) later(() => { sfx('bell', .6, null, .3); }, i * 850); // the church bell
 }
 const raiders = () => foes.filter(e => e.raid && !e.dead);
 function endRaid(won) {
   if (raid.siege) return won ? keptFire(raid.siege) : leftFire(raid.siege);
   const p = raid.p; raid.p = null; raid.left.length = 0; raid.next = rand(150, 320); for (const e of raiders()) e.dead = 5; if (!won) return;
-  raid.calm = 40; const all = folk.filter(f => f.p === p), ok = all.length - raid.hurt; game.score += 60 * raid.n + 10 * Math.max(0, ok); heal(30 + 2 * Math.max(0, ok)); player.mana = player.maxMana; banner(p.n + ' is safe', raid.hurt < 1 ? 'Nobody was hurt. The town cheers.' : `${ok} of ${all.length} unhurt. The rest will be on their feet soon.`); tone(523, 784, .7, 'triangle', .2, .8); for (const f of all) f.hail = rand(.5, 4); saveRoam();
+  raid.calm = 40; const all = folk.filter(f => f.p === p), ok = all.length - raid.hurt; game.score += 60 * raid.n + 10 * Math.max(0, ok); heal(30 + 2 * Math.max(0, ok)); player.mana = player.maxMana; banner(p.n + ' is safe', raid.hurt < 1 ? 'Nobody was hurt. The town cheers.' : `${ok} of ${all.length} unhurt. The rest will be on their feet soon.`); sfx('win', .7); for (const f of all) f.hail = rand(.5, 4); saveRoam();
 }
 function stepRaid(dt, raw) {
   const { x, z } = player.pos; raid.calm -= dt;

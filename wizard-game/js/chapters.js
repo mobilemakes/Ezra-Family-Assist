@@ -40,7 +40,7 @@ function sunbeam(col, h = 170, r = 1.5) { // a shaft of light you can see from t
   m.renderOrder = 11; m.layers.set(1); m.frustumCulled = false; m.u = u; return m;
 }
 const chime = (...n) => n.forEach((f, i) => later(() => tone(f, f, .6, 'triangle', .15, .8), i * 110));
-const bell = () => { for (let i = 0; i < 4; i++) later(() => { tone(392, 388, 1.6, 'triangle', .22, .8); tone(987, 980, 1.1, 'sine', .08, .6); }, i * 850); };
+const bell = () => { for (let i = 0; i < 4; i++) later(() => { sfx('bell', .6, null, .3); }, i * 850); };
 KINDS.gale = { n: 'Storm Hawk', hp: 34, sp: 8.5, dmg: 7, reach: 15, wind: .6, cd: 2.8, h: 1.3, r: .8, pts: 20, fly: 1, air: 1, size: 1.7, ranged: { sp: 17, col: 'storm' } };
 KINDS.drake = { n: 'The Storm Dragon', hp: 1500, sp: 17, dmg: 15, reach: 0, wind: .6, cd: 2, h: 3, mid: .3, r: 2.4, pts: 800, fly: 1, air: 1, size: 3.2, boss: 1 };
 KINDS.queen = { ...KINDS.rival, n: 'The Winter Queen', pts: 600, h: 2.05 };
@@ -71,7 +71,7 @@ function stepFires(raw) { // seen in the Long Night and in its stories
 }
 const ARMY = [['gloom', 'gloom', 'gloom', 'bat', 'gloom', 'bat', 'hexer', 'gloom', 'brute'], ['gloom', 'gloom', 'bat', 'gloom', 'hexer', 'gloom', 'bat', 'wraith', 'gloom', 'hexer', 'brute'], ['gloom', 'bat', 'gloom', 'hexer', 'gloom', 'wraith', 'bat', 'gloom', 'brute', 'hexer', 'wraith', 'gloom', 'brute']];
 function burnLow(F, dmg) { if (F.lit) { F.hp -= dmg * .035; if (F.hp <= 0) fireOut(F); else if (Math.random() < .3) smoke(v3(F.x, F.y + 1.4, F.z), 1, '#dfe9ee', 1, .8); } }
-function fireOut(F) { F.hp = 0; F.lit = 0; F.re = 0; vapourPuff(F); hiss(2400, 300, 1.2, .5); tone(220, 90, .9, 'triangle', .2, .7); banner('The fire has gone out', 'Cast a fire spell on it, or stand beside it'); bannerT = 4; }
+function fireOut(F) { F.hp = 0; F.lit = 0; F.re = 0; vapourPuff(F); sfx('steam', .9); banner('The fire has gone out', 'Cast a fire spell on it, or stand beside it'); bannerT = 4; }
 function vapourPuff(F) { smoke(v3(F.x, F.y + 1, F.z), 14, '#dfe9ee', 2, 2); }
 function relight1(F) { F.lit = 1; F.hp = 55; puff('fire', v3(F.x, F.y + 1, F.z), 40, 6); flash(v3(F.x, F.y + 1, F.z), '#ff8a3a', 90, .7); banner('The fire is lit again', 'Now keep it burning'); chime(523, 659, 784); }
 function stoke(p, r) { for (const id in saga.fires) { const F = saga.fires[id]; if (!F.on || Math.hypot(F.x - p.x, F.z - p.z) > r + 3.2 || F.fed > time.value) continue; F.fed = time.value + 1; if (!F.lit) { relight1(F); continue; } if (F.hp < 98) { F.hp = Math.min(100, F.hp + 9); float('+9', v3(F.x, F.y + 2.6, F.z), '#ffc23a', 24); puff('fire', v3(F.x, F.y + 1, F.z), 14, 3); } } }
@@ -87,7 +87,7 @@ function stepNight(dt, raw) {
     for (const id of saga.front) { const F = saga.fires[id]; if (!F.on) continue; const d = Math.hypot(F.p.x - P.x, F.p.z - P.z);
       if (raid.siege !== F) { if (F.hp > 18) F.hp -= dt * .4; if (d < F.p.r + 100 && !raid.p && !roam.act) siegeAt(F); }
       else if (!F.lit) { if (Math.hypot(F.x - P.x, F.z - P.z) < 3.4 && player.up < 2) { if (Math.random() < dt * 20) puff('fire', v3(F.x, F.y + .6, F.z), 2, 1.5); if ((F.re += dt) > 1.6) relight1(F); } }
-      if (F.lit && F.warn < 2 && F.hp < [50, 25][F.warn] && !(bannerT > 0)) { F.warn++; say(F.warn > 1 ? 'Hurry!' : 'The fire is getting low', 1, `${F.p.n}’s fire is burning down`); sayT = 2.4; tone(440, 330, .5, 'triangle', .14); }
+      if (F.lit && F.warn < 2 && F.hp < [50, 25][F.warn] && !(bannerT > 0)) { F.warn++; say(F.warn > 1 ? 'Hurry!' : 'The fire is getting low', 1, `${F.p.n}’s fire is burning down`); sayT = 2.4; sfx('steam', .4); }
     }
     if (saga.front.every(id => !saga.fires[id].on)) { saga.front = null; saga.gap = 6; if (v.held.length > 4) { saga.gap = 4; if (snd.ctx) loadStory('palace'); } }
   } else if (!v.palace && !raid.p && !roam.act && (saga.gap -= dt) < 0) { v.palace = 1; saveRoam(); startStory('palace'); }
@@ -95,7 +95,7 @@ function stepNight(dt, raw) {
 
 // ---- the Winter Queen
 function queenly(e) {
-  const lv = 4 + (roam.free.size >> 1); rank(e, lv, 'The Winter Queen', '#b4d6ff', ['ice', 'ice', 'storm', 'shadow']); e.hp = e.max *= 1.2; e.size = 1.5; e.frost = 1; e.brain = queenMind; e.stage = 0; e.spec = 7; saga.v.gate = 1; e.m.mat.u.uDisC.value.set('#8fe0ff'); setTarget(e); banner('The Winter Queen', 'Ice is afraid of fire'); bannerT = 3.6; tone(196, 98, 2, 'sawtooth', .14, .9); chime(988, 784, 622);
+  const lv = 4 + (roam.free.size >> 1); rank(e, lv, 'The Winter Queen', '#b4d6ff', ['ice', 'ice', 'storm', 'shadow']); e.hp = e.max *= 1.2; e.size = 1.5; e.frost = 1; e.brain = queenMind; e.stage = 0; e.spec = 7; saga.v.gate = 1; e.m.mat.u.uDisC.value.set('#8fe0ff'); setTarget(e); banner('The Winter Queen', 'Ice is afraid of fire'); bannerT = 3.6; sfx('horn', .7); chime(988, 784, 622);
   const b = ASSET.actor[ACTORS.queen], hb = b.bones.findIndex(q => q[0] === 'head'), h = b.heads[hb], top = b.eyes?.[0] ? b.eyes[0][1] + .085 : h[1] + .2, z = b.eyes?.[0] ? b.eyes[0][2] - .085 : h[2]; e.m.crownAt = [hb, top - h[1], z - h[2]]; crown(e.m);
 }
 function crown(m) { const [hb, y, z] = m.crownAt, p = []; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, H = i ? .16 + .09 * ((i * 5) % 3) / 2 + .1 * Math.max(0, Math.cos(a)) : .36; p.push([geo.spike, '#cfeaff', { p: [Math.sin(a) * .098, 0, Math.cos(a) * .115], r: [Math.cos(a) * .22, 0, -Math.sin(a) * .22], s: [.05, H, .05], g: .5, m: 'plain', flat: 1 }]); } p.push([geo.torus, '#e4f4ff', { r: [Math.PI / 2, 0, 0], s: [.102, .118, .1], g: .3, m: 'plain' }]); const c = new THREE.Mesh(mergeParts(p), solidMat); c.position.set(0, y, z); m.bones[hb].add(c);
@@ -110,10 +110,10 @@ function queenMind(e, dt, q) {
   }
   if (e.stage < 2 && k < (e.stage ? .34 : .68)) {
     e.stage++; e.shell = 1; delete e.st.freeze; const l = e.stage > 1 ? ['gloom', 'wraith', 'hexer', 'gloom', 'brute'] : ['gloom', 'hexer', 'gloom', 'bat']; l.forEach((n, i) => { const a = i / l.length * TAU + rand(.5), f = frost(spawnFoe(n, e.x + Math.sin(a) * 6, e.z + Math.cos(a) * 6)); f.home = e.home; f.court = 1; });
-    const m = fxMesh('dome', fxGeo.dome, '#6fd0ff', '#ffffff'); let f; f = fx(m, 1e3, () => { if (f && (e.dead || !e.shell)) f.dead = 1; m.position.copy(mid(e)); m.scale.setScalar(2.1 + .06 * Math.sin(time.value * 5)); U(m, .2, 1.3); }); banner('Her ice shield is up', 'Defeat her guards to break it'); bannerT = 3.6; setTarget(null); tone(300, 900, .8, 'triangle', .16, .8); return 0;
+    const m = fxMesh('dome', fxGeo.dome, '#6fd0ff', '#ffffff'); let f; f = fx(m, 1e3, () => { if (f && (e.dead || !e.shell)) f.dead = 1; m.position.copy(mid(e)); m.scale.setScalar(2.1 + .06 * Math.sin(time.value * 5)); U(m, .2, 1.3); }); banner('Her ice shield is up', 'Defeat her guards to break it'); bannerT = 3.6; setTarget(null); sfx('shield', .8, null, .06, { wet: .5 }); return 0;
   }
   if ((e.spec -= dt) < 0 && !(e.wind > 0)) { // a star of ice races out across the snow
-    e.spec = rand(8, 11) - e.stage * 1.5; const n = 5 + e.stage, a0 = e.face; e.lunge = .3; tone(1200, 400, .7, 'triangle', .12, .8); for (let i = 0; i < n; i++) for (let j = 1; j < 7; j++) { const a = a0 + i / n * TAU; later(() => { if (!e.dead) omen(e.x + Math.sin(a) * j * 3, e.z + Math.cos(a) * j * 3, 1.5, 'ice', e.K.dmg * 1.2, .8, e); }, j * 130); }
+    e.spec = rand(8, 11) - e.stage * 1.5; const n = 5 + e.stage, a0 = e.face; e.lunge = .3; sfx('ice', .8); for (let i = 0; i < n; i++) for (let j = 1; j < 7; j++) { const a = a0 + i / n * TAU; later(() => { if (!e.dead) omen(e.x + Math.sin(a) * j * 3, e.z + Math.cos(a) * j * 3, 1.5, 'ice', e.K.dmg * 1.2, .8, e); }, j * 130); }
   }
   return duelist(e, dt, q);
 }
@@ -129,7 +129,7 @@ const stormOn = (I, i = ISLES.indexOf(I)) => saga.v.mode === 'stars' ? false : i
 function skyKeep(e, r) { // round the rock, never through it, and no way into a storm
   const me = e.isVector3; for (const I of ISLES) { const dx = e.x - I.x, dz = e.z - I.z, d = Math.hypot(dx, dz) || .01; if (d > I.r + 40) continue; const R = edgeOf(I, dx / d, dz / d);
     if (!me) { if (!e.K?.fly && d < I.r + 9 && d > R - 2) { e.x = I.x + dx / d * (R - 2); e.z = I.z + dz / d * (R - 2); } }
-    else { const feet = e.y - 1.7, dep = I.y - feet; if (stormOn(I) && Math.abs(dep) < 58 && d < I.r + 15) { e.x = I.x + dx / d * (I.r + 15); e.z = I.z + dz / d * (I.r + 15); if (!(saga.gust > time.value)) { saga.gust = time.value + 1.6; shake(.35); hiss(300, 1200, .7, .5); say('The storm is too strong', 1, saga.v.calm < 4 ? 'Fly through the golden rings' : 'Save every island first'); sayT = 2; } } else if (dep > 2.6 && dep < I.deep) { const q = R * Math.pow(1 - Math.pow(dep / I.deep, 1.5), .8) + r + .6; if (d < q) { e.x = I.x + dx / d * q; e.z = I.z + dz / d * q; } } }
+    else { const feet = e.y - 1.7, dep = I.y - feet; if (stormOn(I) && Math.abs(dep) < 58 && d < I.r + 15) { e.x = I.x + dx / d * (I.r + 15); e.z = I.z + dz / d * (I.r + 15); if (!(saga.gust > time.value)) { saga.gust = time.value + 1.6; shake(.35); sfx('air', .8); say('The storm is too strong', 1, saga.v.calm < 4 ? 'Fly through the golden rings' : 'Save every island first'); sayT = 2; } } else if (dep > 2.6 && dep < I.deep) { const q = R * Math.pow(1 - Math.pow(dep / I.deep, 1.5), .8) + r + .6; if (d < q) { e.x = I.x + dx / d * q; e.z = I.z + dz / d * q; } } }
     for (const s of I.solid || []) { const ax = e.x - s.x, az = e.z - s.z, L = Math.hypot(ax, az) || .01, y = me ? e.y - 1.7 : I.y; if (L < s.r + r && y < I.y + s.h && y > I.y - 3) { e.x = s.x + ax / L * (s.r + r); e.z = s.z + az / L * (s.r + r); } }
   }
 }
@@ -236,7 +236,7 @@ function isleSaved(I) { const v = saga.v; v.isles.push(I.id); game.score += 750;
 function wakeDrake(e) {
   const lv = roam.free.size; e.hp = e.max = 950 * Math.pow(1.075, lv + saga.v.isles.length); e.K = { ...e.K, dmg: 11 + lv * .9 }; e.x = PEAK.x; e.z = PEAK.z; e.alt = groundH(e.x, e.z); e.brain = drakeMind; e.vel = v3(0, 6, 0); e.mode = 'circle'; e.mt = 0; e.ang = rand(TAU); e.shot = 3; e.go = 0; e.m.mat.color.set('#a890d8'); e.m.mat.u.uDisC.value.set('#ffd873'); banner('The Storm Dragon', 'Strike when it lands'); bannerT = 4; setTarget(e); roar(e);
 }
-const roar = e => { sfx('roar', 1); shake(.35); tone(90, 45, 1.4, 'sawtooth', .22, .8); void e; };
+const roar = e => { sfx('roar', 1); shake(.35); void e; };
 const jaws = e => v3(e.x + Math.sin(e.face) * 7.4, e.alt + 5 - Math.sin(e.tiltX || 0) * 6, e.z + Math.cos(e.face) * 7.4);
 function drakeMind(e, dt) {
   const P = player.pos, rage = e.hp < e.max * .5, sp = rage ? 23 : 18, pos = v3(e.x, e.alt, e.z), go = (m, s = 0) => { e.mode = m; e.mt = 0; e.sub = s; }; e.mt += dt; let to, v = sp; e.soft = 0;

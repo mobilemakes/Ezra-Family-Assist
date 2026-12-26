@@ -145,14 +145,19 @@ function lightning(a, b, sch = 'storm', w = .07, life = .28) {
   fx(m, life, k => { if (k > .3 && n < 1) { n++; build(); } mat.opacity = 1 - k; });
 }
 
-// ---- sound: recorded effects over synthesised ones, and music. Credits are on the settings screen and in assets/CREDITS.md
+// ---- sound: every effect is a recording (made with ElevenLabs), and music. Credits are on the settings screen and in assets/CREDITS.md
 const snd = { on: true, music: true, ctx: null, buf: {}, last: {}, now: null, el: null, walk: 0 };
-const SFX = 'fire,fire2,water,earth,air,storm,ice,light,shadow,summon,alter,god,boom,stone,wood,glass,hurt,die,roar,step,step2,splash,tap,win,wind'.split(',');
+const SFX = 'fire,fire2,water,water2,earth,earth2,air,air2,storm,storm2,ice,ice2,light,light2,shadow,shadow2,summon,summon2,alter,alter2,god,build,boom,boom2,fall,stone,stone2,wood,wood2,glass,thud,rumble,gale,up,down,steam,zap,shield,break,hurt,hurt2,die,die2,roar,step,step2,step3,splash,wind,tap,nope,win,lose,horn,bell,note,low,lamb,gulp,tick'.split(',');
+const TAKES = {}; for (const k of SFX) (TAKES[k.replace(/\d$/, '')] ||= []).push(k); // several takes of one sound, so it does not repeat
 const volumes = () => { if (!snd.ctx) return; const n = snd.ctx.currentTime; snd.out.gain.setTargetAtTime(snd.on ? .55 : 0, n, .03); snd.mus?.gain.setTargetAtTime(snd.music ? .42 * (snd.duck || 1) : 0, n, .25); if (!snd.music) setTimeout(() => snd.music || snd.el?.pause(), 700); };
-function loadSfx() { for (const k of SFX) fetch(`assets/sfx/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => snd.ctx.decodeAudioData(b)).then(b => { snd.buf[k] = b; if (k === 'wind') { const s = snd.ctx.createBufferSource(), g = snd.air = snd.ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(snd.out); s.start(); } }).catch(() => 0); }
-function sfx(k, g = 1, at, gap = .06) { // `at` makes it quieter with distance and puts it to one side
-  const c = snd.ctx, b = snd.buf[k]; if (!c || !snd.on || !b || c.currentTime - (snd.last[k] ?? -9) < gap) return; let pan = 0; if (at) { const dx = at.x - camera.position.x, dz = at.z - camera.position.z, d = Math.hypot(dx, dz); g *= 1 / (1 + d * .09); if (g < .03) return; pan = clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (d + 3), -.8, .8); }
-  snd.last[k] = c.currentTime; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = rand(.92, 1.09); a.gain.value = g; s.connect(a); if (pan && c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = pan; a.connect(q); q.connect(snd.out); } else a.connect(snd.out); s.start();
+const LOOPS = { wind: 11.65, rumble: 7.65, gale: 7.65 }, looped = (s, k) => { if (!LOOPS[k]) return; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOPS[k]; }; // these files run on a little past both ends, so the join is silent
+function loadSfx() { for (const k of SFX) fetch(`assets/sfx/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => snd.ctx.decodeAudioData(b)).then(b => { snd.buf[k] = b; if (k === 'wind') { const s = snd.ctx.createBufferSource(), g = snd.air = snd.ctx.createGain(); s.buffer = b; looped(s, k); g.gain.value = 0; s.connect(g); g.connect(snd.out); s.start(); } }).catch(() => 0); }
+function sfx(k, g = 1, at, gap = .06, o) { // `at` makes it quieter with distance and puts it to one side. o: rate (its pitch), len (fades out by then), wet (echo)
+  const c = snd.ctx; if (!c || !snd.on || c.currentTime - (snd.last[k] ?? -9) < gap) return; const T = TAKES[k], n = T?.length > 1 ? T[(Math.random() * T.length) | 0] : T?.[0] || k, b = snd.buf[n]; if (!b) return;
+  let pan = 0; if (at) { const dx = at.x - camera.position.x, dz = at.z - camera.position.z, d = Math.hypot(dx, dz); g *= 1 / (1 + d * .09); if (g < .03) return; pan = clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (d + 3), -.8, .8); }
+  const now = snd.last[k] = c.currentTime, s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = o?.rate || rand(.94, 1.07); a.gain.value = g; s.connect(a);
+  if (o?.len) { const L = o.len; a.gain.setValueAtTime(g, now + L * .55); a.gain.exponentialRampToValueAtTime(.001, now + L); looped(s, n); }
+  let q = a; if (pan && c.createStereoPanner) { q = c.createStereoPanner(); q.pan.value = pan; a.connect(q); } q.connect(snd.out); if (o?.wet) { const w = c.createGain(); w.gain.value = o.wet; a.connect(w); w.connect(snd.wet); } s.start(); if (o?.len) s.stop(now + o.len);
 }
 // Which music suits what you are doing. Each list plays in turn.
 const SONGS = { menu: ['dance-of-the-sugar-plum-fairy', 'magistar'], roam: ['enchanted-valley', 'frost-waltz', 'the-snow-queen', 'moonlight-hall'], swarm: ['the-path-of-the-goblin-king', 'magistar'], duel: ['final-battle-of-the-dark-wizards', 'moonlight-hall'] }, songAt = {};
@@ -175,26 +180,23 @@ async function song(set, skip) {
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; // unlocks the player inside the first touch, before the song has arrived
 function stepSound(raw) {
   if (!snd.ctx) return; if (snd.music && snd.now && snd.now !== songFor() && game.mode !== 'pause') song(songFor()); if (snd.air) snd.air.gain.value = lerp(snd.air.gain.value, game.mode === 'play' ? roam.fly ? .5 + .45 * roam.boost : game.roam ? .24 : .1 : .06, Math.min(1, raw));
-  const P = player.pos, d = Math.hypot(P.x - (snd.px ?? P.x), P.z - (snd.pz ?? P.z)); snd.px = P.x; snd.pz = P.z; if (game.mode === 'play' && !roam.fly && player.up < .2 && d < 2 && (snd.walk += d) > 2.1) { snd.walk = 0; snd.foot = !snd.foot; groundH(P.x, P.z) < seaY - .1 ? sfx('splash', .22) : sfx(snd.foot ? 'step' : 'step2', .32); }
+  const P = player.pos, d = Math.hypot(P.x - (snd.px ?? P.x), P.z - (snd.pz ?? P.z)); snd.px = P.x; snd.pz = P.z; if (game.mode === 'play' && !roam.fly && player.up < .2 && d < 2 && (snd.walk += d) > 2.1) { snd.walk = 0; snd.foot = !snd.foot; groundH(P.x, P.z) < seaY - .1 ? sfx('splash', .22) : sfx('step', .3); }
 }
 function audio() {
   if (snd.ctx) { snd.ctx.state !== 'running' && snd.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
     const c = snd.ctx = new AC(); snd.out = c.createGain(); snd.out.gain.value = snd.on ? .55 : 0; const cmp = c.createDynamicsCompressor(); snd.out.connect(cmp); cmp.connect(c.destination);
-    snd.noise = c.createBuffer(1, c.sampleRate * 1.5, c.sampleRate); const d = snd.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const wet = snd.wet = c.createDelay(1), fb = c.createGain(), lp = c.createBiquadFilter(); wet.delayTime.value = .23; fb.gain.value = .38; lp.frequency.value = 1800; wet.connect(lp); lp.connect(fb); fb.connect(wet); lp.connect(snd.out);
     snd.mus = c.createGain(); snd.mus.gain.value = 0; snd.mus.connect(c.destination); volumes(); loadSfx();
   } catch (e) { snd.ctx = null; }
 }
-function tone(f0, f1, t, type = 'sine', g = .2, wet = .3) { const c = snd.ctx; if (!c || !snd.on) return; const o = c.createOscillator(), a = c.createGain(), n = c.currentTime; o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + t); a.gain.setValueAtTime(g, n); a.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(a); a.connect(snd.out); if (wet) { const w = c.createGain(); w.gain.value = wet; a.connect(w); w.connect(snd.wet); } o.start(); o.stop(n + t); }
-function hiss(f0, f1, t, g = .25, q = 1, type = 'bandpass') { const c = snd.ctx; if (!c || !snd.on) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(), n = c.currentTime; s.buffer = snd.noise; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + t); a.gain.setValueAtTime(.001, n); a.gain.linearRampToValueAtTime(g, n + Math.min(.05, t * .2)); a.gain.exponentialRampToValueAtTime(.001, n + t); s.connect(f); f.connect(a); a.connect(snd.out); a.connect(snd.wet); s.start(0, Math.random()); s.stop(n + t); }
-const castSound = {
-  fire: () => { hiss(500, 1800, .45, .4); tone(160, 60, .35, 'sawtooth', .12); }, water: () => { hiss(1400, 350, .5, .35, 2); tone(300, 700, .25, 'sine', .12); },
-  earth: () => { hiss(220, 80, .5, .7, 1, 'lowpass'); tone(90, 38, .5, 'triangle', .4); }, air: () => hiss(600, 2600, .5, .32, 3),
-  storm: () => { hiss(4000, 700, .3, .45); tone(900, 70, .2, 'square', .1); }, ice: () => { [1500, 2100, 2800].forEach((f, i) => setTimeout(() => tone(f, f * .8, .35, 'sine', .08, .6), i * 40)); hiss(5000, 3000, .3, .1); },
-  light: () => [523, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, f, .6, 'sine', .1, .6), i * 45)), shadow: () => { tone(130, 45, .7, 'sawtooth', .16, .7); hiss(300, 120, .6, .3); },
-  summon: () => [330, 440, 659].forEach((f, i) => setTimeout(() => tone(f, f * 1.01, .5, 'triangle', .13, .6), i * 70)), alter: () => { tone(400, 1300, .3, 'triangle', .13, .7); setTimeout(() => tone(1300, 500, .3, 'sine', .1, .7), 110); },
-};
-for (const k in castSound) { const old = castSound[k]; castSound[k] = () => { old(); sfx(k === 'fire' && Math.random() < .5 ? 'fire2' : k, .85); }; }
-const boom = (g = .5) => { sfx('boom', Math.min(1, g * 1.1), null, .15); hiss(400, 60, .6, g, .6, 'lowpass'); tone(100, 32, .5, 'sine', g * .7, .1); };
+// A musical note: a real celesta, or a harp for low ones, played at the pitch asked for. From one pitch to another it is two notes.
+const PITCH = { note: 1328.4, low: 261.4 };
+function tone(f0, f1, t = .5, type, g = .2, wet = .3) {
+  const hit = f => { const k = f < 500 ? 'low' : 'note'; sfx(k, k === 'low' ? Math.min(1.6, g * 6) : Math.min(1.6, g * 7.5), null, 0, { rate: clamp(f / PITCH[k], .3, 4), wet: wet * .5 }); }; hit(f0); if (Math.max(f0, f1) / Math.min(f0, f1) > 1.15) later(() => hit(f1), 120);
+}
+// Air and earth: `rumble` and `gale` last as long as asked, the others are single moments.
+const rumble = (t, g = .5) => sfx('rumble', g * 1.7, null, .2, { len: t, rate: rand(.92, 1.04) }), gale = (t, g = .5) => sfx('gale', g * 1.4, null, .2, { len: t, rate: rand(.95, 1.05) });
+const castSound = {}; for (const k of ['fire', 'water', 'earth', 'air', 'storm', 'ice', 'light', 'shadow', 'summon', 'alter', 'god', 'build']) castSound[k] = () => sfx(k, { god: 1.6, fire: 1.25, shadow: 1.2, air: 1.05, ice: .65, light: .7, build: .7 }[k] || .85, null, .05);
+const boom = (g = .5) => sfx(g > .16 ? 'boom' : 'thud', Math.min(1.5, g * 1.9), null, .12);

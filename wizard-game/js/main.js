@@ -20,17 +20,17 @@ const gestIcon = g => g === 'T' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="
 
 // ---- you
 function heal(n) { if (n <= 0) return; const h = Math.min(player.maxHp, player.hp + n); if (h > player.hp && n > 4) float('+' + Math.round(h - player.hp), null, '#9dffb0', 22); player.hp = h; }
-function shield(sch, hp) { buff('shield', 20, { hp, max: hp, col: SCHOOL[sch].c2 }); puff(sch, player.pos.clone().add(v3(0, -.6, 0)), 30, 3, { spread: .8 }); tone(180, 260, .4, 'triangle', .2); }
+function shield(sch, hp) { buff('shield', 20, { hp, max: hp, col: SCHOOL[sch].c2 }); puff(sch, player.pos.clone().add(v3(0, -.6, 0)), 30, 3, { spread: .8 }); sfx('up', .6); }
 const buzz = s => { try { window.Capacitor?.nativePromise?.('Haptics', 'impact', { style: s })?.catch?.(() => {}); } catch {} }; // small taps you can feel, in the iPhone app only
 function hurtPlayer(d, by) {
   if (game.mode !== 'play' || player.fx.dash || player.fx.divine) return;
   if (player.fx.thorns && by && !by.dead) give(by, 'freeze', 2);
-  const s = player.fx.shield; if (s) { const a = Math.min(s.hp, d); s.hp -= a; d -= a; if (s.hp <= 0) { delete player.fx.shield; tone(500, 90, .3, 'square', .1); } if (d <= 0) { shake(.12); return; } }
-  buzz('MEDIUM'); player.hp -= d; hurtK = Math.min(1, hurtK + .3 + d / 40); shake(.2 + d / 60); hiss(300, 90, .25, .5, 1, 'lowpass');
+  const s = player.fx.shield; if (s) { const a = Math.min(s.hp, d); s.hp -= a; d -= a; if (s.hp <= 0) { delete player.fx.shield; sfx('break', .8); } if (d <= 0) { shake(.12); return; } }
+  buzz('MEDIUM'); player.hp -= d; hurtK = Math.min(1, hurtK + .3 + d / 40); shake(.2 + d / 60); sfx('thud', .7, null, .12);
   if (by) hitFrom.push({ a: Math.atan2(by.x - player.pos.x, by.z - player.pos.z), t: 1 });
   if (player.hp <= 0) { player.hp = 0; over(); }
 }
-function setTarget(e) { if (target === e) return; target = e; pulled = 0; if (e) tone(660, 880, .09, 'sine', .08); }
+function setTarget(e) { if (target === e) return; target = e; pulled = 0; if (e) sfx('tap', .35); }
 let pulled = 0; const hitFrom = [];
 const fwd = () => v3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 function moveDir() { const m = moveVec(); if (Math.hypot(m[0], m[1]) < .25) return null; return v3(m[0] * Math.cos(yaw) + m[1] * Math.sin(yaw), 0, -m[0] * Math.sin(yaw) + m[1] * Math.cos(yaw)).normalize(); }
@@ -51,7 +51,7 @@ function cast(g, pt) {
   if (game.mode !== 'play' || castT > 0) return; if (handsFull()) { castT = .2; buzz('MEDIUM'); throwAny(g); return; }
   const [sch, own] = spellAt(g), s = SPELLS[sch][own]; if (locked(sch)) { showShop(wareOf(sch)); return; } const t = target && !target.dead && g !== 'G' ? target : null;
   const cost = game.lastCost = sch === 'god' && !game.roam && !game.learn ? s[2] * 2.5 : sch === 'build' ? (standIn(own) || s)[2] : s[2];
-  if (player.mana < cost) { say('Not enough mana', 1); tone(140, 110, .15, 'square', .06); return; }
+  if (player.mana < cost) { say('Not enough mana', 1); sfx('nope', .7); return; }
   if (sch !== school) wear(sch);
   player.mana -= cost; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; buzz(g === 'G' ? 'MEDIUM' : 'LIGHT'); castSound[school](); say(s[4], 0, s[0]); 
   const S = SCHOOL[school], tip = staffTip(); puff(school, tip, 9, 1.4, { size: .06, spread: .02 }); flash(tip, S.c1, 22, .3);
@@ -70,7 +70,7 @@ function wear(s) {
 // 's' is a school, or 'mine' for your own palette.
 function setSchool(s, show = true) {
   mine = s === 'mine'; wear(mine ? keyOf(inHand().s.T)[0] : s); $('school').innerHTML = mine ? PALICON : icon(s); $('school').title = mine ? inHand().name : SCHOOL[s].n; $('school').classList.toggle('mine', mine);
-  drawPetals(); if (show && game.mode === 'play' && !(game.learn && lesson.i < 6)) { peek(2.4); tone(500, 750, .15, 'triangle', .08); }
+  drawPetals(); if (show && game.mode === 'play' && !(game.learn && lesson.i < 6)) { peek(2.4); sfx('up', .35); }
 }
 
 // ---- input: a thumb stick on the left, everything else reads as look, tap or flick
@@ -85,7 +85,7 @@ const petal = g => { const [s, o] = spellAt(g), p = SPELLS[s][o]; return `<i sty
 function drawPetals() { $('petals').innerHTML = ORDER.map((g, i) => { const [x, y] = DIRV[g], k = x && y ? .7071 : 1; return `<div data-g="${g}" style="--x:${(x * k).toFixed(3)};--y:${(y * k).toFixed(3)};--n:${i}">${petal(g)}</div>`; }).join(''); $('heart').innerHTML = petal('T'); }
 function openWand(on) { $('cast').classList.toggle('open', on); if (!on) $('cast').classList.remove('names', 'held', 'full'); }
 function pointWand(g) {
-  if (wand.g === g && wand.said) return; wand.g = g; wand.said = 1; for (const d of $('petals').children) d.classList.toggle('sel', d.dataset.g === g); const [s, o] = spellAt(g), p = SPELLS[s][o]; if (g === 'T' || g === 'G') $('heart').innerHTML = petal(g); $('castname').textContent = p[0]; $('castname').style.color = p[6] || SCHOOL[s].c2; if (g !== 'T') { if (s !== school) wear(s); tone(g === 'G' ? 520 : 760, g === 'G' ? 780 : 820, .07, 'sine', .06); }
+  if (wand.g === g && wand.said) return; wand.g = g; wand.said = 1; for (const d of $('petals').children) d.classList.toggle('sel', d.dataset.g === g); const [s, o] = spellAt(g), p = SPELLS[s][o]; if (g === 'T' || g === 'G') $('heart').innerHTML = petal(g); $('castname').textContent = p[0]; $('castname').style.color = p[6] || SCHOOL[s].c2; if (g !== 'T') { if (s !== school) wear(s); sfx('tap', .3); }
 }
 function pressWand(id, x, y) { drawPetals(); Object.assign(wand, { id, t: 0, x0: x, y0: y, said: 0, peek: 0 }); openWand(true); $('cast').classList.add('held'); pointWand('T'); }
 function slideWand(x, y) { const dx = x - wand.x0, dy = y - wand.y0; pointWand(Math.hypot(dx, dy) > 24 ? ORDER[(Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8] : wand.t > FILL ? 'G' : 'T'); }
@@ -206,7 +206,7 @@ function startWave(n) {
   game.wave = n; game.rest = 0; hourTo = n - 1; const boss = n % 5 === 0, q = [];
   const count = boss ? 4 + n : Math.min(40, 4 + Math.round(n * 1.7)); const pool = ['gloom', 'gloom', ...(n > 1 ? ['bat', 'gloom'] : []), ...(n > 2 ? ['hexer', 'hexer'] : []), ...(n > 3 ? ['wraith', 'bat'] : []), ...(n > 5 ? ['brute', 'wraith', 'hexer'] : [])];
   for (let i = 0; i < count; i++) q.push(pick(pool)); if (n === 4) q.push('brute'); for (let i = 7; i < n; i += 3) q.push('brute'); if (boss) for (let i = 0; i < Math.min(4, n / 10 + .5 | 0 || 1); i++) q.unshift('king');
-  game.queue = q; game.next = 1.8; banner(boss ? 'The Hollow King' : 'Wave ' + n, n === 6 ? 'Champions join them now. Look for the red giants' : n > 6 && !boss ? pick(['Stronger than the last', 'Faster than the last', 'More of them, and angrier']) : boss ? 'He shrugs off curses. Hit him hard.' : ['Dusk over the castle', 'The moon is up', 'Storm light', 'First dawn'][(n - 1) % 4]); tone(196, 196, 1.2, 'triangle', .2, .8); tone(294, 294, 1.4, 'triangle', .15, .8); if (n === 1) tips = 0;
+  game.queue = q; game.next = 1.8; banner(boss ? 'The Hollow King' : 'Wave ' + n, n === 6 ? 'Champions join them now. Look for the red giants' : n > 6 && !boss ? pick(['Stronger than the last', 'Faster than the last', 'More of them, and angrier']) : boss ? 'He shrugs off curses. Hit him hard.' : ['Dusk over the castle', 'The moon is up', 'Storm light', 'First dawn'][(n - 1) % 4]); sfx('horn', .6); if (n === 1) tips = 0;
 }
 function spawnNext() { const k = game.queue.shift(); let x, z, g = 0; do { const a = yaw + Math.PI + rand(-1.5, 1.5), r = rand(14, 24); x = player.pos.x + Math.sin(a) * r; z = player.pos.z + Math.cos(a) * r; } while ((Math.hypot(x, z) > 33 || z < -28) && g++ < 60); if (g > 59) { x = rand(-12, 12); z = rand(-12, 12); } spawnFoe(k, x, z); }
 const BOONS = [
@@ -214,7 +214,7 @@ const BOONS = [
   ['Sharp Mind', 'All spells hit 12% harder.', () => { game.power *= 1.12; }], ['Fleet Foot', 'Move 12% faster.', () => { player.speed *= 1.12; }], ['Red Thread', 'Heal 2 for every foe you fell.', () => { player.leech += 2; }],
   ...SCHOOLS.map(s => [SCHOOL[s].n + ' Mastery', `${SCHOOL[s].n} spells hit 35% harder.`, () => { game.mastery[s] = (game.mastery[s] || 1) * 1.35; }, s]),
 ];
-function offerBoon() { const p = BOONS.filter(b => (!game.duel || b[0] !== 'Red Thread') && (!mine || !b[3] || GEST.some(g => spellAt(g)[0] === b[3]))).sort(() => Math.random() - .5).slice(0, 3); game.mode = 'boon'; wheel(false); $('boons').innerHTML = p.map((b, i) => `<button data-b="${i}">${icon(b[3] || school)}<b>${b[0]}</b><span>${b[1]}</span></button>`).join(''); $('boons').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; p[b.dataset.b][2](); player.hp = Math.min(player.maxHp, player.hp + 25); show(null); game.mode = 'play'; startWave(game.wave + 1); tone(523, 784, .5, 'triangle', .2, .8); }; $('cleared').textContent = game.duel ? `${rivalOf(game.wave)[0]} yields` : game.roam ? roam.won.endsWith('!') ? roam.won : `${roam.won} is saved` : `Wave ${game.wave} cleared`; show('boon'); }
+function offerBoon() { const p = BOONS.filter(b => (!game.duel || b[0] !== 'Red Thread') && (!mine || !b[3] || GEST.some(g => spellAt(g)[0] === b[3]))).sort(() => Math.random() - .5).slice(0, 3); game.mode = 'boon'; wheel(false); $('boons').innerHTML = p.map((b, i) => `<button data-b="${i}">${icon(b[3] || school)}<b>${b[0]}</b><span>${b[1]}</span></button>`).join(''); $('boons').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; p[b.dataset.b][2](); player.hp = Math.min(player.maxHp, player.hp + 25); show(null); game.mode = 'play'; startWave(game.wave + 1); sfx('win', .6); }; $('cleared').textContent = game.duel ? `${rivalOf(game.wave)[0]} yields` : game.roam ? roam.won.endsWith('!') ? roam.won : `${roam.won} is saved` : `Wave ${game.wave} cleared`; show('boon'); }
 
 // ---- screens
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('hud').classList.toggle('off', !!id); if (id) { touch.clear(); wand.id = null; wand.peek = 0; openWand(false); stick.id = null; stick.x = stick.y = 0; placeStick(); } }
@@ -227,9 +227,9 @@ function begin(from, duel = from?.duel, open = from?.roam, learn = 0) {
   if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(!from || from.mine ? 'mine' : school); if (learn) return startLesson(); if (open) { startRoam(); if (!from && saga.ask) { const k = saga.ask; saga.ask = 0; openChapter(k); } else if (!from && (story.ask || !store.get('story', 0))) startStory(); else if (!from && (lesson.ask || !store.get('flown', 0))) startFlying(); story.ask = lesson.ask = 0; } else startWave(from ? from.wave : 1);
 }
 function pause() { if (game.mode !== 'play') return; unboost(); lesson.paused = 1; game.mode = 'pause'; wheel(false); $('pause').classList.toggle('land', !!game.roam); show('pause'); askClear(0); $('prog').textContent = game.roam ? '' : howFar(); if (game.roam) { saveRoam(); drawMap(); } } function resume() { putBack(); game.mode = 'play'; show(null); }
-function over() { game.mode = 'over'; if (game.roam) return roamOver(); if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 120 spells.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
-function duelOver() { const won = game.wave - 1, old = store.get('duel', 0), nb = won > old; if (nb) store.set('duel', won); $('over').querySelector('h2').textContent = `${rivalOf(game.wave)[0]} wins`; $('result').innerHTML = `<dl><div><dt>Rivals beaten</dt><dd>${won}</dd></div><div><dt>Clashes and combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your longest winning run so far.' : old ? `Your longest winning run is ${old}.` : 'Tip: keep moving, and stun a rival who starts to mend.'}</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
-function roamOver() { if (raid.siege) leftFire(raid.siege); roam.stats = null; saveRoam(); roam.stats = store.get('roam', null); $('over').querySelector('h2').textContent = 'You fall'; $('result').innerHTML = `<dl><div><dt>Towns saved</dt><dd>${roam.free.size} of ${toFree().length}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div></dl><p>You wake at the last safe place you stood. Everything you broke and every town you saved stays as it is.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
+function over() { game.mode = 'over'; if (game.roam) return roamOver(); if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 120 spells.</p>`; sfx('lose', .8); wheel(false); show('over'); }
+function duelOver() { const won = game.wave - 1, old = store.get('duel', 0), nb = won > old; if (nb) store.set('duel', won); $('over').querySelector('h2').textContent = `${rivalOf(game.wave)[0]} wins`; $('result').innerHTML = `<dl><div><dt>Rivals beaten</dt><dd>${won}</dd></div><div><dt>Clashes and combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your longest winning run so far.' : old ? `Your longest winning run is ${old}.` : 'Tip: keep moving, and stun a rival who starts to mend.'}</p>`; sfx('lose', .8); wheel(false); show('over'); }
+function roamOver() { if (raid.siege) leftFire(raid.siege); roam.stats = null; saveRoam(); roam.stats = store.get('roam', null); $('over').querySelector('h2').textContent = 'You fall'; $('result').innerHTML = `<dl><div><dt>Towns saved</dt><dd>${roam.free.size} of ${toFree().length}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div></dl><p>You wake at the last safe place you stood. Everything you broke and every town you saved stays as it is.</p>`; sfx('lose', .8); wheel(false); show('over'); }
 function toMenu() { clearField(); if (game.roam) { saveRoam(); roam.stats = store.get('roam', null); leaveLand(); game.roam = 0; } clearLesson(); game.mode = 'menu'; hourTo = 0; menuInfo(); song('menu'); show('menu'); }
 function menuInfo() { menuPal(); const fresh = !store.get('learned', 0); $('learn').classList.toggle('first', fresh); $('learn').textContent = 'Learn'; }
 function howFar() { // your progress, on the pause screen: only what belongs to the mode you are in
@@ -280,7 +280,7 @@ function stepLesson(dt, raw) {
   if (game.learn === 2) { raid.next = Math.max(raid.next, 30); roam.wander = Math.max(roam.wander, 20); }
   if (game.learn === 1 && lesson.i > 1 && lesson.t > .3 && !foes.some(e => !e.dead) && !fields.length) { const a = yaw + Math.PI, x = player.pos.x + Math.sin(a) * 8, z = player.pos.z + Math.cos(a) * 8, e = spawnFoe('gloom', clamp(x, -22, 22), clamp(z, -20, 24)); e.K = { ...e.K, n: 'Practice goblin', sp: 0, dmg: 0 }; e.cd = 1e9; e.hp = e.max = 260; e.practice = 1; }
   if (game.learn === 1) for (const e of foes) { e.cd = 1e9; e.wind = 0; e.hp = Math.min(e.max, e.hp + raw * 60); }
-  if (lesson.ok) { if ((lesson.ok -= raw) <= 0) nextLesson(); } else if (lesson.t > .5 && lesson.list[lesson.i][2]()) { lesson.ok = 1.1; $('lesson').classList.add('ok'); $('lt').textContent = pick(['Well done!', 'Wonderful!', 'Just like that!', 'You have it!']); $('ls').textContent = ''; sfx('win', .7); [659, 784, 1047].forEach((f, i) => later(() => tone(f, f, .5, 'triangle', .12, .7), i * 90)); }
+  if (lesson.ok) { if ((lesson.ok -= raw) <= 0) nextLesson(); } else if (lesson.t > .5 && lesson.list[lesson.i][2]()) { lesson.ok = 1.1; $('lesson').classList.add('ok'); $('lt').textContent = pick(['Well done!', 'Wonderful!', 'Just like that!', 'You have it!']); $('ls').textContent = ''; sfx('win', .7); }
 }
 function endLesson(skip) { store.set('learned', skip ? 1 : 2); clearLesson(); if (skip) return toMenu(); game.mode = 'over'; clearField(); show('ready'); }
 
@@ -353,7 +353,7 @@ function stepHold(raw, walk) {
   for (let k = 0; k < 6; k++) limb.p[k] = limb.s[k] + o[k];
   const c = staff.userData.cloth, wind = .06 + .16 * Math.min(1, Math.hypot(ahead, side) / 14) * (.4 + .6 * g) + .12 * b * g; c.uSway.value.set(-limb.v[0] * .10, -limb.v[1] * .10 + .01, .02 + ahead * .0008); c.uWind.value.set(drift(t * 1.6, 3) * wind * .22, drift(t * 2, 5) * wind * .16, wind * .20);
 }
-function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (!o.m) { o.m = fxMesh('orb', fxGeo.orb, ...(o.gold ? ['#ffa81a', '#fff0a0'] : ['#ff3a5a', '#ffd0c0'])); o.m.scale.setScalar(.14); scene.add(o.m); } const g = groundH(o.p.x, o.p.z) + .35; if (o.t < .7) { o.v.y -= 11 * dt; } else { const d = player.pos.clone().add(v3(0, -.5, 0)).sub(o.p); o.v.lerp(d.normalize().multiplyScalar(5 + o.t * 6), Math.min(1, dt * 6)); } o.p.addScaledVector(o.v, dt); if (o.p.y < g) { o.p.y = g; o.v.y = Math.abs(o.v.y) * .4; } o.m.position.copy(o.p); if (o.t > .7 && o.p.distanceTo(player.pos) < 1.3) { if (o.gold) { game.score += 25; player.mana = Math.min(player.maxMana, player.mana + 6); } else heal(o.hp); tone(880, 1320, .15, 'sine', .1); killMesh(o.m); orbs.splice(i, 1); } } }
+function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (!o.m) { o.m = fxMesh('orb', fxGeo.orb, ...(o.gold ? ['#ffa81a', '#fff0a0'] : ['#ff3a5a', '#ffd0c0'])); o.m.scale.setScalar(.14); scene.add(o.m); } const g = groundH(o.p.x, o.p.z) + .35; if (o.t < .7) { o.v.y -= 11 * dt; } else { const d = player.pos.clone().add(v3(0, -.5, 0)).sub(o.p); o.v.lerp(d.normalize().multiplyScalar(5 + o.t * 6), Math.min(1, dt * 6)); } o.p.addScaledVector(o.v, dt); if (o.p.y < g) { o.p.y = g; o.v.y = Math.abs(o.v.y) * .4; } o.m.position.copy(o.p); if (o.t > .7 && o.p.distanceTo(player.pos) < 1.3) { if (o.gold) { game.score += 25; player.mana = Math.min(player.maxMana, player.mana + 6); } else heal(o.hp); sfx('gulp', .5); killMesh(o.m); orbs.splice(i, 1); } } }
 let hudN = 0, seenKills = 0;
 function hud(raw) {
   if (game.kills > seenKills && player.leech) heal((game.kills - seenKills) * player.leech); seenKills = game.kills;

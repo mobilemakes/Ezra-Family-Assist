@@ -10,11 +10,7 @@ Music by Kevin MacLeod (https://incompetech.com), licensed under Creative Common
 - Dance of the Sugar Plum Fairy (after Tchaikovsky), Magistar, Enchanted Valley, Frost Waltz, The Snow Queen,
   Moonlight Hall, The Path of the Goblin King, Final Battle of the Dark Wizards
 
-Sound effects are CC0 (public domain) from https://opengameart.org, trimmed for the game:
-
-- 80 CC0 RPG SFX, 100 CC0 SFX #2, 40 CC0 water / splash / slime SFX
-- Magic Spell SFX, Ice Spells, Earth Element Magic Spell, Chunky Explosion
-- Walking on snow sound, Mild wind background noise, 25 sounds from Avalanche minigame
+The sound effects in `assets/sfx/` were made for this game with ElevenLabs from written descriptions, then trimmed and levelled.
 
 The storyteller in `assets/voice/` is a synthetic voice designed for this game with ElevenLabs. It is not based on a real person.
 

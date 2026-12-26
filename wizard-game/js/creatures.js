@@ -131,7 +131,7 @@ function give(e, s, t) {
 const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea', .6], burn: ['#6a2208', .28], chill: ['#a8c4d4', .38], bubble: ['#8fb4c8', .1], wet: ['#16222c', .42], confuse: ['#ff6ad0', .4], fear: ['#5a20c0', .4], hex: ['#a020ff', .35], blind: ['#ffeeb0', .4], slow: ['#ff8ae0', .3] };
 function hurt(e, d, sch, o = {}) {
   if (e.dead || !d) return; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
-  const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); tone(520, 420, .15, 'triangle', .1); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
+  const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); sfx('shield', .5, e, .12); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
   if (school === 'god' && !game.roam && !game.learn) d *= .4 / (1 + .08 * (game.wave - 1)); // they learn to stand up to it
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
   if (!o.dot) { // the schools react with one another
@@ -155,7 +155,7 @@ function hurt(e, d, sch, o = {}) {
 }
 function slay(e, sch) {
   sfx('die', .55, e); e.dead = .001; e.hp = 0; if (target === e) setTarget(null); game.score += Math.round(e.K.pts * (1 + game.wave * .1)); game.kills++; player.mana = Math.min(player.maxMana, player.mana + 7);
-  e.m.mat.u.uDisC.value.set(SCHOOL[sch].c1); puff(sch, mid(e), 22, 5); tone(220, 60, .4, 'triangle', .15); hiss(900, 200, .4, .15);
+  e.m.mat.u.uDisC.value.set(SCHOOL[sch].c1); puff(sch, mid(e), 22, 5);
   if (Math.random() < .3 || e.K.r > 1) orbs.push({ p: mid(e), v: v3(rand(-2, 2), 4, rand(-2, 2)), t: 0, hp: e.K.boss ? 50 : 10 });
   if (e.st.gold) for (let i = 0; i < 4; i++) orbs.push({ p: mid(e), v: v3(rand(-3, 3), 5, rand(-3, 3)), t: 0, gold: 1 });
 }
@@ -174,7 +174,7 @@ function foeHit(e, q) {
   if (K.ranged || e.volley) {
     const aim = q.me ? player.pos.clone().add(v3(0, -.35, 0)) : q.foe ? mid(q.foe) : v3(q.x, groundH(q.x, q.z) + 1, q.z); from.y += K.h * .2;
     for (let i = 0; i < (e.volley || 1); i++) { const d = aim.clone().sub(from).normalize().applyAxisAngle(v3(0, 1, 0), e.volley ? (i - (e.volley - 1) / 2) * .22 : 0); shoot({ pos: from.clone(), dir: d, speed: (K.ranged || { sp: 14 }).sp, dmg, sch: e.volley ? 'fire' : K.ranged.col || 'shadow', r: .22, foe: 1, by: e, life: 4, body: e.frost ? 'shard' : undefined }); }
-    e.volley = 0; tone(300, 120, .3, 'sawtooth', .07); return;
+    e.volley = 0; sfx('down', .5, e); return;
   }
   const d = Math.hypot(q.x - e.x, q.z - e.z);
   if (K.slam) { const p = foot(e).add(v3(Math.sin(e.face) * 1.6, 0, Math.cos(e.face) * 1.6)); shock(p, K.reach + 1, 'earth'); smoke(p, 7, '#8a7a68', 1.4, 3); puff('earth', p, 16, 6); boom(.4); shake(.35); strike(p, K.boss ? 3 : 2, 'earth', K.boss ? 45 : 26); }

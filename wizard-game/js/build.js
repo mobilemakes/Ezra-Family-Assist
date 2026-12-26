@@ -84,7 +84,7 @@ struct.low = B => { let m = 1e9; for (let i = 0; i < B.n; i++) m = Math.min(m, B
 // Knock one block out: small or brittle ones burst, big ones fly.
 function bust(B, i, from, pow, dmg = 20) {
   const D = BV[B.K[i]], k = i * 3, q = v3(B.P[k], B.P[k + 1], B.P[k + 2]), vol = B.S[k] * B.S[k + 1] * B.S[k + 2]; sfx(D[2] ? 'glass' : D[6] === 'wood' ? 'wood' : 'stone', .5, q, .07); game.broken = (game.broken || 0) + 1; B.fresh = 0;
-  if (D[2] || D[3] < 13 && Math.random() < .55 || vol < .05 || dmg > 45 && Math.random() < .6) { B.st[i] = 2; writeBlock(B, i); chunks(q, vol > .5 ? 5 : 3, clamp(Math.cbrt(vol) * .3, .12, .42), D[6], D[7], from, pow); if (D[2]) tone(1800, 900, .12, 'triangle', .05); }
+  if (D[2] || D[3] < 13 && Math.random() < .55 || vol < .05 || dmg > 45 && Math.random() < .6) { B.st[i] = 2; writeBlock(B, i); chunks(q, vol > .5 ? 5 : 3, clamp(Math.cbrt(vol) * .3, .12, .42), D[6], D[7], from, pow); }
   else { drop1(B, i, from, pow); if (vol > .3) chunks(q, 2, .22, D[6], D[7], from, pow); }
   if (dustN++ < 5) smoke(q, vol > .5 ? 3 : 1, D[7][0], .6 + Math.cbrt(vol) * .7, 1); if (vol > .4) { boom(.16); shake(.06); } unsettle(B);
 }
@@ -112,7 +112,7 @@ function settle(B) {
   if (!B.nb) lean(B); const c = strain(B), out = []; let low = 1e9; for (let i = 0; i < B.n; i++) if (!B.st[i] && c[i] > B.lim[i]) { out.push(i); low = Math.min(low, B.P[i * 3 + 1]); }
   if (B.tall && !B.toppled) { // a tower cut through on most of one level goes over like a tree
     const up = [], mx = [], mz = []; let all = [0, 0, 0]; for (let i = 0; i < B.n; i++) { const l = B.lev[i], ok = !B.st[i] && c[i] <= B.lim[i]; if (ok) { up[l] = (up[l] || 0) + 1; all[0]++; all[1] += B.P[i * 3]; all[2] += B.P[i * 3 + 2]; } else { mx[l] = (mx[l] || 0) + B.P[i * 3]; mz[l] = (mz[l] || 0) + B.P[i * 3 + 2]; } }
-    for (let l = 0; l < B.cnt.length - 3; l++) if (B.cnt[l] > 4 && (up[l] || 0) < B.cnt[l] * .56) { let over = 0; for (let m = l + 1; m < B.cnt.length; m++) over += up[m] || 0; if (over < 12) continue; const lost = B.cnt[l] - (up[l] || 0); let dx = mx[l] / lost - all[1] / all[0], dz = mz[l] / lost - all[2] / all[0]; const D = Math.hypot(dx, dz) || 1; dx /= D; dz /= D; B.toppled = 1; const y0 = B.y + (l + 1) * 1.3; tone(70, 38, 1.8, 'sawtooth', .16, .9); for (let i = 0; i < B.n; i++) if (!B.st[i] && B.lev[i] > l) { const h = B.P[i * 3 + 1] - y0; struct.fall.push({ B, i, t: time.value + .05 + (B.lev[i] - l) * .012, v: v3(dx * h * .62, -.2, dz * h * .62) }); } shake(.7); boom(.7); return; }
+    for (let l = 0; l < B.cnt.length - 3; l++) if (B.cnt[l] > 4 && (up[l] || 0) < B.cnt[l] * .56) { let over = 0; for (let m = l + 1; m < B.cnt.length; m++) over += up[m] || 0; if (over < 12) continue; const lost = B.cnt[l] - (up[l] || 0); let dx = mx[l] / lost - all[1] / all[0], dz = mz[l] / lost - all[2] / all[0]; const D = Math.hypot(dx, dz) || 1; dx /= D; dz /= D; B.toppled = 1; const y0 = B.y + (l + 1) * 1.3; sfx('fall', .9, B, .4); for (let i = 0; i < B.n; i++) if (!B.st[i] && B.lev[i] > l) { const h = B.P[i * 3 + 1] - y0; struct.fall.push({ B, i, t: time.value + .05 + (B.lev[i] - l) * .012, v: v3(dx * h * .62, -.2, dz * h * .62) }); } shake(.7); boom(.7); return; }
   }
   if (out.length) { if (out.length > 14) { boom(Math.min(.7, .25 + out.length * .004)); shake(Math.min(.6, .15 + out.length * .004)); } for (const i of out) struct.fall.push({ B, i, t: time.value + (B.P[i * 3 + 1] - low) * .045 + Math.random() * .12, v: v3(rand(-.6, .6), 0, rand(-.6, .6)) }); }
 }

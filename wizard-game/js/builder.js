@@ -1,7 +1,7 @@
 // The Builder: ten spells for moving, digging, raising and putting up. The quick one lifts whatever you look at, and the next press throws it.
 // What you build is made of the same blocks as the towns, so it stands, breaks and mends like them. It is remembered in roam.made, and trees you plant in roam.grown.
 SCHOOL.build = { n: 'Builder', c1: '#1c8a4c', c2: '#a8f0b4', p: { type: 3, grav: -1, life: .9, size: .4, drag: 1.4, b: 2 } };
-castSound.build = () => { tone(196, 392, .45, 'triangle', .16, .7); tone(294, 588, .6, 'sine', .1, .8); hiss(300, 900, .4, .25); sfx('earth', .45); };
+
 const MADE_MAX = 60, GROWN_MAX = 150, troop = [], hurled = [], melting = [], sprouts = [];
 let haul = null; // a foe {e} or a whole tree {g} in the air before you; loose pieces use `held`, with more waiting in `troop`
 const handsFull = () => !!(held || haul || troop.length);
@@ -31,7 +31,7 @@ function lift3(c) {
   if (h.g) { const g = h.g; if (g.type === 'tree') { if (airs.length < 16) { uprootTree(g, 3); haul = { g }; g.air.s = .22; lifted('A whole tree! Now throw it'); return; } } else if (g.type === 'rock' && g.parts[0].r < 2.7) { grab(g.parts[0]); return; } else if (g.type !== 'pit' && g.type !== 'rock') { const b = g.parts.filter(q => q.r < 1.3).at(-1); wreck(g, player.pos, 'alter'); if (b && !b.gone) { grab(b); return; } } }
   grab(digStone(h.at || c.pt));
 }
-function lifted(t) { say('Leviter Surge', 0, t); sayT = 2.6; tone(330, 660, .5, 'sine', .14); game.lifts = (game.lifts || 0) + 1; }
+function lifted(t) { say('Leviter Surge', 0, t); sayT = 2.6; sfx('alter', .5); game.lifts = (game.lifts || 0) + 1; }
 function haulFoe(e) { haul = { e, t: 0 }; if (target === e) setTarget(null); e.wind = 0; puff('build', mid(e), 18, 2.4); lifted('Now throw it with the spell button'); }
 function gather(c) { // a ring of stones to throw one by one
   const p = c.pt, l = bodies.filter(b => !b.fixed && !b.gone && b.r > .2 && b.r < .52 && Math.min(Math.hypot(b.p.x - p.x, b.p.z - p.z), Math.hypot(b.p.x - c.feet.x, b.p.z - c.feet.z)) < 13).sort((a, b) => b.r - a.r).slice(0, 8);
@@ -44,7 +44,7 @@ function throwAny(g) {
   throwHeld(g); if (g === 'G') { const n = troop.length; for (let i = 1; i <= n; i++) later(() => { held ||= troop.shift() || null; if (held) throwHeld('T'); }, i * 75); } else held = troop.shift() || null;
 }
 function hurlHaul(g) {
-  const h = haul; haul = null; swing = 1; const down = g === 'D', t = target && !target.dead && target !== h.e ? mid(target) : null; say(down ? 'Depono' : 'Iacto', 1); if (!down) { hiss(900, 200, .4, .55); camera.userData.kick = 5; }
+  const h = haul; haul = null; swing = 1; const down = g === 'D', t = target && !target.dead && target !== h.e ? mid(target) : null; say(down ? 'Depono' : 'Iacto', 1); if (!down) { sfx('down', .75); camera.userData.kick = 5; }
   if (h.g) { const A = h.g.air; if (!A) return; const d = (t ? t.sub(A.p) : fwd()).normalize(); if (down) A.v.set(0, -1, 0); else { A.v.copy(d).multiplyScalar(24).y += 4; A.s = 1.5; hurled.push({ g: h.g, t: 3, hit: new Set() }); } return; }
   const e = h.e; delete e.st.float; e.loft = 0; if (down) return; const d = (t ? t.sub(mid(e)) : fwd()).normalize(); e.kx = d.x * 34; e.kz = d.z * 34; e.vy = 4 + clamp(d.y, -.3, .9) * 13; e.st.stun = Math.max(e.st.stun || 0, 1.3); puff('build', mid(e), 16, 4); hurled.push({ e, t: 1.5, hit: new Set([e]) });
 }
@@ -78,7 +78,7 @@ function siteAt(lo, hi, def) { // how far ahead: where you are looking on the gr
 }
 const spotAt = d => { const x = clamp(tenth(player.pos.x - Math.sin(yaw) * d), -690, 690), z = clamp(tenth(player.pos.z - Math.cos(yaw) * d), -690, 690); return v3(x, landH(x, z), z); };
 function raiseHill() {
-  const p = spotAt(siteAt(5, 24, 11)), r = 9, h = 4.5; noteDig([p.x, p.z, r, h, 2]); boom(.35); tone(60, 90, 1.1, 'sawtooth', .14, .7);
+  const p = spotAt(siteAt(5, 24, 11)), r = 9, h = 4.5; noteDig([p.x, p.z, r, h, 2]); boom(.35); rumble(1.8, .6);
   every(8, 90, i => { relight(...mould(p.x, p.z, r, h, 2, 1 / 8)); restand(p.x, p.z, r); shake(.1); const a = rand(TAU), q = v3(p.x + Math.cos(a) * r * .8, 0, p.z + Math.sin(a) * r * .8); q.y = groundH(q.x, q.z); smoke(q, 2, '#e8eef4', 1.6, 1.4); if (i === 7) { settleLand(); saveRoam(); } }); near(p, r * .7).forEach(e => hurt(e, 18, 'earth', { lift: 9, push: 5, from: p, st: ['stun', 1] }));
 }
 function digHole() {
@@ -113,7 +113,7 @@ function raiseAll() { for (let i = structs.length - 1; i >= 0; i--) if (structs[
 function bareFloor(B) { // no grass or snow indoors
   const [hw, hd] = B.floor, ca = Math.cos(B.a), sa = Math.sin(B.a), N = LAND.N, r = Math.hypot(hw, hd); for (let j = Math.ceil((B.z0 - r + LAND.R) / 2); j <= (B.z0 + r + LAND.R) / 2; j++) for (let i = Math.ceil((B.x0 - r + LAND.R) / 2); i <= (B.x0 + r + LAND.R) / 2; i++) { const dx = i * 2 - LAND.R - B.x0, dz = j * 2 - LAND.R - B.z0; if (Math.abs(dx * ca - dz * sa) > hw || Math.abs(dx * sa + dz * ca) > hd) continue; const k = j * N + i; LAND.map[k * 4 + 2] = Math.max(LAND.map[k * 4 + 2], 190); LAND.dirt[k] = Math.max(LAND.dirt[k], 190); } landU.uLnd.value.needsUpdate = true;
 }
-function noRoom(t, sub) { say(t, 1, sub); sayT = 2.4; tone(220, 165, .25, 'triangle', .1); player.mana = Math.min(player.maxMana, player.mana + game.lastCost); return null; }
+function noRoom(t, sub) { say(t, 1, sub); sayT = 2.4; sfx('nope', .6); player.mana = Math.min(player.maxMana, player.mana + game.lastCost); return null; }
 const wetAt = p => p.y < WATER_Y + .25;
 function unevenAt(p, r) { let lo = p.y, hi = p.y; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, y = landH(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi - lo > 5 || Math.abs(p.y - (player.pos.y - 1.7 - (player.up || 0))) > 9; }
 function busyGround(p, r) { // is something already standing here?
@@ -154,7 +154,7 @@ function pullTrees(l) { // back into the ground they came from
 }
 function fillIn(d) { const [x, z, r] = d; undig(q => q !== d); restand(x, z, r + 2); settleLand(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = v3(x + Math.cos(a) * r * .6, 0, z + Math.sin(a) * r * .6); q.y = groundH(q.x, q.z); smoke(q, 2, '#e8eef4', 1.4, 1.2); } onLand(); }
 const onLand = () => { const p = player.pos; p.y = Math.max(p.y, groundH(p.x, p.z) + 1.7); player.up = Math.max(player.up, .1); };
-const goneSay = () => { hiss(1500, 400, .8, .35); tone(523, 262, .8, 'triangle', .14, .8); saveRoam(); };
+const goneSay = () => { sfx('alter', .7); saveRoam(); };
 function clearMade() { // everything you built, planted, raised or dug, all at once. The towns are left alone
   letGo(); const trees = roam.grown; roam.made = []; for (const B of structs.filter(q => q.mine)) { const i = mending.indexOf(B); if (i >= 0) { mending.splice(i, 1); B.mend = null; } if (roam.broken) delete roam.broken[B.id]; dropMade(B); }
   pullTrees(trees); if (digs.some(d => d[4] === 1 || dugByYou(d))) undig(d => d[4] !== 1 && !dugByYou(d)); squares.clear(); stream(1); settleLand(); onLand(); goneSay();
@@ -164,8 +164,8 @@ function unmake() { // yours goes back into the ground; any other rubble is swep
   if (T) { pullTrees([T]); goneSay(); return; }
   if (!B) { const q = spotAt(siteAt(3, 24, 6)); B = structs.filter(o => o.mine && !melting.some(m => m.B === o) && Math.hypot(o.x - q.x, o.z - q.z) < Math.min(o.R, 5) + 1.5).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (!B) {
     const t = roam.grown.filter(o => Math.hypot(o.x - q.x, o.z - q.z) < 4).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; if (t) { pullTrees([t]); goneSay(); return; }
-    const d = digs.filter(o => dugByYou(o) && Math.hypot(o[0] - q.x, o[1] - q.z) < o[2]).at(-1); if (d) { fillIn(d); goneSay(); return; } let n = 0; for (const b of [...bodies]) if (!b.fixed && b !== held && Math.min(Math.hypot(b.p.x - q.x, b.p.z - q.z), Math.hypot(b.p.x - player.pos.x, b.p.z - player.pos.z)) < 11) { n++; puff('build', b.p, 2, 1.5); if (b.pile) unpile(b); unsolid(b); swallow(b); } if (!n) return noRoom('Nothing of yours here', 'Look at something you made'); hiss(500, 1500, .5, .3); return; } }
-  for (let q = B; q && !melting.some(m => m.B === q); q = q.over?.mine ? q.over : null) takeDown(q); hiss(1500, 400, .8, .35); tone(523, 262, .8, 'triangle', .14, .8);
+    const d = digs.filter(o => dugByYou(o) && Math.hypot(o[0] - q.x, o[1] - q.z) < o[2]).at(-1); if (d) { fillIn(d); goneSay(); return; } let n = 0; for (const b of [...bodies]) if (!b.fixed && b !== held && Math.min(Math.hypot(b.p.x - q.x, b.p.z - q.z), Math.hypot(b.p.x - player.pos.x, b.p.z - player.pos.z)) < 11) { n++; puff('build', b.p, 2, 1.5); if (b.pile) unpile(b); unsolid(b); swallow(b); } if (!n) return noRoom('Nothing of yours here', 'Look at something you made'); sfx('up', .5); return; } }
+  for (let q = B; q && !melting.some(m => m.B === q); q = q.over?.mine ? q.over : null) takeDown(q); sfx('alter', .7);
 }
 function takeDown(B) {
   const i = mending.indexOf(B); if (i >= 0) { mending.splice(i, 1); B.mend = null; } melting.push({ B, l: Array.from({ length: B.n }, (_, j) => j).sort((a, b) => B.P[a * 3 + 1] - B.P[b * 3 + 1]) }); roam.made = roam.made.filter(m => m !== B.mine); B.gone3 = 1; if (roam.broken) delete roam.broken[B.id];

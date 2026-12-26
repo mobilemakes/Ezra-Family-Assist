@@ -15,7 +15,7 @@ function startDuel(n) {
   for (const z of zones) z.t = 999, z.end = null; for (const w of walls) w.t = 999; for (const s of shots) s.life = 0;
   player.pos.set(0, 1.7, 7); yaw = 0; pitch = 0; player.hp = player.maxHp; player.mana = player.maxMana; const e = spawnFoe('rival', 0, -4);
   rank(e, n, name, tint, schools);
-  setTarget(e); banner(name, n > 1 ? `${title}. Level ${n}, ${pick(['stronger', 'faster', 'fiercer'])} than the last` : title); tone(196, 196, 1.2, 'triangle', .2, .8); tone(294, 294, 1.4, 'triangle', .15, .8); tips = n === 1 && !known.size ? 0 : 99; guideT = 0;
+  setTarget(e); banner(name, n > 1 ? `${title}. Level ${n}, ${pick(['stronger', 'faster', 'fiercer'])} than the last` : title); sfx('horn', .6); tips = n === 1 && !known.size ? 0 : 99; guideT = 0;
 }
 // Tricks that would end a duel outright bite for a moment, then he is wise to them for a while.
 function rivalGive(e, s, t) {
@@ -23,7 +23,7 @@ function rivalGive(e, s, t) {
   if (['freeze', 'stun', 'stone', 'float', 'bubble', 'frog', 'root'].includes(s)) { if (e.immune > time.value) { if (e.immune - time.value > 1 && !e.told) { e.told = 1; float('Resisted', mid(e).add(v3(0, .7, 0)), '#fff', 18); } return 0; } t = Math.min(t * .6, 2); t /= 1 + .06 * e.lv; e.immune = time.value + t + 4.5 + Math.min(8, e.lv * .5); e.told = 0; e.guard = 0; return t; }
   return Math.min(t * .6, s === 'blind' ? 2 : 6);
 }
-function ward(e, t) { e.guard = t; e.guardCd = Math.max(2, 7.5 - e.lv * .5); e.wind = 0; e.m.atkT = 0; const m = fxMesh('dome', fxGeo.dome, '#ffc84a', '#fff6d8'); let f; f = fx(m, t, k => { if (f && (e.dead || e.guard <= 0)) f.dead = 1; m.position.copy(mid(e)); m.scale.setScalar(1.35 * smooth(0, .1, k)); U(m, 0, smooth(1, .8, k) * .9); }); tone(300, 620, .3, 'triangle', .12, .6); }
+function ward(e, t) { e.guard = t; e.guardCd = Math.max(2, 7.5 - e.lv * .5); e.wind = 0; e.m.atkT = 0; const m = fxMesh('dome', fxGeo.dome, '#ffc84a', '#fff6d8'); let f; f = fx(m, t, k => { if (f && (e.dead || e.guard <= 0)) f.dead = 1; m.position.copy(mid(e)); m.scale.setScalar(1.35 * smooth(0, .1, k)); U(m, 0, smooth(1, .8, k) * .9); }); sfx('shield', .6); }
 const wandOf = e => mid(e).add(v3(Math.sin(e.face) * .55 - Math.cos(e.face) * .3, .35, Math.cos(e.face) * .55 + Math.sin(e.face) * .3));
 // Magic that lands on a place. It can hurt you and your allies, never its caster.
 function blastAt(p, r, sch, dmg, e) {
@@ -56,7 +56,7 @@ function duelist(e, dt, q) { // returns how fast he means to walk
   for (const s of shots) if (!s.foe && !(s.seenBy === e)) { const v = mid(e).sub(s.pos), L = v.length(); if (L < 8 && v.dot(s.vel) / L / s.vel.length() > .85) { s.seenBy = e; if (Math.random() > .22 + Math.min(.68, e.lv * .06)) continue; if (e.guardCd < 0 && (s.home || Math.random() < .5)) ward(e, 1.3); else if (e.dodge < 0 && !e.st.root) { const w = Math.random() < .5 ? 1 : -1; e.kx += -nz * w * 11; e.kz += nx * w * 11; s.home *= .15; e.dodge = 1.4; e.side = w; puff('air', foot(e).add(v3(0, .5, 0)), 5, 1.5); } } }
   const pace = e.K.sp * (e.st.chill ? .6 : 1) * (e.st.slow ? .5 : 1) * (e.st.root ? 0 : 1) * (e.wind > 0 ? .3 : e.guard > 0 ? .4 : 1);
   if (e.wind > 0) {
-    e.wind -= dt; const k = 1 - e.wind / e.K.wind; if (Math.random() < dt * 40) puff(e.spell[1], wandOf(e), 1, .5, { size: .1 + .2 * k, spread: .05, v: v3(0, .4, 0) }); if (e.spell[0] === 'zap') { if (e.wind > .32) e.mark = aimAt(e); else if (!e.warned) { e.warned = 1; flash(wandOf(e), '#ffffff', 60, .3); tone(1400, 1900, .2, 'sine', .08); } }
+    e.wind -= dt; const k = 1 - e.wind / e.K.wind; if (Math.random() < dt * 40) puff(e.spell[1], wandOf(e), 1, .5, { size: .1 + .2 * k, spread: .05, v: v3(0, .4, 0) }); if (e.spell[0] === 'zap') { if (e.wind > .32) e.mark = aimAt(e); else if (!e.warned) { e.warned = 1; flash(wandOf(e), '#ffffff', 60, .3); sfx('up', .5); } }
     if (e.wind <= 0) { const [n, s] = e.spell; e.warned = 0; RIVAL_SPELLS[n][2](e, s, wandOf(e), aimAt(e), q); if (n !== 'mend' && Math.random() < Math.min(.75, (e.lv - 5) * .1)) later(() => { if (!e.dead && !helpless(e.st) && game.mode === 'play') { const s2 = pick(e.schools); RIVAL_SPELLS[pick(['bolt', 'trio', 'fan', 'erupt'])][2](e, s2, wandOf(e), aimAt(e), q); } }, 320); e.cd = Math.max(.22, 1.65 / (1 + .09 * (e.lv - 1))) * RIVAL_SPELLS[n][1] * rand(.8, 1.25); e.lunge = .25; }
   } else if (e.guard <= 0 && (e.cd -= dt) < 0) { if (d > 22 && Math.random() < .5) e.cd = .3; else { e.spell = chooseSpell(e); e.wind = e.K.wind = RIVAL_SPELLS[e.spell[0]][0] * Math.max(.45, 1.1 - e.lv * .04); e.m.atkT = 0; if (e.spell[0] === 'mend') banner('', 'Your rival is healing. Stun them!'); } }
   if ((e.turn -= dt) < 0) { e.turn = rand(.9, 2.6); if (Math.random() < .65) e.side *= -1; }
@@ -64,4 +64,4 @@ function duelist(e, dt, q) { // returns how fast he means to walk
   return pace;
 }
 // Two spells that meet in the air burst against each other.
-function clash(s) { if (!s.foe || !s.by?.K.duel) return false; for (const o of shots) if (!o.foe && !o.roll && o.pos.distanceTo(s.pos) < .55 + o.r + s.r) { if (!o.pierce) o.life = 0; flash(s.pos, '#ffffff', 90, .35); shake(.15); tone(700, 1500, .25, 'triangle', .14, .8); sparks(s.pos, 26, 7); puff(s.sch, s.pos, 10, 5); puff(o.sch, s.pos, 10, 5); float('Clash!', s.pos.clone(), '#fff', 22); game.combos++; return true; } return false; }
+function clash(s) { if (!s.foe || !s.by?.K.duel) return false; for (const o of shots) if (!o.foe && !o.roll && o.pos.distanceTo(s.pos) < .55 + o.r + s.r) { if (!o.pierce) o.life = 0; flash(s.pos, '#ffffff', 90, .35); shake(.15); sfx('zap', .8); sparks(s.pos, 26, 7); puff(s.sch, s.pos, 10, 5); puff(o.sch, s.pos, 10, 5); float('Clash!', s.pos.clone(), '#fff', 22); game.combos++; return true; } return false; }
