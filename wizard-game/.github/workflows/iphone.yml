@@ -43,12 +43,14 @@ jobs:
           test -f build/out/Payload/App.app/public/vendor/three.min.js
           (cd build/out && zip -qry ../WorldOfMagic-unsigned.ipa Payload) && ls -lh build/*.ipa
           tar -C build -czf build/archive.tgz App.xcarchive
+      - uses: actions/upload-artifact@v4
+        with: { name: WorldOfMagic-unsigned, path: app/build/WorldOfMagic-unsigned.ipa, retention-days: 30 }
       - name: Open it in a simulator
         run: |
           set -o pipefail
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error|BUILD' | tail -20
-          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if re.fullmatch(r'iPhone \d+ Pro',x['name'])][-1])")
           xcrun simctl bootstatus "$SIM" -b >/dev/null
           xcrun simctl install "$SIM" build/dd/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$SIM" com.mobilemakes.christiansworldofmagic
@@ -58,8 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: app/build/pictures, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v4
-        with: { name: WorldOfMagic-unsigned, path: app/build/WorldOfMagic-unsigned.ipa, retention-days: 30 }
       - uses: actions/upload-artifact@v4
         if: inputs.testflight
         with: { name: archive, path: app/build/archive.tgz, retention-days: 1 }
