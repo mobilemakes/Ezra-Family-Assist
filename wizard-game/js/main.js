@@ -12,6 +12,7 @@ const ICON = {
   light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300L7 7M17 17l1.700 1.700M18.700 5.300L17 7M7 17l-1.700 1.700', shadow: 'M19.500 14.500A8.200 8.200 0 1 1 9.500 4.500a6.600 6.600 0 0 0 10 10z',
   summon: 'M12 12c-3 0-5.500 3-5 5.500s3 2 5 2 4.500.5 5-2-2-5.500-5-5.500zM5 9.500v1.500M9 5v2.500M15 5v2.500M19 9.500v1.500', alter: 'M12 12c0-1.500 2.500-1.500 2.500.5S11 16 9 13.500 9 7 13 7s7 4 5.500 8S12 21 7 19',
 };
+ICON.build = 'M3 20h18M5 20v-7h6v7M11 13V8h6v12M14 4l4-2 2 4-4 2z';
 ICON.god = 'M12 2l2.600 6.800L22 9.500l-5.600 4.800L18 21.500l-6-4-6 4 1.600-7.200L2 9.500l7.400-.7z';
 const icon = s => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[s]}"/></svg>`;
 const DIRV = { R: [1, 0], UR: [1, -1], U: [0, -1], UL: [-1, -1], L: [-1, 0], DL: [-1, 1], D: [0, 1], DR: [1, 1] }, ORDER = ['R', 'UR', 'U', 'UL', 'L', 'DL', 'D', 'DR'];
@@ -46,9 +47,9 @@ function context(t, pt) {
 }
 let lastDir = [0, -1], aimPt = null;
 function cast(g, pt) {
-  if (game.mode !== 'play' || castT > 0) return; if (held) { castT = .2; throwHeld(g); return; }
+  if (game.mode !== 'play' || castT > 0) return; if (handsFull()) { castT = .2; throwAny(g); return; }
   const [sch, own] = spellAt(g), s = SPELLS[sch][own], t = target && !target.dead && g !== 'G' ? target : null;
-  const cost = sch === 'god' && !game.roam && !game.learn ? s[2] * 2.5 : s[2];
+  const cost = game.lastCost = sch === 'god' && !game.roam && !game.learn ? s[2] * 2.5 : sch === 'build' ? (standIn(own) || s)[2] : s[2];
   if (player.mana < cost) { say('Not enough mana', 1); tone(140, 110, .15, 'square', .06); return; }
   if (sch !== school) wear(sch);
   player.mana -= cost; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; castSound[school](); say(s[4], 0, s[0]); 
@@ -94,8 +95,8 @@ function stepWand(raw) {
 }
 function peek(t) { if (wand.id !== null) return; drawPetals(); $('castname').textContent = ''; openWand(true); $('cast').classList.add('names'); wand.peek = t; }
 function castStroke(g) {
-  if (held) { cast(g); return; }
-  if (g === 'T' && (!target || target.dead)) { // nothing locked: take the nearest foe you can see
+  if (handsFull()) { cast(g); return; }
+  if (g === 'T' && spellAt('T').join('') !== 'buildT' && (!target || target.dead)) { // nothing locked: take the nearest foe you can see
     const f = foes.filter(e => { if (e.dead || e.born < .3) return false; const s = screenOf(mid(e)); return s.front && Math.abs(s.nx) < 1; }).sort((a, b) => mid(a).distanceTo(player.pos) - mid(b).distanceTo(player.pos))[0]; if (f) setTarget(f); // and with no foe about, it flies where you look
   }
   cast(g, g === 'G' && target && !target.dead ? foot(target) : undefined);
@@ -137,7 +138,7 @@ const pxAt = d => innerHeight * .5 / Math.tan(camera.fov * Math.PI / 360) / Math
 function tap(x, y) {
   if (trial.on && tapTrial(x, y)) return;
   let best = null, b = 1; for (const e of foes) if (!e.dead && e.born > .3) { const m = mid(e), s = screenOf(m); if (!s.front) continue; const R = e.K.h * .5 * e.size * pxAt(m.distanceTo(camera.position)) + 24, d = Math.hypot(s.x - x, s.y - y) / R; if (d < b) { b = d; best = e; } }
-  if (best) { lesson.tapped = 1; setTarget(best); cast('T'); return; } if (held) { cast('U'); return; }
+  if (best) { lesson.tapped = 1; setTarget(best); cast('T'); return; } if (handsFull()) { cast('U'); return; }
   const lb = pickAt(x, y); if (lb) { grab(lb); return; }
   const dir = v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(), hp = propAtScreen(dir); if (hp) { setTarget(null); aimPt = hp; cast('T'); aimPt = null; return; }
   cast('G', rayGround(v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize()));
@@ -162,14 +163,14 @@ function turnSchool(d) { const l = ['mine', ...SCHOOLS]; setSchool(l[(l.indexOf(
 $('ring').innerHTML = `<button data-s="mine" class="hub" style="--x:0;--y:0;--k:#ffe3c2">${PALICON}<span></span></button>` + SCHOOLS.map((s, i) => { const a = i / 10 * TAU - Math.PI / 2; return `<button data-s="${s}" style="--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)};--k:${SCHOOL[s].c2}" aria-label="${SCHOOL[s].n}">${icon(s)}<span>${SCHOOL[s].n}</span></button>`; }).join('');
 let wheelOpen = false, hold = 0;
 let openedAt = 0;
-function wheel(o) { if (wheelOpen && !o) lesson.chose = 1; wheelOpen = o; if (o) openedAt = performance.now(); $('wheel').hidden = !o; game.slow = o ? .1 : 1; if (o) { $('ring').querySelector('.hub span').textContent = pal().name; $('ring').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === (mine ? 'mine' : school))); } }
+function wheel(o) { if (wheelOpen && !o) lesson.chose = 1; wheelOpen = o; if (o) openedAt = performance.now(); $('wheel').hidden = !o; game.slow = o ? .1 : 1; if (o) { $('wpals').innerHTML = pals().map(k => `<button data-p="${k}" aria-pressed="${mine && k === palId()}">${esc(recs[k].name)}</button>`).join(''); $('ring').querySelector('.hub span').textContent = pal().name; $('ring').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === (mine ? 'mine' : school))); } }
 const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-s]');
 $('school').addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (wheelOpen) { wheel(false); hold = 0; return; } wheel(true); hold = performance.now(); $('school').setPointerCapture(e.pointerId); });
 $('school').addEventListener('pointermove', e => { if (hold) { const b = under(e); $('ring').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); } });
 $('school').addEventListener('pointerup', e => { if (!hold) return; hold = 0; const b = under(e); if (b) { setSchool(b.dataset.s); wheel(false); } });
 $('school').addEventListener('keydown', e => { if (e.key === 'Enter') wheel(!wheelOpen); });
 // the tap that opened the wheel also arrives here as a click, so ignore that one
-$('wheel').addEventListener('click', e => { if (performance.now() - openedAt < 300) return; const b = e.target.closest('[data-s]'); if (b) setSchool(b.dataset.s); wheel(false); });
+$('wheel').addEventListener('click', e => { if (performance.now() - openedAt < 300) return; const q = e.target.closest('[data-p]'); if (q) { keep('choice', { pick: q.dataset.p }); setSchool('mine'); wheel(false); return; } if (e.target.closest('#wpals')) return; const b = e.target.closest('[data-s]'); if (b) setSchool(b.dataset.s); wheel(false); });
 
 // ---- overlay canvas: flick trails, damage numbers, health bars, lock ring, off-screen arrows
 const ov = $('ov'), ox = ov.getContext('2d'), floats = [], trails = [];
@@ -224,12 +225,12 @@ function begin(from, duel = from?.duel, open = from?.roam, learn = 0) {
   if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(!from || from.mine ? 'mine' : school); if (learn) return startLesson(); if (open) { startRoam(); if (!from && saga.ask) { const k = saga.ask; saga.ask = 0; openChapter(k); } else if (!from && (story.ask || !store.get('story', 0))) startStory(); else if (!from && (lesson.ask || !store.get('flown', 0))) startFlying(); story.ask = lesson.ask = 0; } else startWave(from ? from.wave : 1);
 }
 function pause() { if (game.mode !== 'play') return; unboost(); lesson.paused = 1; game.mode = 'pause'; wheel(false); $('pause').classList.toggle('land', !!game.roam); show('pause'); if (game.roam) { saveRoam(); drawMap(); } } function resume() { game.mode = 'play'; show(null); }
-function over() { game.mode = 'over'; if (game.roam) return roamOver(); if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 110 spells.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
+function over() { game.mode = 'over'; if (game.roam) return roamOver(); if (game.duel) return duelOver(); $('over').querySelector('h2').textContent = 'Your light goes out'; const best = store.get('best', { wave: 0, score: 0 }), nb = game.score > best.score; if (nb) store.set('best', { wave: game.wave, score: game.score }); $('result').innerHTML = `<dl><div><dt>Wave</dt><dd>${game.wave}</dd></div><div><dt>Score</dt><dd>${game.score.toLocaleString()}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div><div><dt>Combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your best run so far.' : `Your best is ${best.score.toLocaleString()}, on wave ${best.wave}.`} You have cast ${known.size} of the 120 spells.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
 function duelOver() { const won = game.wave - 1, old = store.get('duel', 0), nb = won > old; if (nb) store.set('duel', won); $('over').querySelector('h2').textContent = `${rivalOf(game.wave)[0]} wins`; $('result').innerHTML = `<dl><div><dt>Rivals beaten</dt><dd>${won}</dd></div><div><dt>Clashes and combos</dt><dd>${game.combos}</dd></div></dl><p>${nb ? 'Your longest winning run so far.' : old ? `Your longest winning run is ${old}.` : 'Tip: keep moving, and stun a rival who starts to mend.'}</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
 function roamOver() { if (raid.siege) leftFire(raid.siege); roam.stats = null; saveRoam(); roam.stats = store.get('roam', null); $('over').querySelector('h2').textContent = 'You fall'; $('result').innerHTML = `<dl><div><dt>Towns saved</dt><dd>${roam.free.size} of ${toFree().length}</dd></div><div><dt>Foes felled</dt><dd>${game.kills}</dd></div></dl><p>You wake at the last safe place you stood. Everything you broke and every town you saved stays as it is.</p>`; tone(220, 55, 1.6, 'sawtooth', .15, .8); wheel(false); show('over'); }
 function toMenu() { clearField(); if (game.roam) { saveRoam(); roam.stats = store.get('roam', null); leaveLand(); game.roam = 0; } clearLesson(); game.mode = 'menu'; hourTo = 0; menuInfo(); song('menu'); show('menu'); }
-function menuInfo() { menuPal(); const fresh = !store.get('learned', 0); $('learn').classList.toggle('first', fresh); $('learn').textContent = 'Learn'; const b = store.get('best', null); const d = store.get('duel', 0); $('best').textContent = [b && `Best swarm: wave ${b.wave}, ${b.score.toLocaleString()} points.`, d && `Best duel run: ${d} beaten.`, (k => k && `${k.free.length} of ${toFree().length} towns saved.`)(store.get('roam', null)), known.size && `${known.size} of 110 spells cast.`].filter(Boolean).join(' '); }
-function book(s = school) { $('tabs').innerHTML = [...SCHOOLS, 'god'].map(k => `<button data-k="${k}" aria-pressed="${k === s}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join(''); $('list').innerHTML = GEST.map(g => { const p = SPELLS[s][g]; return `<li class="${known.has(s + g) ? 'got' : ''}" style="--k:${SCHOOL[s].c2}"><i title="${GNAME[g]}">${s === 'god' ? spellPic(s, g) : gestIcon(g)}</i><div><b>${p[4]}</b><p><strong>${p[0]}.</strong> ${p[1]}</p><small>${s === 'god' ? 'Put it on any palette' : GNAME[g]}. ${p[2]} mana${known.has(s + g) ? '. Cast' : ''}</small></div></li>`; }).join(''); $('count').textContent = `${known.size} of 110 cast`; $('list').scrollTop = 0; }
+function menuInfo() { menuPal(); const fresh = !store.get('learned', 0); $('learn').classList.toggle('first', fresh); $('learn').textContent = 'Learn'; const b = store.get('best', null); const d = store.get('duel', 0); $('best').textContent = [b && `Best swarm: wave ${b.wave}, ${b.score.toLocaleString()} points.`, d && `Best duel run: ${d} beaten.`, (k => k && `${k.free.length} of ${toFree().length} towns saved.`)(store.get('roam', null)), known.size && `${known.size} of 120 spells cast.`].filter(Boolean).join(' '); }
+function book(s = school) { $('tabs').innerHTML = [...SCHOOLS, 'god', 'build'].map(k => `<button data-k="${k}" aria-pressed="${k === s}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join(''); $('list').innerHTML = GEST.map(g => { const p = SPELLS[s][g]; return `<li class="${known.has(s + g) ? 'got' : ''}" style="--k:${SCHOOL[s].c2}"><i title="${GNAME[g]}">${SPELLS[s][g][5] ? spellPic(s, g) : gestIcon(g)}</i><div><b>${p[4]}</b><p><strong>${p[0]}.</strong> ${p[1]}</p><small>${SPELLS[s][g][5] ? 'Put it on any palette' : GNAME[g]}. ${p[2]} mana${known.has(s + g) ? '. Cast' : ''}</small></div></li>`; }).join(''); $('count').textContent = `${known.size} of 120 cast`; $('list').scrollTop = 0; }
 $('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) book(b.dataset.k); };
 for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('click', () => { audio(); sfx('tap', .5); ({ learn: () => begin(null, 0, 0, 1), skip: () => game.learn === 2 ? endFlying() : endLesson(1), play: () => begin(null, 0), duel: () => begin(null, 1), roam: goRoam, again: () => begin(null, game.duel, game.roam), resume, menu: toMenu, pause, book: () => { book(); show('book'); }, back: () => { drawPal(); show('pal'); }, pal: () => openPal(game.mode === 'menu' ? 'menu' : 'pause'), paldone: () => { saveName(); if (mine) setSchool('mine', false); menuInfo(); show(palFrom); }, unpick: () => show('pal'), palnew: newPal, shuffle: shufflePal, paldel: deletePal, sound: () => { snd.on = !snd.on; store.set('sound', snd.on); soundLabel(); }, music: () => { snd.music = !snd.music; store.set('music', snd.music); soundLabel(); if (snd.music) song(songFor()); }, next: () => { snd.music || (snd.music = true, store.set('music', true), soundLabel()); song(songFor(), 1); }, set: () => { setFrom = game.mode === 'menu' ? 'menu' : 'pause'; show('set'); }, setdone: () => show(setFrom), story: () => { story.ask = 1; goRoam(); }, saga: () => { sagaFrom = game.mode === 'menu' ? 'menu' : 'pause'; drawSaga(); show('saga'); }, sagadone: () => show(sagaFrom), chgo: () => { show(null); game.mode = 'play'; const c = saga.card; c.k ? openTrial(c) : openChapter(c); }, chno: () => { show(null); game.mode = 'play'; notNow(); }, fly: () => { lesson.ask = 1; store.set('story', 1); goRoam(); } })[b.dataset.do](); });
 // shaping the land takes a moment the first time, so say so before the work starts
@@ -309,7 +310,7 @@ function tick(raw) {
     if (tips < TIPS.length) { tipT += raw; $('tip').textContent = foes.length ? TIPS[tips][0] : ''; if (foes.length && TIPS[tips][1]()) { tips++; tipT = 0; } } else $('tip').textContent = '';
     }
   }
-  if (!frozen) { const fdt = dt * (p.fx.slowtime ? .22 : 1); stepFoes(fdt); stepAllies(dt); stepShots(dt); stepZones(dt); stepWalls(dt); stepOrbs(dt); stepFx(dt); stepWisps(dt); stepSprites(dt); stepGod(dt, raw); if (mending.length) stepMend(dt); stepWorld(dt, raw); }
+  if (!frozen) { const fdt = dt * (p.fx.slowtime ? .22 : 1); stepBuilder(dt, raw); stepFoes(fdt); stepAllies(dt); stepShots(dt); stepZones(dt); stepWalls(dt); stepOrbs(dt); stepFx(dt); stepWisps(dt); stepSprites(dt); stepGod(dt, raw); if (mending.length) stepMend(dt); stepWorld(dt, raw); }
   stepLamps(raw); if (target?.dead) setTarget(null);
   // it is always snowing a little
   if (!frozen) for (let n = raw * (game.roam ? saga.snow : game.mode === 'menu' ? 60 : 85); n > 0; n--) if (n > 1 || Math.random() < n) { const a = rand(TAU), r = 1.5 + Math.sqrt(Math.random()) * 19, q = v3(p.pos.x + Math.cos(a) * r, 0, p.pos.z + Math.sin(a) * r); q.y = Math.max(groundH(q.x, q.z), p.pos.y - 2) + rand(2, 10); P(q, v3(rand(-.2, .9), rand(-1.5, -.8), rand(-.3, .5)), { type: 0, mode: 1, b: 1, col: '#ffffff', size: rand(.06, .14), end: 1, life: rand(4, 6), turb: .7 }); }

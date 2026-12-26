@@ -276,7 +276,7 @@ function offerChapter(k) { if (k.startsWith('stars')) { const i = +k[5]; saga.ca
 const begun = k => { const v = saga.v; return k === 'one' ? roam.loaded ? roam.free.size : store.get('roam', null)?.free?.length : k === 'night' ? v.held.length || v.palace || v.queen : k === 'sky' ? v.calm || v.isles.length || v.dragon : v.stars.length; };
 function overAgain(k) {
   const v = saga.v; if (raid.siege) leftFire(raid.siege); if (v.mode === k) v.mode = '';
-  if (k === 'one') { v.mode = ''; roam.free.clear(); roam.won = null; if (LAND.sky) goTo(0, 16); freshLand(); stream(1); }
+  if (k === 'one') { v.mode = ''; roam.free.clear(); roam.won = null; if (LAND.sky) goTo(0, 16); freshLand(1); stream(1); }
   if (k === 'night') { Object.assign(v, { held: [], palace: 0, gate: 0, queen: 0 }); saga.sun = 0; }
   if (k === 'sky') Object.assign(v, { calm: 0, isles: [], up: 0, dragon: 0 });
   if (k === 'stars') { Object.assign(v, { stars: [], pass: [0, 0, 0], set: 0 }); dressTree(); }

@@ -94,11 +94,13 @@ function square(i, j) { // everything that grows or lies in one square
   for (const p of PLACES) if (p.safe) { const [x, z] = xmasAt(p); if (Math.floor(x / SQ) === i && Math.floor(z / SQ) === j) q.trees.push({ x, z, s: 1.75, a: 0, c: '#2c5230', pine: true, lit: 1, id: 'xmas,' + key }); }
   for (let n = 0; n < 5; n++) { const x = (i + rnd()) * SQ, z = (j + rnd()) * SQ, big = rnd() < .18, s = big ? rnd(1.3, 3.2) : rnd(.25, .95), t = rnd() * 5 | 0, a = rnd(TAU), c = pk(LEAFC.rock); if (landH(x, z) < -1 || !free(x, z, 2)) continue; q.rocks.push({ x, z, s, big, t, a, c }); }
   for (let n = 0; n < 34; n++) { const x = (i + rnd()) * SQ, z = (j + rnd()) * SQ, t = rnd() < .2 + WOODS[cellOf(x, z)] / 255 * .7 ? 3 : tn(x / 14, z / 14) * 3 | 0; if (landH(x, z) < -.7 || LAND.dirt[cellOf(x, z)] > 60) continue; q.flora.push({ x, z, t, a: rnd(TAU), s: t === 3 ? rnd(1.1, 2.4) : rnd(.7, 1.3), c: t === 3 ? pk(['#5c7a36', '#6f8a3c', '#4a6a34']) : '#fff' }); }
-  return q;
+  for (const t of roam.grown || []) if (Math.floor(t.x / SQ) === i && Math.floor(t.z / SQ) === j) q.trees.push(t);
+  trimSquare(q); return q;
 }
+function growTree(t) { const y = landH(t.x, t.z), o = { x: t.x, y, z: t.z, ry: t.a, s: t.s, r: (t.pine ? .26 : .42) * t.s }; return thing('tree', t.x, t.z, { r: o.r + .25, block: o.r + .3, h: (t.pine ? 7 : 5.6) * t.s, hp: 40 + t.s * 14, stump: RP.stump, sr: o.r, crown: (t.pine ? 1.4 : 2.4) * t.s, id: t.id, parts: [loose3(t.pine ? RP.pine : RP.oak, { ...o, wood: 1 }), loose3(t.pine ? RP.pineC : RP.oakC, { ...o, c: t.c }), ...(t.lit ? [loose3(RP.glow, o)] : [])] }); }
 function growSquare(q) { // the solid, breakable version
   if (q.props) return q.props; const P = q.props = [];
-  for (const t of q.trees) { const y = landH(t.x, t.z), o = { x: t.x, y, z: t.z, ry: t.a, s: t.s, r: (t.pine ? .26 : .42) * t.s }; const g = thing('tree', t.x, t.z, { r: o.r + .25, block: o.r + .3, h: (t.pine ? 7 : 5.6) * t.s, hp: 40 + t.s * 14, stump: RP.stump, sr: o.r, crown: (t.pine ? 1.4 : 2.4) * t.s, id: t.id, parts: [loose3(t.pine ? RP.pine : RP.oak, { ...o, wood: 1 }), loose3(t.pine ? RP.pineC : RP.oakC, { ...o, c: t.c }), ...(t.lit ? [loose3(RP.glow, o)] : [])] }); P.push(g); if (wild.felled.has(t.id)) layDown(g); }
+  for (const t of q.trees) { const g = growTree(t); P.push(g); if (wild.felled.has(t.id)) layDown(g); }
   for (const r of q.rocks) { const y = landH(r.x, r.z) + r.s * (r.big ? .36 : .28), b = loose3(r.big ? RP.boulder : RP.rock[r.t], { x: r.x, y, z: r.z, ry: r.a, s: r.s, r: r.s * (r.big ? .8 : .55), c: r.c }); P.push(thing('rock', r.x, r.z, { r: r.s * .82, block: r.s > .55 ? r.s * .82 : 0, h: r.s, hp: r.big ? 90 : 26 + r.s * 24, big: r.big ? 1 : 0, parts: [b] })); }
   return P;
 }

@@ -13,6 +13,6 @@ const ASSET = { img: {}, geo: {}, actor: {}, actorBin: {} }, LAYERS = 16, CAST =
       const [o, n, m, s] = index[k], q = new Int16Array(bin, o, n * 4), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q[i * 4 + j] / 32767 * s;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, o + n * 8, m).slice(), 1)); g.computeVertexNormals(); ASSET.geo[k] = g;
     }
-    for (const f of ['util', 'world', 'fx', 'elements', 'wind', 'actors', 'creatures', 'spells', 'breakables', 'land', 'build', 'god', 'duel', 'palettes', 'folk', 'roam', 'story', 'chapters', 'trials', 'main']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = ok; s.onerror = () => no(Error('missing ' + f)); document.body.append(s); });
+    for (const f of ['util', 'world', 'fx', 'elements', 'wind', 'actors', 'creatures', 'spells', 'breakables', 'land', 'build', 'god', 'duel', 'builder', 'palettes', 'folk', 'roam', 'story', 'chapters', 'trials', 'main']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = ok; s.onerror = () => no(Error('missing ' + f)); document.body.append(s); });
   } catch (e) { console.error(e); msg.textContent = location.protocol === 'file:' ? 'Open this folder through a local web server: python3 -m http.server' : 'The game could not load. Check your connection and try again.'; }
 })();

@@ -6,8 +6,10 @@ const STARTERS = [
   ['s2', 'Duelist', { T: 'stormT', G: 'stormG', U: 'iceU', UR: 'fireUR', R: 'lightR', DR: 'airDR', D: 'earthD', DL: 'earthDL', L: 'airL', UL: 'summonUL' }],
   ['s3', 'Swarm breaker', { T: 'airT', G: 'fireG', U: 'waterU', UR: 'airUR', R: 'stormR', DR: 'shadowDR', D: 'lightDR', DL: 'shadowDL', L: 'iceL', UL: 'stormUL' }],
   ['g1', 'God mode', Object.fromEntries(GEST.map(g => [g, 'god' + g]))], // a gift to choose, never the default
+  ['b1', 'Builder', Object.fromEntries(GEST.map(g => [g, 'build' + g]))],
 ];
-const PAL_MAX = 12, keyOf = k => { const m = /^([a-z]+)([A-Z]+)$/.exec(k || ''); return m && SPELLS[m[1]]?.[m[2]] ? [m[1], m[2]] : null; };
+const GIFTS = { g1: .5, b1: .6 }, GIFTSAY = { g1: 'A gift for you: ten spells that change the world. Free to use in Roam. In Swarm and Duel they cost more. Swap any spell and it is saved as your own.', b1: 'Quick press picks things up, and the next press throws them. Slide to build, dig and plant in Roam. What you build stays there. Swap any spell and it is saved as your own.' };
+const PAL_MAX = 14, keyOf = k => { const m = /^([a-z]+)([A-Z]+)$/.exec(k || ''); return m && SPELLS[m[1]]?.[m[2]] ? [m[1], m[2]] : null; };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Every saved thing is a record with the time it last changed; the newer one wins when phone and account disagree. A deleted palette stays as {gone: true}.
 let recs = {}, mine = true, palFrom = 'menu', slot = 'T', pickS = 'fire', armed = 0;
@@ -15,9 +17,9 @@ function cleanRec(id, r) {
   if (!r || typeof r !== 'object' || !/^[\w-]{1,40}$/.test(id) || !(r.at >= 0)) return null; const at = +r.at;
   if (id === 'choice') return { pick: String(r.pick), at }; if (r.gone) return { gone: true, at };
   const s = {}; for (const g of GEST) s[g] = keyOf(r.s?.[g]) ? r.s[g] : STARTERS[0][2][g];
-  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: id === 'g1' ? .5 : +r.made || 0 };
+  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: GIFTS[id] || +r.made || 0 };
 }
-STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: id === 'g1' ? .5 : i }; });
+STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: GIFTS[id] || i }; });
 { const d = store.get('palettes', {}); for (const id in d) { const r = cleanRec(id, d[id]); if (r) recs[id] = r; } }
 const pals = () => { const l = Object.keys(recs).filter(id => recs[id].s).sort((a, b) => recs[a].made - recs[b].made); if (!l.length) { recs.s1 = { name: STARTERS[0][1], s: { ...STARTERS[0][2] }, at: 0, made: 0 }; return ['s1']; } return l; };
 // God mode used to be in hand from the start. Once, put the All-rounder there instead; whatever is chosen after that stands.
@@ -54,8 +56,8 @@ function menuPal() {}
 function openPal(from) { palFrom = from; $('palgo').hidden = from !== 'menu'; drawPal(); show('pal'); $('chips').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function drawPal() {
   const id = palId(), l = pals(), p = pal(); armed = 0;
-  $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${k === 'g1' ? '★ ' : ''}${esc(recs[k].name)}</button>`).join('');
-  const gift = id === 'g1'; $('palsay').textContent = gift ? 'A gift for you: ten spells that change the world. Free to use in Roam. In Swarm and Duel they cost more. Swap any spell and it is saved as your own.' : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
+  $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${GIFTS[k] ? '★ ' : ''}${esc(recs[k].name)}</button>`).join('');
+  const gift = !!GIFTS[id]; $('palsay').textContent = gift ? GIFTSAY[id] : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
   const cell = g => `<button data-g="${g}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Quick press', G: 'Hold' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
   $('taps').innerHTML = cell('T') + cell('G');
   $('rose').innerHTML = ['UL', 'U', 'UR', 'L', '', 'R', 'DL', 'D', 'DR'].map(g => g ? cell(g) : '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg>Slide</div>').join('');
@@ -73,8 +75,8 @@ $('palname').addEventListener('change', saveName); $('palname').addEventListener
 // ---- choosing a spell for one slot
 function drawPick() {
   const s = pal().s; $('pickname').textContent = GNAME[slot];
-  $('ptabs').innerHTML = [...SCHOOLS, 'god'].map(k => `<button data-k="${k}" aria-pressed="${k === pickS}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join('');
+  $('ptabs').innerHTML = [...SCHOOLS, 'god', 'build'].map(k => `<button data-k="${k}" aria-pressed="${k === pickS}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join('');
   $('plist').innerHTML = GEST.map(g => { const k = pickS + g, p = SPELLS[pickS][g], at = GEST.find(x => s[x] === k); return `<li class="${at === slot ? 'got' : ''}" style="--k:${SCHOOL[pickS].c2}"><button data-p="${k}"><i>${at ? gestIcon(at) : spellPic(pickS, g)}</i><div><b>${p[0]}</b><p>${p[1]}</p><small>${p[2]} mana${at === slot ? '. Here now' : at ? `. On “${GNAME[at].toLowerCase()}”, they will swap` : ''}</small></div></button></li>`; }).join(''); $('plist').scrollTop = 0;
 }
 $('ptabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pickS = b.dataset.k; drawPick(); } };
-$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === pal().s[slot]) { show('pal'); return; } if (palId() === 'g1' && pals().length < PAL_MAX) newPal(); const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };
+$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === pal().s[slot]) { show('pal'); return; } if (GIFTS[palId()] && pals().length < PAL_MAX) newPal(); const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };

@@ -26,7 +26,7 @@ const structs = [], struct = { live: [], close: [], dirty: new Set(), burn: [], 
 const bq = new THREE.Quaternion(), be = new THREE.Euler();
 function build(id, x, z, a, f, o = {}) {
   const B = { id, x, z, a, y: o.y ?? landH(x, z), n: 0, tall: o.tall || 0, chimney: null, x0: x, z0: z }, L = []; const ca = Math.cos(a), sa = Math.sin(a);
-  const ctx = { B, rnd: seeded(id.split('').reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) >>> 0), gy: (u, w) => landH(x + u * ca + w * sa, z - u * sa + w * ca) - B.y,
+  const ctx = { B, rnd: seeded(id.split('').reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) >>> 0), gy: o.flat === undefined ? (u, w) => landH(x + u * ca + w * sa, z - u * sa + w * ca) - B.y : () => o.flat,
     add: (k, u, y, w, sx, sy, sz, p = {}) => { L.push([BI[k], u, y, w, sx, sy, sz, p]); } };
   f(ctx); const n = B.n = L.length; Object.assign(B, { P: new Float32Array(n * 3), Q: new Float32Array(n * 4), S: new Float32Array(n * 3), C: new Float32Array(n * 3), O: new Float32Array(n * 3), L: new Float32Array(n * 6), K: new Uint8Array(n), st: new Uint8Array(n), hp: new Float32Array(n), body: new Map(), cells: new Map(), fresh: 1 });
   let mx = 0, mz = 0; const c = new Col(); L.forEach(([k, u, y, w, sx, sy, sz, p], i) => {
@@ -96,7 +96,7 @@ function drop1(B, i, from, pow, vel) { // turn a standing block into a loose one
 }
 // who leans on whom, worked out the first time a building is hurt
 function lean(B) { // how it stood on the land as first shaped; craters dug since then are taken into account after
-  const real = LAND.h; if (LAND.h0) LAND.h = LAND.h0; leanOn(B); LAND.h = real; rebase(B);
+  const real = LAND.h; if (LAND.h0 && !B.mine) LAND.h = LAND.h0; leanOn(B); LAND.h = real; rebase(B);
 }
 function leanOn(B) {
   const n = B.n, L = B.L, near2 = new Map(), nb = Array.from({ length: n }, () => []), g = B.base = new Uint8Array(n), M = .13;

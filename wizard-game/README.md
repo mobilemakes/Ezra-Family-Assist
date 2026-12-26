@@ -1,6 +1,6 @@
 # Christian's World of Magic
 
-A first-person wizard game for phones and computers: a wand, a castle over a lake, and 110 spoken spells, set in a snowy Christmas world. It loads image and model files, so serve the folder rather than opening the file directly: run `python3 -m http.server` in here and visit http://localhost:8000. three.js comes from a CDN, so it needs a connection.
+A first-person wizard game for phones and computers: a wand, a castle over a lake, and 120 spoken spells, set in a snowy Christmas world. It loads image and model files, so serve the folder rather than opening the file directly: run `python3 -m http.server` in here and visit http://localhost:8000. three.js comes from a CDN, so it needs a connection.
 
 | Do this | To get this |
 | --- | --- |
@@ -27,7 +27,7 @@ The first time you roam, after the story, a skippable **flying lesson** teaches 
 
 **How to play** is a seven-step lesson in the courtyard with a practice goblin that cannot be beaten.
 
-The **Spellbook** holds palettes: ten slots, one per gesture, each holding any spell. The one in hand at the start is the **All-rounder**. **God mode** is there to choose: ten spells that change the place itself (`js/god.js`): craters, a flood, a volcano, an earthquake, a tornado, a black hole, mass levitation, an ice age, and Miracle, which puts it all back. Changing a slot in God mode saves the result as a new palette, so the original stays. Up to twelve palettes. The wand button still opens all ten schools, with your palette in the middle.
+The **Spellbook** holds palettes: ten slots, one per gesture, each holding any spell. The one in hand at the start is the **All-rounder**. **Builder** is for moving and making: a quick press lifts what you look at (a stone, a goblin, a whole tree, a block out of a wall) and the next one throws it, and the slides raise walls, bridges, towers, cottages, trees and hills that are saved with the world. The wand menu has a button for each palette. **God mode** is there to choose: ten spells that change the place itself (`js/god.js`): craters, a flood, a volcano, an earthquake, a tornado, a black hole, mass levitation, an ice age, and Miracle, which puts it all back. Changing a slot in God mode saves the result as a new palette, so the original stays. Up to twelve palettes. The wand button still opens all ten schools, with your palette in the middle.
 
 Ten schools with ten spells each. With a target locked, bolts focus on it; with no target they spread out.
 
@@ -47,6 +47,7 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/build.js` | Open world: buildings made of blocks, what supports what, collapse, fire |
 | `js/folk.js` | Townsfolk, raids, and monsters that keep outside the towns |
 | `js/roam.js` | Open world: walking, swimming, the broom, strongholds, compass, map, saving |
+| `js/builder.js` | The Builder: lifting and throwing, walls, bridges, towers, cottages, trees, hills, and saving what was built |
 | `js/god.js` | God mode spells, craters and mountains in the open world, floods, earthquakes, force fields, mending |
 | `js/story.js` | The narrated flight and the ending: camera shots and captions timed to `assets/voice/*.mp3` |
 | `js/chapters.js` | The Long Night and The Sky Islands: sieges, hearth fires, the Winter Queen, islands, rings, the dragon, and the Chapters screen |

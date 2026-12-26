@@ -43,13 +43,13 @@ function uprootAll(x, z, r, pow) {
 const dropSolid = s => { const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); };
 function reshape(x, z, r, h, pow) { // a true crater or mountain, remembered with the rest of the land
   if (LAND.sky) return;
-  digs.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, r, h]); if (digs.length > 120) digs.shift(); uprootAll(x, z, r, pow);
+  noteDig([Math.round(x * 10) / 10, Math.round(z * 10) / 10, r, h]); uprootAll(x, z, r, pow);
   const W = LAND.R * 2; for (let j = -r | 0; j <= r; j++) for (let i = -r | 0; i <= r; i++) if (i * i + j * j < r * r) { const u = x + LAND.R + i | 0, v = z + LAND.R + j | 0; if (u > 0 && v > 0 && u < W && v < W) LAND.heap[v * W + u] = 0; }
   for (const q of squares.values()) if (Math.abs(q.x - x) < SQ + r && Math.abs(q.z - z) < SQ + r) { q.trees = q.trees.filter(t => Math.hypot(t.x - x, t.z - z) > r); q.flora = q.flora.filter(t => Math.hypot(t.x - x, t.z - z) > r * 1.3); q.rocks = q.rocks.filter(t => Math.hypot(t.x - x, t.z - z) > r); }
 }
 const settleLand = () => { for (const B of struct.close) { rebase(B); if (!B.fresh) unsettle(B); } stream(1); };
-function redig(list) { digs.length = 0; for (const d of list || []) if (Array.isArray(d) && d.length === 4 && d.every(Number.isFinite)) { digs.push(d); carve(...d); } if (digs.length) relight(0, LAND.N - 1, 0, LAND.N - 1); }
-function undig(keep) { if (!LAND.h0) return; const l = digs.filter(keep); LAND.h.set(LAND.h0); LAND.dirt.set(LAND.d0); redig(l); relight(0, LAND.N - 1, 0, LAND.N - 1); }
+function redig(list) { digs.length = 0; for (const d of list || []) if (Array.isArray(d) && (d.length === 4 || d.length === 5) && d.every(Number.isFinite)) { digs.push(d); d.length === 5 ? mould(...d) : carve(...d); } if (digs.length) relight(0, LAND.N - 1, 0, LAND.N - 1); }
+function undig(keep) { if (!LAND.h0) return; const l = digs.filter(keep); LAND.h.set(LAND.h0); LAND.dirt.set(LAND.d0); redig(l); for (const B of structs) if (B.mine && B.floor) bareFloor(B); relight(0, LAND.N - 1, 0, LAND.N - 1); }
 
 // ---- forces in the air. A field acts on everything loose inside it: {kind: 'loft' | 'hole' | 'spin', x, z, y, r, h, t}
 const inField = (f, p) => Math.hypot(f.x - p.x, f.z - p.z) < f.r;
@@ -71,7 +71,7 @@ function uprootTree(g, vy = 5) { if (g.dead || g.type !== 'tree') return; g.dead
 function stepAirs(dt) {
   for (let n = airs.length - 1; n >= 0; n--) {
     const g = airs[n], A = g.air; let was = 0; for (const f of fields) if (f.kind === 'hole' && Math.hypot(f.x - A.p.x, f.y - A.p.y - 2, f.z - A.p.z) < 3) was = 1; if (was) { g.parts.forEach(vanish); airs.splice(n, 1); continue; }
-    if (!bodyForce(A, dt)) A.v.y -= 17 * dt; A.p.addScaledVector(A.v, dt); A.a += A.s * dt * (A.v.y < -3 ? 1.6 : 1); const y = groundH(A.p.x, A.p.z);
+    if (haul?.g === g) carryTree(g, dt); else if (!bodyForce(A, dt)) A.v.y -= 17 * dt; A.p.addScaledVector(A.v, dt); A.a += A.s * dt * (A.v.y < -3 ? 1.6 : 1); const y = groundH(A.p.x, A.p.z);
     tmpQ.setFromAxisAngle(A.ax, A.a); const piv = v3(0, g.h * .35, 0), off = piv.clone().sub(piv.clone().applyQuaternion(tmpQ)); for (const b of g.parts) { b.q.copy(b.home.q).premultiply(tmpQ); b.p.set(A.p.x, A.p.y + b.home.p.y - A.y0, A.p.z).add(off); show3(b); } if (Math.random() < dt * 6) leaf({ ...g, x: A.p.x, y: A.p.y, z: A.p.z });
     if (A.p.y < y && A.v.y < 0) { airs.splice(n, 1); g.x = A.p.x; g.z = A.p.z; g.y = y; for (const b of g.parts) { b.home1 ||= { p: b.home.p.clone(), q: b.home.q.clone() }; b.home.p.set(g.x, y, g.z); } const t = clamp(((A.a + Math.PI) % TAU + TAU) % TAU - Math.PI, -1.2, 1.2), s = t < 0 ? -1 : 1, ax = A.ax.clone().multiplyScalar(s); g.fall = { t: Math.abs(t) + .1, v: 1, ax, dx: -ax.z, dz: ax.x }; boom(.35); shake(.2); smoke(v3(g.x, y, g.z), 3, DUST, 1.4, 1.5); for (const e of near(g, 2.5)) hurt(e, 40, 'earth', { st: ['stun', 1.5] }); }
   }
@@ -174,7 +174,7 @@ function smite(c) {
 }
 function mendAll(c) { // everything near is whole again, and so are you
   const p = c.feet; player.hp = player.maxHp; player.mana = player.maxMana; divine(16); game.wash('#fff2c0'); rune(p, 9, 'light', 3); pillar(p, 3, 16, 'light', 1.6); shock(p.clone().setY(p.y + .3), 34, 'light', 1.4); [392, 523, 659, 784, 1047].forEach((f, i) => later(() => tone(f, f, 1.6, 'triangle', .12, .9), i * 130)); everyone(e => { if (Math.hypot(e.x - p.x, e.z - p.z) < 26) hurt(e, 60, 'light', { push: 18, from: p, st: ['blind', 4] }); }); for (const f of folk) { f.hp = f.full; f.scare = 0; }
-  if (!LAND.on) { restoreWorld(); return; } const R = 62; rootsBack(); if (digs.some(d => Math.hypot(d[0] - p.x, d[1] - p.z) < R)) undig(d => Math.hypot(d[0] - p.x, d[1] - p.z) >= R);
+  if (!LAND.on) { restoreWorld(); return; } const R = 62; rootsBack(); if (digs.some(d => Math.hypot(d[0] - p.x, d[1] - p.z) < R)) undig(d => d[4] === 1 || Math.hypot(d[0] - p.x, d[1] - p.z) >= R); for (const t of roam.grown) if (Math.hypot(t.x - p.x, t.z - p.z) < R + 20) wild.felled.delete(t.id);
   stamp(p.x, p.z, 46, (d, i) => { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; }); embers.length = fires.length = 0; for (const [k, q] of squares) if (Math.hypot(q.x - p.x, q.z - p.z) < R + 20) { for (let n = 0; n < 24; n++) wild.felled.delete(`${k},${n}`); wild.felled.delete('xmas,' + k); squares.delete(k); }
   for (const b of bodies) if (b.chip) vanish(b); for (const B of struct.close) { if (B.fresh || Math.hypot(B.x - p.x, B.z - p.z) > R + B.R) continue; B.toppled = 0; B.mend = []; for (let i = 0; i < B.n; i++) { B.hp[i] = B.hp0[i]; if (B.char?.[i] && !B.st[i]) tintBlock(B, i, 1); if (B.st[i]) B.mend.push(i); } B.char = null; struct.burn = struct.burn.filter(f => f.B !== B); struct.fall = struct.fall.filter(f => f.B !== B); struct.dirty.delete(B); B.mend.sort((a, b) => B.P[a * 3 + 1] - B.P[b * 3 + 1]); mending.push(B); B.nb = null; }
   stream(1); player.pos.y = Math.max(player.pos.y, groundH(p.x, p.z) + 1.7); player.up = Math.max(player.up, .1);
