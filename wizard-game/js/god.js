@@ -22,7 +22,7 @@ function carve(x, z, r, h, part = 1) { // h below zero digs a bowl with a raised
   }
   return [i0, i1, j0, j1];
 }
-function heave(x, z, r, h, part) { relight(...carve(x, z, r, h, part)); restand(x, z, r * 1.75); }
+function heave(x, z, r, h, part) { if (LAND.sky) return; relight(...carve(x, z, r, h, part)); restand(x, z, r * 1.75); }
 function restand(x, z, r) { // trees and rocks keep their feet on the ground
   for (const g of props) if (!g.dead && Math.hypot(g.x - x, g.z - z) < r + 2) { const y = landH(g.x, g.z), d = y - g.y; if (Math.abs(d) < .01) continue; g.y = y; for (const b of g.parts) { b.p.y += d; b.home.p.y += d; show3(b); } }
   for (const b of bodies) if (!b.fixed && !b.awake && Math.hypot(b.p.x - x, b.p.z - z) < r) wake(b, 0, .5, 0);
@@ -42,6 +42,7 @@ function uprootAll(x, z, r, pow) {
 }
 const dropSolid = s => { const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); };
 function reshape(x, z, r, h, pow) { // a true crater or mountain, remembered with the rest of the land
+  if (LAND.sky) return;
   digs.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10, r, h]); if (digs.length > 120) digs.shift(); uprootAll(x, z, r, pow);
   const W = LAND.R * 2; for (let j = -r | 0; j <= r; j++) for (let i = -r | 0; i <= r; i++) if (i * i + j * j < r * r) { const u = x + LAND.R + i | 0, v = z + LAND.R + j | 0; if (u > 0 && v > 0 && u < W && v < W) LAND.heap[v * W + u] = 0; }
   for (const q of squares.values()) if (Math.abs(q.x - x) < SQ + r && Math.abs(q.z - z) < SQ + r) { q.trees = q.trees.filter(t => Math.hypot(t.x - x, t.z - z) > r); q.flora = q.flora.filter(t => Math.hypot(t.x - x, t.z - z) > r * 1.3); q.rocks = q.rocks.filter(t => Math.hypot(t.x - x, t.z - z) > r); }
@@ -89,7 +90,7 @@ function stepGod(dt, raw) {
     const f = fields[i]; f.t -= dt; f.k = (f.k || 0) - dt; if (f.follow) { f.x = f.follow.x; f.z = f.follow.z; } const go = f.k < 0; if (go) f.k = .25; f.step?.(dt, go);
     if (go) for (const b of bodies) if (!b.fixed && !b.awake && b !== held && !b.gone && inField(f, b.p)) wake(b, 0, 1, 0);
     for (const e of foes) if (!e.dead && inField(f, e)) {
-      if (slips(e, dt)) { if (go && f.dmg) hurt(e, f.dmg, f.sch, { dot: 1 }); continue; } e.st.float = Math.max(e.st.float || 0, .3); e.loft = f.kind === 'hole' ? Math.max(1, f.y - groundH(e.x, e.z) - 1) : f.h * (e.lv3 ||= rand(.45, 1)); const dx = f.x - e.x, dz = f.z - e.z, L = Math.hypot(dx, dz) || 1, sp = f.kind === 'hole' ? 3 + 26 / (L + 2) : f.kind === 'spin' ? 5 : 0; if (L > .7 && sp) { e.x += (dx / L * sp + dz / L * sp * .8) * dt; e.z += (dz / L * sp - dx / L * sp * .8) * dt; } if (go && f.dmg) hurt(e, f.kind === 'hole' && L < 2.5 ? f.dmg * 3 : f.dmg, f.sch, { dot: 1 });
+      if (slips(e, dt)) { if (go && f.dmg) hurt(e, f.dmg, f.sch, { dot: 1 }); continue; } e.st.float = Math.max(e.st.float || 0, .3); e.loft = f.kind === 'hole' ? Math.max(1, f.y - baseH(e) - 1) : f.h * (e.lv3 ||= rand(.45, 1)); const dx = f.x - e.x, dz = f.z - e.z, L = Math.hypot(dx, dz) || 1, sp = f.kind === 'hole' ? 3 + 26 / (L + 2) : f.kind === 'spin' ? 5 : 0; if (L > .7 && sp) { e.x += (dx / L * sp + dz / L * sp * .8) * dt; e.z += (dz / L * sp - dx / L * sp * .8) * dt; } if (go && f.dmg) hurt(e, f.kind === 'hole' && L < 2.5 ? f.dmg * 3 : f.dmg, f.sch, { dot: 1 });
     }
     if (f.t <= 0) { fields.splice(i, 1); f.end?.(); }
   }
@@ -100,10 +101,10 @@ function stepGod(dt, raw) {
     if (Math.random() < dt * 14 && k > .3) { const a = rand(TAU), r = rand(4, 24), q = v3(P.x + Math.cos(a) * r, seaY, P.z + Math.sin(a) * r); if (groundH(q.x, q.z) < seaY) spr('splash', q, { size: rand(.5, 1.5), life: .7, a: .8 }); }
     if ((sea.k = (sea.k || 0) - dt) < 0) {
       sea.k = .35; for (const f of struct.burn) if (f.B.P[f.i * 3 + 1] < seaY + .5) f.out = 1; for (const g of props) if (g.y < seaY && (g.fire || g.lit)) { g.fire = 0; g.lit = 0; smoke(v3(g.x, seaY, g.z), 4, '#dfe9ee', 1.4); }
-      for (const e of foes) if (!e.dead && !e.K.fly && groundH(e.x, e.z) < seaY - .8) { e.st.wet = 4; hurt(e, 9, 'water', { dot: 1 }); }
+      for (const e of foes) if (!e.dead && !e.K.fly && baseH(e) < seaY - .8) { e.st.wet = 4; hurt(e, 9, 'water', { dot: 1 }); }
       if (sea.t < 9 && LAND.on) { const a = rand(TAU), r = rand(6, 30), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; hitBlocks(v3(x, groundH(x, z) + rand(.5, 3), z), 2.6, 'water', 26); for (const b of bodies) if (b.wood && !b.fixed && !b.awake && b.p.y < seaY) wake(b, sea.x * 2, 1, sea.z * 2); }
     }
-    for (const e of foes) if (!e.dead && !e.K.fly) { const d = seaY - groundH(e.x, e.z); if (d > .8 && !slips(e, dt)) { e.st.float = Math.max(e.st.float || 0, .3); e.loft = Math.max(e.loft || 0, d - .5); e.x += sea.x * dt * 1.4; e.z += sea.z * dt * 1.4; } }
+    for (const e of foes) if (!e.dead && !e.K.fly) { const d = seaY - baseH(e); if (d > .8 && !slips(e, dt)) { e.st.float = Math.max(e.st.float || 0, .3); e.loft = Math.max(e.loft || 0, d - .5); e.x += sea.x * dt * 1.4; e.z += sea.z * dt * 1.4; } }
     for (const b of bodies) if (b.awake && b.wood && b.p.y < seaY + .3) { b.v.x += sea.x * dt * 1.2; b.v.z += sea.z * dt * 1.2; }
     if (sea.t > 28) { sea.on = 0; seaY = WATER_Y; lake.position.y = seaY; stamp(P.x, P.z, 40, (d, i, a) => up8(d, i + 2, Math.min(1, a * 2) * 215)); }
   }
@@ -149,7 +150,7 @@ function volcano(c) {
   const n = 12; every(n, 230, i => { if (LAND.on) { if (i < n) { heave(p.x, p.z, r * 1.25, H, 1 / n); for (const e of near(p, r)) hurt(e, 14, 'fire', { push: 9, from: p }); } if (i === n - 1) settleLand(); } else crater(p.x, p.z, r, .4); shake(.3); const a = rand(TAU); for (let j = 0; j < 3; j++) smoke(v3(p.x + Math.cos(a + j * 2) * r * .8, groundH(p.x + Math.cos(a + j * 2) * r * .8, p.z + Math.sin(a + j * 2) * r * .8) + .5, p.z + Math.sin(a + j * 2) * r * .8), 2, DUST, 3, 3); });
   const runs = Array.from({ length: 7 }, (_, i) => ({ a: i / 7 * TAU + rand(-.3, .3), d: 1 }));
   later(() => { if (calmOver()) return; const y = groundH(p.x, p.z); zone(v3(p.x, y, p.z), { sch: 'fire', r: 3.4, time: 13, dmg: 16, st: ['burn', 3], fxr: 26 }); boom(1); shake(.8); game.wash('#ff9a4a');
-    every(44, 260, i => { const o = v3(p.x, groundH(p.x, p.z) + 2.4, p.z), e = i % 3 === 0 && foes.find(f => !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 44), a = rand(TAU), v = v3(Math.cos(a), rand(1.5, 2.6), Math.sin(a)); if (e) { const T = 2.2; v.set((e.x - o.x) / T, 14 * T / 2 + (groundH(e.x, e.z) - o.y) / T, (e.z - o.z) / T); } shoot({ pos: o, dir: v, speed: e ? v.length() : rand(15, 23), grav: 14, life: 6, sch: 'fire', dmg: 42, r: rand(.35, .8), aoe: 3.2, body: 'stone', push: 8, st: ['burn', 4] }); for (let j = 0; j < 4; j++) spr('burst', at(o, 1.4), { v: v3(rand(-3, 3), rand(9, 19), rand(-3, 3)), size: rand(1.5, 3.2), grow: 1.6, life: rand(.6, 1.1), rot: rand(TAU), grav: 7 }); if (i % 2) smoke(o.clone().add(v3(0, 4, 0)), 2, '#3a302e', 5, 4); if (i % 5 === 0) boom(.4); flash(o, '#ff6a1a', 90, .4);
+    every(44, 260, i => { const o = v3(p.x, groundH(p.x, p.z) + 2.4, p.z), e = i % 3 === 0 && foes.find(f => !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 44), a = rand(TAU), v = v3(Math.cos(a), rand(1.5, 2.6), Math.sin(a)); if (e) { const T = 2.2; v.set((e.x - o.x) / T, 14 * T / 2 + (baseH(e) - o.y) / T, (e.z - o.z) / T); } shoot({ pos: o, dir: v, speed: e ? v.length() : rand(15, 23), grav: 14, life: 6, sch: 'fire', dmg: 42, r: rand(.35, .8), aoe: 3.2, body: 'stone', push: 8, st: ['burn', 4] }); for (let j = 0; j < 4; j++) spr('burst', at(o, 1.4), { v: v3(rand(-3, 3), rand(9, 19), rand(-3, 3)), size: rand(1.5, 3.2), grow: 1.6, life: rand(.6, 1.1), rot: rand(TAU), grav: 7 }); if (i % 2) smoke(o.clone().add(v3(0, 4, 0)), 2, '#3a302e', 5, 4); if (i % 5 === 0) boom(.4); flash(o, '#ff6a1a', 90, .4);
       for (const s of runs) if (s.d < r * 1.75) { s.a += rand(-.09, .09); s.d += .62; const X = p.x + Math.cos(s.a) * s.d, Z = p.z + Math.sin(s.a) * s.d; mark('fire', X, Z, 1.5); embers.at(-1).t = 24; puff('fire', v3(X, groundH(X, Z) + .1, Z), 4, 1.2, { size: .7 }); for (const e of near({ x: X, z: Z }, 1.8)) hurt(e, 14, 'fire', { st: ['burn', 3] }); } });
   }, LAND.on ? n * 230 + 100 : 900);
 }

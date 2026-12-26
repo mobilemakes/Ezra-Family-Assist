@@ -15,23 +15,29 @@ scene.add(camera);
 scene.fog = new THREE.Fog('#f0a878', 45, 430);
 
 // Each hour of the day is one palette. Waves drift from one to the next.
-const HOURS = [
+const HOUR0 = [
   { zen: '#2c4468', mid: '#a88890', hor: '#d9b299', sun: '#ffb060', ridge: '#4a4a52', key: '#ffb27a', keyI: 9.5, sky: '#93a4cc', gnd: '#5a4a3e', amb: .55, ga: '#3c4424', gb: '#8f8046', stars: 0, aur: 0, cloud: '#c8b8b4', el: .2, sa: -1.0, su: .635, sk: .8, st: '#fff2ea', sx: 1.05, ex: .95, win: .8 },
   { zen: '#050d2a', mid: '#12304f', hor: '#2c4c66', sun: '#cfe4ff', ridge: '#141c28', key: '#a9c8ff', keyI: 4.2, sky: '#5f86c0', gnd: '#1c2a38', amb: 1.3, ga: '#1c2a24', gb: '#50685a', stars: .8, aur: .55, cloud: '#2c4f76', el: .34, sa: 1.05, su: .6, sk: 1, st: '#86aad0', sx: .24, ex: 1.5, win: 2.2 },
   { zen: '#4a5a66', mid: '#8a98a0', hor: '#aab2b2', sun: '#fff4dc', ridge: '#3e4640', key: '#fff0d8', keyI: 5, sky: '#aebcc6', gnd: '#4c5040', amb: .8, ga: '#3a4426', gb: '#80854e', stars: 0, aur: 0, cloud: '#b8c0c0', el: .42, sa: -1.75, su: .6, sk: 1.35, st: '#f2f6f4', sx: .85, ex: 1.05, win: .7 },
   { zen: '#2f5f98', mid: '#7aa8c8', hor: '#c4d0d0', sun: '#fff0d0', ridge: '#54584e', key: '#ffe6c4', keyI: 10.5, sky: '#9fc0ec', gnd: '#6a6250', amb: .55, ga: '#3a4a20', gb: '#928a46', stars: 0, aur: 0, cloud: '#e8e4de', el: .33, sa: 1.95, su: .611, sk: 1.15, st: '#fffaf4', sx: .95, ex: .8, win: .4 },
   { zen: '#040a22', mid: '#0e2344', hor: '#22395a', sun: '#d8e6ff', ridge: '#1c2636', key: '#a8c4ff', keyI: 3.1, sky: '#5a7ab8', gnd: '#34445c', amb: 1.05, ga: '#1c2a24', gb: '#50685a', stars: 1.7, aur: .5, cloud: '#223c60', el: .5, sa: 1.05, su: .6, sk: 1, st: '#7090c0', sx: .17, ex: 1.45, win: 2.6 },
-].map(h => { for (const k in h) if (typeof h[k] === 'string') h[k] = new Col(h[k]); return h; });
+];
+HOUR0.push( // 5: above the clouds at sunset. 6: a clear winter dawn. 7: the long night, with the northern lights turned red
+  { ...HOUR0[0], zen: '#3a5a9a', mid: '#d89a96', hor: '#f3b9a6', ridge: '#b89aa8', key: '#ffc79a', keyI: 8, sky: '#b9b4dc', gnd: '#a78c98', amb: .85, stars: .15, sx: 1.15, ex: 1 },
+  { ...HOUR0[0], ridge: '#b4acd8', mid: '#d9a0b4', hor: '#f6cdb0', zen: '#5a7cc0', sun: '#ffc9a4', key: '#ffd9b4', sky: '#c4c6ea', gnd: '#b8a4b0', stars: 0, aur: 0 },
+  { ...HOUR0[4], hor: '#3a3550', mid: '#1e2440', key: '#b4b8ff', stars: 1, aur: 1.5, st: '#8c86b8', aA: '#ff3a26', aB: '#a01cff' });
+for (const h of HOUR0) { h.aA ??= '#3ff3c3'; h.aB ??= '#89a0ff'; }
+const HOURS = HOUR0.map(h => { for (const k in h) if (typeof h[k] === 'string') h[k] = new Col(h[k]); return h; });
 const now = {}; for (const k in HOURS[0]) now[k] = HOURS[0][k].isColor ? HOURS[0][k].clone() : HOURS[0][k];
 
 const time = markU.uTime;
 const skyU = {
   uTime: time, uZen: { value: now.zen }, uMid: { value: now.mid }, uHor: { value: now.hor }, uSunC: { value: now.sun }, uRidge: { value: now.ridge }, uCloud: { value: now.cloud },
   uSkyA: { value: null }, uSkyB: { value: null }, uSkyK: { value: new THREE.Vector4(.6, 1, .6, 1) }, uSkyM: { value: 0 }, uSkyT: { value: now.st }, uSkyX: { value: 1 },
-  uStars: { value: 0 }, uAur: { value: 0 }, uSunD: { value: v3(.015, .17, -1).normalize() },
+  uHigh: { value: 0 }, uStars: { value: 0 }, uAur: { value: 0 }, uAurA: { value: now.aA }, uAurB: { value: now.aB }, uSunD: { value: v3(.015, .17, -1).normalize() },
 };
 const GLSL_SKY = GLSL_NOISE + `
-uniform sampler2D uSkyA,uSkyB;uniform vec4 uSkyK;uniform vec3 uSkyT;uniform float uSkyM,uSkyX;uniform vec3 uZen,uMid,uHor,uSunC,uRidge,uCloud,uSunD;uniform float uStars,uAur,uTime;
+uniform sampler2D uSkyA,uSkyB;uniform vec4 uSkyK;uniform vec3 uSkyT;uniform float uSkyM,uSkyX;uniform vec3 uZen,uMid,uHor,uSunC,uRidge,uCloud,uSunD;uniform vec3 uAurA,uAurB;uniform float uStars,uAur,uTime,uHigh;
 vec3 skyCol(vec3 d){
   float y=max(d.y,0.),s=max(dot(d,uSunD),0.);
   vec3 c=mix(uHor,uMid,smoothstep(0.,.26,y));c=mix(c,uZen,smoothstep(.1,.72,y));
@@ -50,17 +56,18 @@ vec3 skyFull(vec3 d,float detail){
       if(uStars>1.){g=cp*54.;id=floor(g);r=h21(id+31.);o=fract(g)-.5-(vec2(h21(id+5.),h21(id+9.))-.5)*.6;c+=vec3(1.,.95,.88)*step(.8,r)*(r-.7)*2.6*smoothstep(.11,0.,length(o))*smoothstep(.05,.3,d.y);
         g=cp*7.;id=floor(g);r=h21(id+77.);o=fract(g)-.5-(vec2(h21(id+2.),h21(id+4.))-.5)*.7;float sd=length(o);c+=mix(vec3(.7,.85,1.),vec3(1.,.85,.65),h21(id+8.))*step(.86,r)*(3.2*smoothstep(.028,0.,sd)+.32*smoothstep(.12,0.,sd))*(.8+.35*sin(uTime*1.3+r*60.));}}
     if(uAur>.01){float w=fbm(vec2(cp.x*.7+uTime*.02,cp.y*.3-uTime*.015));float band=pow(1.-abs(w-.5)*2.,9.);float ray=.55+.45*vn(vec2(cp.x*9.+w*6.,uTime*.25));
-      c+=mix(vec3(.05,.9,.55),vec3(.25,.35,1.),smoothstep(.15,.6,d.y))*band*ray*uAur*.4*smoothstep(.05,.22,d.y)*smoothstep(1.,.5,d.y);}
+      c+=mix(uAurA,uAurB,smoothstep(.15,.6,d.y))*band*ray*uAur*.4*smoothstep(.05,.22,d.y)*smoothstep(1.,.5,d.y);}
     c+=uSunC*(smoothstep(.9998,.9999,s)*14.);
   }
   vec2 a=normalize(d.xz+1e-5);
   for(int i=0;i<3;i++){float f=float(i);
     float h=(.155-.043*f)*(.35+1.15*fbm(a*(2.4+f*1.7)+f*11.))+(.02-.006*f)*vn(a*(26.+f*14.));
     h*=1.-.45*smoothstep(.75,1.,-a.y);
+    if(uHigh>.5){c=mix(c,uHor,smoothstep(.16,-.01,d.y)*.8);break;}
     float m=smoothstep(h+.0025,h-.0025,d.y);
     float az=atan(d.x,-d.z),q=22.+f*12.,sl=clamp((h-d.y)/max(h,.01),0.,1.);
     vec2 rp=vec2(az*q+d.y*30.,d.y*(60.+f*20.)-az*5.);float side=sign(uSunD.x),r0=fbm(rp),r1=fbm(rp+vec2(.35*side,-.12)),r2=vn(rp*5.);
-    float lit=clamp(.42+(r0-r1)*2.6+(r2-.5)*.22,0.,1.);vec3 rock=mix(uRidge,vec3(.10,.12,.06)*(.4+uSkyX*.6),smoothstep(.35,.8,sl)*.7)*(.7+.6*r0);
+    float lit=clamp(.42+(r0-r1)*2.6+(r2-.5)*.22,0.,1.);vec3 rock=mix(uRidge,mix(vec3(.10,.12,.06)*(.4+uSkyX*.6),uRidge,step(.4,uRidge.b)),smoothstep(.35,.8,sl)*.7)*(.7+.6*r0);
     vec3 rc=rock*(uZen*.35+uMid*.25+uSunC*lit*lit*1.15*uSkyX);rc=mix(rc,(uMid*.4+uSunC*lit)*uSkyX*.75,smoothstep(.55,.72,r0+(1.-sl)*.35-.12*f)*smoothstep(.55,.15,sl)*(1.-.5*f));
     c=mix(c,mix(rc,mix(uHor,c,.5),(.62-.19*f)+.2*sl),m);
   }
@@ -284,11 +291,11 @@ const arenaMeshes = scene.children.filter(o => o.isMesh && ![sky, lake, grassLan
 let hourTo = 0, pOut = null;
 const skyTex = i => { const t = new THREE.Texture(ASSET.img['sky' + i]); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; let skyA = -1, skyB = -1;
 function stepSky(i, k) { const u = skyU, V = u.uSkyK.value, set = (n, h) => { u[n].value?.dispose(); u[n].value = skyTex(h); const H = HOURS[h]; n === 'uSkyA' ? (V.x = H.su - H.sa / TAU + 1, V.y = H.sk) : (V.z = H.su - H.sa / TAU + 1, V.w = H.sk); }; if (skyA < 0 || k >= 1) { if (skyA !== i) set('uSkyA', i); skyA = i; skyB = -1; u.uSkyM.value = 0; return; } if (i !== skyA && skyB !== i) { set('uSkyB', i); skyB = i; u.uSkyM.value = 0; } if (skyB >= 0 && (u.uSkyM.value += k * .6) >= 1) { u.uSkyA.value.dispose(); u.uSkyA.value = u.uSkyB.value; V.x = V.z; V.y = V.w; u.uSkyB.value = null; skyA = skyB; skyB = -1; u.uSkyM.value = 0; } }
-const NIGHT = 9, hourOf = i => i === NIGHT ? 4 : i % 4; // Roam is always a winter night; the other modes drift through the day
+const NIGHT = 9, SKYH = 110, REDN = 111, DAWN = 112, hourOf = i => i === NIGHT ? 4 : i === SKYH ? 5 : i === DAWN ? 6 : i === REDN ? 7 : i % 4, skyOf = i => [0, 1, 2, 3, 1, 0, 0, 1][hourOf(i)]; // Roam is always a winter night; the other modes drift through the day
 function setHour(i, k) {
   const h = HOURS[hourOf(i)];
   for (const n in h) h[n].isColor ? now[n].lerp(h[n], k) : now[n] = lerp(now[n], h[n], k);
-  stepSky(hourOf(i) % 3 === 1 ? 1 : hourOf(i), k); skyU.uSkyX.value = now.sx; skyU.uStars.value = now.stars; skyU.uAur.value = now.aur; skyU.uSunD.value.set(Math.sin(now.sa), now.el, -Math.cos(now.sa)).normalize();
+  stepSky(skyOf(i), k); skyU.uSkyX.value = now.sx; skyU.uStars.value = now.stars; skyU.uAur.value = now.aur; skyU.uSunD.value.set(Math.sin(now.sa), now.el, -Math.cos(now.sa)).normalize();
   hemi.color.copy(now.sky); hemi.groundColor.copy(now.gnd); hemi.intensity = now.amb; pOut?.uniforms && (pOut.uniforms.ex.value = now.ex); if (castleMat) castleMat.u.uGlow.value = now.win;
   fill.color.copy(now.sky).lerp(now.key, .35); fill.intensity = now.keyI * .085; key.color.copy(now.key); key.intensity = now.keyI; scene.fog.color.copy(now.hor); rimColor.value.copy(now.key);
 }
@@ -319,10 +326,10 @@ const pAO = pass({ t: { value: null }, ip: { value: new THREE.Matrix4() }, px: {
     for(int i=0;i<10;i++){float f=(float(i)+.5)/10.,g=rot+f*15.;vec2 o=vec2(cos(g),sin(g))*f*R*pr/max(-p.z,.6)*vec2(px.x/px.y,1.);o=clamp(o,-.16,.16);vec3 v=at(u+o)-p;float d=dot(v,v);s+=max(0.,dot(v,n)-.012-.004*-p.z)/(d+.02)*smoothstep(R*R*1.6,0.,d);}
     float o=clamp(1.-s*.19,0.,1.);gl_FragColor=vec4(mix(1.,mix(o,1.,smoothstep(25.,45.,-p.z)),smoothstep(.7,1.6,-p.z)));}`);
 // Lens: a wide aperture focused on whoever matters. Far things melt into round discs, and bright points bloom into bokeh.
-const lens = { f: 8, to: 8 }, dofT = rt(), dofA = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), pCopy = pass({ t: { value: null } }, 'void main(){gl_FragColor=vec4(min(texture2D(t,u).rgb,vec3(9.)),1.);}'), GLSL_COC = 'uniform sampler2D dz;uniform float foc;float lin(vec2 q){return 42./(700.-texture2D(dz,q).r*699.94);}float coc(float z){return z>foc?min(.042*(1./foc-1./z),.0125):min(.0022*(foc/z-1.),.0024);}';
-const pDof = pass({ t: { value: null }, dz: { value: null }, foc: { value: 8 }, asp: { value: 1 } }, `uniform float asp;${GLSL_COC}
+const lens = { f: 8, to: 8 }, dofT = rt(), dofA = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), pCopy = pass({ t: { value: null } }, 'void main(){gl_FragColor=vec4(min(texture2D(t,u).rgb,vec3(9.)),1.);}'), GLSL_COC = 'uniform sampler2D dz;uniform float foc;float lin(vec2 q){return 42./(700.-texture2D(dz,q).r*699.94);}float coc(float z){return z>foc?min(.042*(1./foc-1./z),.0125):min(.0022*(foc/z-1.),.0024)*(z<1.?.22:1.);}';
+const pDof = pass({ t: { value: null }, dz: { value: null }, foc: { value: 8 }, asp: { value: 1 }, taps: { value: 34 } }, `uniform float asp;uniform int taps;${GLSL_COC}
   void main(){float z=lin(u),c=coc(z),H=float(textureSize(t,0).y),lod=clamp(log2(c*H*.42),0.,3.);vec3 s=texture2D(t,u).rgb;float w=1.;
-    if(c>.0006)for(int i=1;i<34;i++){float r=sqrt(float(i)/33.)*c,a=float(i)*2.39996;vec2 q=u+vec2(cos(a)/asp,sin(a))*r;float qz=lin(q),qc=qz<z-.35?coc(qz):c;vec3 k=textureLod(t,q,lod).rgb;float g=smoothstep(r*.75,r*1.05,qc+.0002)*(1.+2.2*smoothstep(.8,3.,max(k.r,max(k.g,k.b))));s+=k*g;w+=g;}
+    if(c>.0006)for(int i=1;i<taps;i++){float r=sqrt(float(i)/float(taps-1))*c,a=float(i)*2.39996;vec2 q=u+vec2(cos(a)/asp,sin(a))*r;float qz=lin(q),qc=qz<z-.35?coc(qz):c;vec3 k=textureLod(t,q,lod).rgb;float g=smoothstep(r*.75,r*1.05,qc+.0002)*(1.+2.2*smoothstep(.8,3.,max(k.r,max(k.g,k.b))));s+=k*g;w+=g;}
     gl_FragColor=vec4(s/w,1.);}`);
 pOut = pass({ dof: { value: null }, dz: { value: null }, foc: { value: 8 }, dofK: { value: 1 }, tm: time, ex: { value: now.ex }, ao: { value: null }, apx: { value: new THREE.Vector2() }, t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, r: { value: null }, hurt: { value: 0 }, low: { value: 0 }, wash: { value: new Col(0) } }, `
   uniform sampler2D dof;uniform float dofK;${GLSL_COC}
@@ -363,7 +370,8 @@ function render() {
   const s = skyU.uSunD.value.clone().multiplyScalar(400).add(camera.position).project(camera);
   pRays.uniforms.t.value = blurs[0][1].texture; pRays.uniforms.s.value.set(s.x * .5 + .5, s.y * .5 + .5);
   pRays.uniforms.k.value = s.z < 1 ? smooth(1.9, .7, Math.max(Math.abs(s.x), Math.abs(s.y))) : 0; draw(pRays, rays);
-  { const q = pOut.uniforms; q.foc.value = lens.f; q.dofK.value = aoOn ? 1 : 0; q.dz = { value: main.depthTexture }; q.dof = { value: dofT.texture }; if (aoOn) { const d = pDof.uniforms; pCopy.uniforms.t.value = main.texture; draw(pCopy, dofA); d.t.value = dofA.texture; d.dz.value = main.depthTexture; d.foc.value = lens.f; d.asp.value = main.width / main.height; draw(pDof, dofT); } }
+  { const q = pOut.uniforms; q.foc.value = lens.f; q.dofK.value = 1; q.dz = { value: main.depthTexture }; q.dof = { value: dofT.texture }; { const d = pDof.uniforms; d.taps.value = aoOn ? 34 : 18; // fewer samples on a struggling phone, but never no lens at all
+    pCopy.uniforms.t.value = main.texture; draw(pCopy, dofA); d.t.value = dofA.texture; d.dz.value = main.depthTexture; d.foc.value = lens.f; d.asp.value = main.width / main.height; draw(pDof, dofT); } }
   Object.assign(pOut.uniforms, { ao: { value: aoT.texture }, apx: { value: new THREE.Vector2(1 / aoT.width, 1 / aoT.height) }, t: { value: main.texture }, b0: { value: blurs[0][1].texture }, b1: { value: blurs[1][1].texture }, b2: { value: blurs[2][1].texture }, r: { value: rays.texture } });
   draw(pOut, null); renderer.shadowMap.autoUpdate = true;
 }

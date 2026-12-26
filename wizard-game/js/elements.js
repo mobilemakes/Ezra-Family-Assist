@@ -175,7 +175,7 @@ const jetGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 48, true).translate(0, .5
 const elemMesh = (g, m, order = 9) => { const o = new THREE.Mesh(g, m); o.layers.set(1); o.renderOrder = order; return o; };
 // A bolt's body: a wobbling slug of water, or a white-hot core wrapped in live fire.
 function boltMesh(s) {
-  if (s.sch === 'water') return elemMesh(fxGeo.orb, waterMat('blob'));
+  if (s.sch === 'water') return elemMesh(fxGeo.orb, waterMat('blob')); if (s.sch === 'air') { const m = airMesh('blob', fxGeo.orb); m.userData.k = 1.5; return m; }
   const m = fxMesh('orb', fxGeo.orb, ...colors(s.sch)); if (s.sch === 'fire') { m.userData.k = .42; for (const o of [0, 1]) spr('burst', s.pos, { size: s.r * (o ? 1.9 : 2.5), life: .5, f0: 5, f1: 13, rot: rand(TAU), spin: o ? 5 : -4, stay: q => { if (!shots.includes(s)) return false; q.p.copy(s.pos); q.v.set(0, 0, 0); if (q.t > .42) q.t = .05; return true; } }); } return m;
 }
 // Standing flames that belong to a wall or a pool.
@@ -183,4 +183,4 @@ const hearth = (own, p, size, alive) => spr('flame', p, { size, life: 1e3, stay:
 // A breaking wave, bent round a barrel, crest leaning the way it runs.
 function waveGeo() { const g = new THREE.PlaneGeometry(13, 1, 48, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), s = p.getY(i) + .5, k = 1 - .30 * Math.pow(Math.abs(x) / 6.5, 2.2), a = lerp(4.75, .95, s), R = 1.65 * k; p.setXYZ(i, x, (1.75 + Math.sin(a) * 1.65) * k, .4 + Math.cos(a) * R * (s < .5 ? 1.25 : 1) - Math.abs(x) * .12); } g.computeVertexNormals(); return g; }
 // Frozen foes stand in a collar of ice that bursts when the hold breaks.
-function encase(e) { let f; const m = iceMesh('collar'); f = fx(m, 60, () => { const on = e.st.freeze && !e.dead; if (!on) { f && (f.dead = 1); e.ice = null; ELEM.ice(foot(e).add(v3(0, .6, 0)), 16, 4, { size: .3 }); return; } m.position.set(e.x, groundH(e.x, e.z) + e.y - .08, e.z); m.rotation.y = e.m.ph; const s = Math.max(.8, e.K.r * 1.5) * e.size, h = e.K.h * .62 * e.size * smooth(0, .18, f ? f.t : 0) + .02; m.scale.set(s, h, s); }); e.ice = f; }
+function encase(e) { let f; const m = iceMesh('collar'); f = fx(m, 60, () => { const on = e.st.freeze && !e.dead; if (!on) { f && (f.dead = 1); e.ice = null; ELEM.ice(foot(e).add(v3(0, .6, 0)), 16, 4, { size: .3 }); return; } m.position.set(e.x, baseH(e) + e.y - .08, e.z); m.rotation.y = e.m.ph; const s = Math.max(.8, e.K.r * 1.5) * e.size, h = e.K.h * .62 * e.size * smooth(0, .18, f ? f.t : 0) + .02; m.scale.set(s, h, s); }); e.ice = f; }

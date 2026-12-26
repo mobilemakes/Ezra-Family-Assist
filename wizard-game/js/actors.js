@@ -23,23 +23,25 @@ const clothVert = v => v.replace('#include <begin_vertex>', '#include <begin_ver
 const clothDepth = u => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = GLSL_CLOTH + clothVert(s.vertexShader); }; m.customProgramCacheKey = () => 'clothdepth'; return m; };
 // Photographed colour, pores and weave in the normal map, wear in its blue channel. Skin lets a little light through.
 function actorMat(map, nrm, o = {}) {
-  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: o.rim ?? .5 }, uGlow: { value: 1 }, uRim: rimColor, uEyeR: { value: new THREE.Vector4(...(o.eyeRect || [9, 9, 9, 9])) }, uEyeC: { value: new Col(o.eye || '#000').multiplyScalar(o.eyeK || 0) }, uWisp: { value: o.wisp || 0 }, uDyeR: { value: new THREE.Vector4(9, 9, 9, 9) }, uDye: { value: new Col('#fff') }, uTime: markU.uTime, uSway: { value: v3() }, uWind: { value: v3() }, uPh: { value: rand(TAU) } };
+  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: o.rim ?? .5 }, uGlow: { value: 1 }, uRim: rimColor, uEyeR: { value: new THREE.Vector4(...(o.eyeRect || [9, 9, 9, 9])) }, uEyeC: { value: new Col(o.eye || '#000').multiplyScalar(o.eyeK || 0) }, uWisp: { value: o.wisp || 0 }, uDyeR: { value: new THREE.Vector4(9, 9, 9, 9) }, uDye: { value: new Col('#fff') }, uTime: markU.uTime, uSway: { value: v3() }, uWind: { value: v3() }, uPh: { value: rand(TAU) }, uNra: { value: nraTex }, uFine: { value: o.fine || 30 } };
   const m = new THREE.MeshStandardMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(1.25, 1.25), alphaTest: .45, side: THREE.DoubleSide, envMapIntensity: 1.6 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vOP;\n' + GLSL_CLOTH + clothVert(s.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif(loose>.004){fold(position,loose);objectNormal=normalize(objectNormal-(clothGrad-objectNormal*dot(clothGrad,objectNormal)));}');
-    s.fragmentShader = 'varying vec3 vOP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uWisp,uTime;uniform vec3 uTint,uDisC,uRim,uEyeC;uniform vec4 uEyeR,uDyeR;uniform vec3 uDye;\n' + GLSL_NOISE + s.fragmentShader
+    s.fragmentShader = 'varying vec3 vOP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uWisp,uTime;uniform vec3 uTint,uDisC,uRim,uEyeC;uniform vec4 uEyeR,uDyeR;uniform vec3 uDye;uniform highp sampler2DArray uNra;uniform float uFine;\n' + GLSL_NOISE + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.;if(uDis>0.&&dn<uDis)discard;
         if(uWisp>0.){float w=smoothstep(.75,.0,vOP.y);if(fbm(vOP.xz*7.+vec2(vOP.y*3.-uTime*.9,uTime*.4))<w*.72)discard;}
         diffuseColor.rgb*=mix(vec3(1.),uDye,step(uDyeR.x,vMapUv.x)*step(vMapUv.x,uDyeR.z)*step(uDyeR.y,vMapUv.y)*step(vMapUv.y,uDyeR.w));
         diffuseColor.rgb=mix(diffuseColor.rgb*1.25,uTint,uTintA);
         float isEye=step(uEyeR.x,vMapUv.x)*step(vMapUv.x,uEyeR.z)*step(uEyeR.y,vMapUv.y)*step(vMapUv.y,uEyeR.w);`)
-      .replace('#include <roughnessmap_fragment>', 'vec3 nrx=texture2D(normalMap,vNormalMapUv).xyz;float roughnessFactor=clamp(nrx.b,.06,1.);')
+      .replace('#include <roughnessmap_fragment>', 'vec3 nrx=texture2D(normalMap,vNormalMapUv).xyz;float red=clamp((diffuseColor.r-diffuseColor.b)*3.,0.,1.);vec3 fin=mix(texture(uNra,vec3(vNormalMapUv*uFine,3.)).rgb,texture(uNra,vec3(vNormalMapUv*uFine*1.4,2.)).rgb,red);nrx.xy+=(fin.xy-.5)*.42;float roughnessFactor=clamp(nrx.b+(fin.b-.6)*.35-.04*red,.06,1.);diffuseColor.rgb*=1.-.55*min(1.,length(fin.xy-.5)*2.);')
       .replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(nrx.xy*2.-1.,0.);mapN.xy*=normalScale;mapN.z=1.;mapN=normalize(mapN);normal=normalize(tbn*mapN);')
       .replace('#include <emissivemap_fragment>', `
         float nv=clamp(dot(normalize(vViewPosition),normal),0.,1.),rim=pow(1.-nv,3.5);
-        float red=clamp((diffuseColor.r-diffuseColor.b)*3.,0.,1.);
+        #if NUM_DIR_LIGHTS>0
+        {float nl=dot(normal,directionalLights[0].direction);vec3 w=vec3(.6,.22,.12),sss=max(vec3(0.),(nl+w)/(1.+w))-max(0.,nl);totalEmissiveRadiance+=diffuseColor.rgb*sss*directionalLights[0].color*.13*red*(1.-uTintA);} // light bleeding through skin
+        #endif
         totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.015)+vec3(.05,.016,.008)*red*(1.-nv))*(1.-uTintA)+uRim*rim*uRimK*.12*(.35+diffuseColor.rgb)+vec3(uFlash)*(.4+.6*rim)+uEyeC*isEye;
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };

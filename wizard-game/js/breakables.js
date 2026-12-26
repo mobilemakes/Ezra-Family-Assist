@@ -100,7 +100,7 @@ function crater(x, z, r, depth) { stamp(x, z, r, (d, i, a, X, Z) => { const e = 
 // ---- damage. Every spell that touches the ground or a prop ends up here.
 const TOUGH = { earth: 1.5, storm: 1.2, fire: .8, water: .7, air: .8, ice: .8, light: .6, shadow: .9, summon: .8, alter: .5 };
 function strike(p, r, sch, dmg = 0, o = {}) {
-  if (game.mode === 'menu') return; const y = groundH(p.x, p.z), low = (p.y ?? y) - y < Math.max(1.6, r);
+  if (game.mode === 'menu') return; if (sch === 'fire' && saga.v.mode) stoke(p, r); if (trial.on) spellNear(p, r); const y = groundH(p.x, p.z), low = (p.y ?? y) - y < Math.max(1.6, r);
   if (low && !o.clean) { mark(sch, p.x, p.z, r, o.k); if (dmg > 9 && r > 1.2 && (sch === 'earth' || sch === 'fire' && r > 2.6 || sch === 'storm' && dmg > 15 || sch === 'shadow' && r > 4)) crater(p.x, p.z, r * .8, Math.min(.42, (sch === 'earth' ? .3 : .17) + dmg * .003)); if (sch === 'fire' && r > 1) creep(p.x, p.z, Math.min(3, r | 0)); if (sch === 'storm') conduct(p); }
   if (LAND.on) hitBlocks(p, r, sch, dmg);
   for (const g of [...props]) { if (g.dead) continue; const D = Math.hypot(g.x - p.x, g.z - p.z) - g.r; if (D > r || (p.y ?? y) - g.y > g.h + r) continue; if (sch === 'fire' && (g.type === 'tree' || g.type === 'pit')) ignite(g); if ((sch === 'water' || sch === 'ice') && (g.fire || g.lit)) { g.fire = 0; g.lit = 0; smoke(v3(g.x, g.y + 1, g.z), 6, '#dfe9ee', 1.4); } if (dmg > 2) hitProp(g, dmg * (g.flat ? low && r > 1 ? .75 : 0 : 1) * (1 - .5 * clamp(D / r, 0, 1)), p, sch); }

@@ -26,6 +26,7 @@ function landH(x, z) { const N = LAND.N, u = clamp((x + LAND.R) / LAND.S, 0, N -
 // Rubble piles up: how deep it lies on each square metre.
 function heapAt(x, z) { const W = LAND.R * 2, u = clamp(x + LAND.R - .5, 0, W - 1.001), v = clamp(z + LAND.R - .5, 0, W - 1.001), i = u | 0, j = v | 0, k = j * W + i, H = LAND.heap, a = H[k], b = H[k + 1], c = H[k + W], d = H[k + W + 1]; if (!(a | b | c | d)) return 0; const f = u - i, g = v - j; return ((a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + d * f) * g) * .005; }
 function groundH(x, z) {
+  if (LAND.sky) { const y = LAND.sky(x, z, 6); return y === null ? landH(x, z) : y; } // standing on an island
   if (LAND.on) return landH(x, z) - craterAt(x, z) + heapAt(x, z);
   const r = Math.hypot(x, z) || .001;
   let h = ((noise2(x * .06 + 9, z * .06 + 4) - .5) * 2 + (noise2(x * .21, z * .21) - .5) * .3) * smooth(7, 18, r);
@@ -191,7 +192,7 @@ function creatureMat(opt = {}) {
         #endif
         #endif
         vWP=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = 'uniform sampler2D uWarm;uniform float uWarmK;varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n#ifdef BLOCK\nvarying vec3 vBp,vBs;\n#endif\nfloat glz=1.;\n#ifdef ROAM\nuniform vec4 uRing;vec3 rn;\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_INSTANCING_COLOR)\n#define vColor diffuseColor.rgb*.3\n#endif\n' + GLSL_LAND
+    s.fragmentShader = 'uniform sampler2D uWarm;uniform float uWarmK;varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n#ifdef BLOCK\nvarying vec3 vBp,vBs;\n#endif\nfloat glz=1.;vec3 glit=vec3(0.);\n#ifdef ROAM\nuniform vec4 uRing;vec3 rn;\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_INSTANCING_COLOR)\n#define vColor diffuseColor.rgb*.3\n#endif\n' + GLSL_LAND
       + `const float LS[16]=float[16](${LAYER_SCALE.map(x => x.toFixed(3)).join()});\n` + GLSL_NOISE + GLSL_MARK + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.; if(uDis>0.&&dn<uDis)discard;
@@ -220,6 +221,8 @@ function creatureMat(opt = {}) {
         vec3 nx=texture(uNra,vec3(tp.zy,lay)).rgb,ny=texture(uNra,vec3(tp.xz,lay)).rgb,nz=texture(uNra,vec3(tp.xy,lay)).rgb;
         dN=vec3(0.,nx.g-.5,nx.r-.5)*tw.x+vec3(ny.r-.5,0.,ny.g-.5)*tw.y+vec3(nz.r-.5,nz.g-.5,0.)*tw.z;
         rgh=clamp(vSurf.y+(nx.b*tw.x+ny.b*tw.y+nz.b*tw.z-.6)*.55,.1,1.);
+        {float near=smoothstep(11.,2.,length(vViewPosition));vec2 fq=tw.x>.5?tp.zy:tw.y>.5?tp.xz:tp.xy;vec3 fn=texture(uNra,vec3(fq*4.3+.37,lay)).rgb;vec2 fg=(fn.rg-.5)*near;dN+=tw.x>.5?vec3(0.,fg.y,fg.x):tw.y>.5?vec3(fg.x,0.,fg.y):vec3(fg,0.);rgh=clamp(rgh+(fn.b-.6)*.4*near,.08,1.);
+        alb*=mix(1.12,.62,smoothstep(.04,.42,length(dN)));alb*=.82+.36*fbm(vOP.xz*.8+vOP.y*.9+4.);}
         if(lay==2.||lay==3.||lay==7.){ // skin and cloth: blotches, grime and pores, so nothing reads as moulded plastic
           float mo=fbm(vOP.xy*3.4+vOP.z*2.3+3.),fi=fbm(vOP.zy*11.+vOP.x*9.);alb=pow(alb*6.4,vec3(1.5))/6.4;
           alb*=mix(.55,1.35,mo)*mix(.8,1.15,fi);if(lay==2.)alb*=mix(vec3(1.12,.92,.86),vec3(.94,1.04,1.02),mo);
@@ -228,7 +231,11 @@ function creatureMat(opt = {}) {
         diffuseColor.rgb*=mix(vec3(1.),alb*6.4,1.-min(1.,vGlow));
         #ifdef BLOCK
         {vec3 e=(.5-abs(vBp))*vBs;float a=min(e.x,min(e.y,e.z)),c=max(e.x,max(e.y,e.z)),b=e.x+e.y+e.z-a-c;diffuseColor.rgb*=mix(lay==8.?.86:.62,1.,smoothstep(0.,.07,b));
-        if(vGlow>1.){vec3 q=abs(vBp)*vBs,g=abs(fract(vOP*2.6+vec3(.5))-.5);float ld=min(g.y,vBs.x>vBs.z?g.x:g.z),gl=smoothstep(.03,.075,ld);diffuseColor.rgb*=gl;glz=gl*(.45+.75*vn(floor(vOP.xy*2.6)+floor(vOP.z*2.6)));}}
+        if(vGlow>1.){vec3 q=abs(vBp)*vBs,g=abs(fract(vOP*2.6+vec3(.5))-.5);float ld=min(g.y,vBs.x>vBs.z?g.x:g.z),gl=smoothstep(.03,.075,ld);diffuseColor.rgb*=gl;float pn=vn(floor(vOP.xy*2.6)+floor(vOP.z*2.6)),ro=fbm(vOP.xy*1.7+vOP.z*1.7),fz=smoothstep(.19,.045,ld+(fbm((vOP.xy+vOP.zy)*9.)-.5)*.16)*gl; // old glass: a lit room behind it, frost creeping in from the leads
+        glz=gl*(.30+.55*pn+.75*smoothstep(.25,.75,ro))*(1.-.45*fz);diffuseColor.rgb=mix(diffuseColor.rgb*.55,vec3(.62,.70,.78),fz*.8);rgh=mix(.07+.05*pn,.62,fz);dN=vec3((pn-.5)*.10,(ro-.5)*.12,(pn-.5)*.10)+dN*fz*.5;}
+        else if(uWarmK>0.&&lay!=14.){ // years of weather: rain streaks, damp at the foot, snow blown against it
+          float hg=vWP.y-texture2D(uHgt,landUV(vWP.xz)).r,al=vWP.x+vWP.z,st=smoothstep(.48,.78,fbm(vec2(al*3.1,vWP.y*.42)))*(1.-abs(vON.y)),bl=fbm(vec2(al*.9,vWP.y*.8)+9.);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.62,.56),st*.75)*mix(.80,1.14,bl);
+          float dp=smoothstep(1.1,.1,hg+(bl-.5)*.9);diffuseColor.rgb*=1.-.38*dp;rgh=mix(rgh,rgh*.62,dp*.8);float dr=smoothstep(.17,.03,hg+(fbm(vec2(al*1.7,3.))-.5)*.34+(vn(vWP.xz*13.+vWP.y*11.)-.5)*.10)*step(-.2,hg);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.80),dr*.9);rgh=mix(rgh,.78,dr);dN*=1.-.6*dr;}}
         #endif
         vec4 mk=vec4(0.);float ember=0.;
         #ifdef WORLD
@@ -254,7 +261,9 @@ function creatureMat(opt = {}) {
         sc*=smoothstep(.02,.2,.25-mk.a)*mix(.82,1.,smoothstep(.3,.5,sn));
         #endif
         sc*=smoothstep(.5,.74,su+(sn-.5)*.3)*(1.-smoothstep(.1,.35,mk.r))*(1.-.75*smoothstep(.2,.6,mk.b));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.85)*(.84+.3*fbm(vWP.xz*3.1)),sc*.93);rgh=mix(rgh,.72,sc);dN*=1.-.7*sc;met*=1.-sc;}
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.85)*(.84+.3*fbm(vWP.xz*3.1)),sc*.93);rgh=mix(rgh,.72,sc);dN*=1.-.7*sc;met*=1.-sc;
+        if(sc>.05){float D=length(vViewPosition),nr=smoothstep(16.,2.,D);vec3 s1=texture(uNra,vec3(vWP.xz*.9,12.)).rgb,s2=texture(uNra,vec3(vWP.xz*3.7+.4,11.)).rgb;vec2 g=(s1.rg-.5)*.55+(s2.rg-.5)*.45*nr;dN+=vec3(g.x,0.,-g.y)*1.5*sc;diffuseColor.rgb*=mix(1.,1.07-.5*length(g),sc);
+          float k=exp2(floor(log2(190./max(D,.8))));vec2 q=vWP.xz*k,c=floor(q);float h=h21(c+.5),tw2=h21(c+77.);vec3 V=normalize(cameraPosition-vWP);float gl=pow(max(0.,sin(dot(V,vec3(h,tw2,1.-h))*70.+h*60.)),10.);glit=vec3(.8+.4*h,.95,1.2-.3*h)*step(.972,tw2)*gl*smoothstep(.45,.12,length(q-c-.5))*sc*smoothstep(26.,5.,D);}}
         #endif
         vec3 fairy=vec3(0.);
         #ifdef BLOCK
@@ -269,7 +278,7 @@ function creatureMat(opt = {}) {
       .replace('#include <normal_fragment_maps>', '\n#ifdef ROAM\nif(uRing.z>1.)normal=normalize(normalMatrix*rn);\n#endif\nnormal=normalize(normal+normalMatrix*dN*1.7*uBump);')
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
-        totalEmissiveRadiance+=vColor*(vGlow*uGlow*glz+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember+fairy;
+        totalEmissiveRadiance+=vColor*(vGlow*uGlow*glz+.03)*(1.-uTintA)+uRim*rim*uRimK*.26+glit*(.55+.5*uWarmK)+vec3(uFlash)+vec3(3.4,.75,.08)*ember+fairy;
         if(uWarmK>0.){float wm=texture2D(uWarm,vWP.xz/${(LAND.R*2).toFixed(1)}+.5).r;if(wm>.004)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.24)*wm*uWarmK*exp(-max(0.,vWP.y-texture2D(uHgt,landUV(vWP.xz)).r)*.2)*(.75+.25*dot(normal,normalize(vViewPosition)));}
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };

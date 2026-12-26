@@ -58,7 +58,7 @@ function stepFolk(dt, raw) {
       if (broke > 0 && md < 38 && !foe && Math.random() < .5) { f.scare = rand(2.5, 4.5); if (f.hail < 8 && md < 22 && !talked && hush < 0) { talked = 1; speak(f, GRUMBLE); } }
       f.scare = (f.scare || 0) - dt;
       if (foe && f.kind === 'guard' && !f.road) { // the watch stands and fights
-        dx = foe.x - f.x; dz = foe.z - f.z; f.to = null; f.mood = 'idle'; f.look = Math.atan2(dx, dz); const reach = 1.5 + foe.K.r; if (fd > reach) sp = 3.6; else { dx = dz = 0; if (f.swing < -.5) { f.swing = .8; f.m.act.slash.reset().play(); f.m.act.slash.timeScale = 1.4; f.hitAt = foe; } } if (f.hitAt && f.swing < .4) { const t = f.hitAt; f.hitAt = null; if (!t.dead && Math.hypot(t.x - f.x, t.z - f.z) < reach + 1) hurt(t, 7, 'earth', { from: f, push: 2 }); }
+        dx = foe.x - f.x; dz = foe.z - f.z; f.to = null; f.mood = 'idle'; f.look = Math.atan2(dx, dz); const reach = 1.5 + foe.K.r; if (fd > reach) sp = 3.6; else { dx = dz = 0; if (f.swing < -.5) { f.swing = .8; f.m.act.slash.reset().play(); f.m.act.slash.timeScale = 1.4; f.hitAt = foe; } } if (f.hitAt && f.swing < .4) { const t = f.hitAt; f.hitAt = null; if (!t.dead && Math.hypot(t.x - f.x, t.z - f.z) < reach + 1) hurt(t, t.siege ? 1.5 : 7, 'earth', { from: f, push: 2 }); }
       } else if (foe) { // away from it, bending toward you if you are near enough to help, and never out of the gate
         dx = (f.x - foe.x) / fd; dz = (f.z - foe.z) / fd; if (md < 30 && md > 4) { dx += mx / md * .7; dz += mz / md * .7; } const cx = f.p.x - f.x, cz = f.p.z - f.z, cd = Math.hypot(cx, cz) || 1, k = clamp(cd / f.p.r - .55, 0, 1) * 3; dx += cx / cd * k; dz += cz / cd * k; sp = fd < 9 ? 2.9 : 3.5; f.to = null; f.mood = 'cower'; if (fd < 12 && f.hail < 8 && !talked && hush < 0) { talked = 1; speak(f, YELP, '#ffd0a8'); }
       } else if (raid.p === f.p && f.kind !== 'guard' || f.scare > 0) { f.mood = 'cower'; f.to = null; }
@@ -84,19 +84,21 @@ function startRaid(p) {
 }
 const raiders = () => foes.filter(e => e.raid && !e.dead);
 function endRaid(won) {
+  if (raid.siege) return won ? keptFire(raid.siege) : leftFire(raid.siege);
   const p = raid.p; raid.p = null; raid.left.length = 0; raid.next = rand(150, 320); for (const e of raiders()) e.dead = 5; if (!won) return;
   raid.calm = 40; const all = folk.filter(f => f.p === p), ok = all.length - raid.hurt; game.score += 60 * raid.n + 10 * Math.max(0, ok); heal(30 + 2 * Math.max(0, ok)); player.mana = player.maxMana; banner(p.n + ' is safe', raid.hurt < 1 ? 'Nobody was hurt. The town cheers.' : `${ok} of ${all.length} unhurt. The rest will be on their feet soon.`); tone(523, 784, .7, 'triangle', .2, .8); for (const f of all) f.hail = rand(.5, 4); saveRoam();
 }
 function stepRaid(dt, raw) {
   const { x, z } = player.pos; raid.calm -= dt;
-  if (!raid.p) { const p = PLACES.find(p => isTown(p) && Math.hypot(p.x - x, p.z - z) < p.r + 45); if (p && raid.ready && !roam.act && !foes.some(e => !e.dead && !e.lair)) { if ((raid.next -= dt) < 0) startRaid(p); } return; }
-  const p = raid.p, d = Math.hypot(p.x - x, p.z - z); raid.t += dt; if (d > p.r + 170) { endRaid(0); banner(p.n, 'The raiders took what they wanted and left'); return; }
-  if (raid.left.length && raid.t > 2.5 && raiders().length < 7 && (raid.gap = (raid.gap || 0) - dt) < 0) { raid.gap = rand(.4, 1.1); let X, Z, g = 0; do { const a = raid.a + rand(-.5, .5), r = p.r + rand(6, 18); X = p.x + Math.sin(a) * r; Z = p.z + Math.cos(a) * r; if (g > 12) raid.a += .4; } while (g++ < 40 && (landH(X, Z) < -.5 || Math.hypot(X - x, Z - z) < 9 || brickAt(v3(X, landH(X, Z) + 1, Z), .8))); const e = spawnFoe(raid.left.shift(), X, Z); e.raid = 1; }
-  if (!raid.left.length && !raiders().length) endRaid(1);
+  if (!raid.p) { if (saga.v.mode) return; const p = PLACES.find(p => isTown(p) && Math.hypot(p.x - x, p.z - z) < p.r + 45); if (p && raid.ready && !roam.act && !foes.some(e => !e.dead && !e.lair)) { if ((raid.next -= dt) < 0) startRaid(p); } return; }
+  const p = raid.p, d = Math.hypot(p.x - x, p.z - z); raid.t += dt; if (d > p.r + 170) { const s = raid.siege; endRaid(0); if (!s) banner(p.n, 'The raiders took what they wanted and left'); return; }
+  if (raid.left.length && raid.t > 2.5 && raiders().length < 7 && (raid.gap = (raid.gap || 0) - dt) < 0) { raid.gap = rand(.4, 1.1); let X, Z, g = 0; do { const a = raid.a + rand(-.5, .5), r = p.r + rand(6, 18); X = p.x + Math.sin(a) * r; Z = p.z + Math.cos(a) * r; if (g > 12) raid.a += .4; } while (g++ < 40 && (landH(X, Z) < -.5 || Math.hypot(X - x, Z - z) < 9 || brickAt(v3(X, landH(X, Z) + 1, Z), .8))); const e = spawnFoe(raid.left.shift(), X, Z); e.raid = 1; if (raid.siege) { frost(e); e.siege = Math.random() < .6 ? 2 : 1; } }
+  if (!raid.left.length && !raiders().length && (!raid.siege || raid.siege.lit)) endRaid(1);
 }
 // ---- what a roaming foe may chase. Returns undefined to leave the choice as it is.
 function roamPrey(e) {
   const P = player.pos, d = Math.hypot(P.x - e.x, P.z - e.z);
+  if (e.siege && raid.siege) { const F = raid.siege; if (d < 8 || e.siege === 1 && d < 45) return; return { x: F.x, z: F.z, ally: F }; }
   if (e.raid) { let b = null, m = d < 9 || !folk.length ? d : d + 9; for (const f of folk) if (f.mood !== 'down') { const q = Math.hypot(f.x - e.x, f.z - e.z); if (q < m) { m = q; b = f; } } if (b) return { x: b.x, z: b.z, ally: b }; if (d > 60) return { x: raid.p?.x ?? P.x, z: raid.p?.z ?? P.z, ally: { hp: 1 } }; return; }
   if (!e.lair) return;
   if (townAt(P.x, P.z, 8)) return null; e.mad = e.hp < e.max || d < 17 ? 9 : (e.mad || 0) - .016; return e.mad > 0 ? undefined : null; // left alone, they leave you alone

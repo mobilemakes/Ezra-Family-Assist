@@ -60,7 +60,7 @@ function duelist(e, dt, q) { // returns how fast he means to walk
     if (e.wind <= 0) { const [n, s] = e.spell; e.warned = 0; RIVAL_SPELLS[n][2](e, s, wandOf(e), aimAt(e), q); if (n !== 'mend' && Math.random() < Math.min(.75, (e.lv - 5) * .1)) later(() => { if (!e.dead && !helpless(e.st) && game.mode === 'play') { const s2 = pick(e.schools); RIVAL_SPELLS[pick(['bolt', 'trio', 'fan', 'erupt'])][2](e, s2, wandOf(e), aimAt(e), q); } }, 320); e.cd = Math.max(.22, 1.65 / (1 + .09 * (e.lv - 1))) * RIVAL_SPELLS[n][1] * rand(.8, 1.25); e.lunge = .25; }
   } else if (e.guard <= 0 && (e.cd -= dt) < 0) { if (d > 22 && Math.random() < .5) e.cd = .3; else { e.spell = chooseSpell(e); e.wind = e.K.wind = RIVAL_SPELLS[e.spell[0]][0] * Math.max(.45, 1.1 - e.lv * .04); e.m.atkT = 0; if (e.spell[0] === 'mend') banner('', 'Your rival is healing. Stun them!'); } }
   if ((e.turn -= dt) < 0) { e.turn = rand(.9, 2.6); if (Math.random() < .65) e.side *= -1; }
-  const back = clamp((d - 8.5) * .4, -1, 1), sx = -nz * e.side * .85 + nx * back, sz = nx * e.side * .85 + nz * back, l = Math.hypot(sx, sz) || 1, u = Math.min(1, l) / l; e.x += sx * u * pace * dt; e.z += sz * u * pace * dt; if (Math.hypot(e.x, e.z) > 24) { e.x *= .995; e.z *= .995; }
+  const back = clamp((d - 8.5) * .4, -1, 1), sx = -nz * e.side * .85 + nx * back, sz = nx * e.side * .85 + nz * back, l = Math.hypot(sx, sz) || 1, u = Math.min(1, l) / l; e.x += sx * u * pace * dt; e.z += sz * u * pace * dt; if (!LAND.on && Math.hypot(e.x, e.z) > 24) { e.x *= .995; e.z *= .995; } if (e.home && Math.hypot(e.x - e.home.x, e.z - e.home.z) > e.home.r) { e.x += (e.home.x - e.x) * dt * .3; e.z += (e.home.z - e.z) * dt * .3; }
   return pace;
 }
 // Two spells that meet in the air burst against each other.

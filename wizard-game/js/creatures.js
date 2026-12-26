@@ -113,12 +113,13 @@ const foes = [];
 const level = () => game.roam ? 1 + (Math.max(1, game.wave * .7 + roam.free.size * .6) - 1) * .6 : game.wave;
 function spawnFoe(kind, x, z) {
   const n = level() - 1, champ = !game.roam && !game.learn && !KINDS[kind].boss && kind !== 'rival' && Math.random() < Math.min(.5, (n - 4) * .07), k0 = KINDS[kind], m = makeModel(kind), hp = k0.hp * Math.pow(1.145, n) * (champ ? 2.2 : 1), K = { ...k0, dmg: k0.dmg * (1 + .1 * n) * (champ ? 1.3 : 1), sp: k0.sp * Math.min(1.7, 1 + .03 * n), cd: k0.cd / (1 + .06 * n), wind: k0.wind / Math.min(1.8, 1 + .035 * n), ...(k0.ranged ? { ranged: { ...k0.ranged, sp: k0.ranged.sp * Math.min(1.8, 1 + .05 * n) } } : {}), ...(champ ? { n: 'Champion ' + k0.n, pts: k0.pts * 3 } : {}) };
-  const e = { kind, K, m, hp, max: hp, x, z, y: 0, vy: 0, kx: 0, kz: 0, st: {}, cd: rand(.5, 1.6), wind: 0, face: 0, size: K.boss ? 1.25 : champ ? 1.38 : rand(.92, 1.12), champ, born: 0, dead: 0, spin: 0, volley: 0 };
+  const e = { kind, K, m, hp, max: hp, x, z, y: 0, vy: 0, kx: 0, kz: 0, st: {}, cd: rand(.5, 1.6), wind: 0, face: 0, size: K.size ? K.size : K.boss ? 1.25 : champ ? 1.38 : rand(.92, 1.12), champ, born: 0, dead: 0, spin: 0, volley: 0 };
   m.root.position.set(x, groundH(x, z), z); m.mat.u.uDis.value = 1; m.mat.u.uDisC.value.set(champ ? '#ff5a2a' : '#a04aff'); if (champ) m.mat.color.set('#ff9a7a'); scene.add(m.root); foes.push(e);
   rune({ x, z }, K.boss ? 5 : 1.8, 'shadow', 1.2); puff('shadow', v3(x, groundH(x, z) + .5, z), 14, 2.5); return e;
 }
-const mid = e => v3(e.x, groundH(e.x, e.z) + e.y + (e.st.frog ? .3 : e.K.h * .55 * e.size) + e.m.hover, e.z);
-const foot = e => v3(e.x, groundH(e.x, e.z), e.z);
+const baseH = e => e.alt ?? groundH(e.x, e.z); // what it stands on, or how high it flies above the clouds
+const mid = e => v3(e.x, baseH(e) + e.y + (e.st.frog ? .3 : e.K.mid ?? e.K.h * .55 * e.size) + e.m.hover, e.z);
+const foot = e => v3(e.x, baseH(e), e.z);
 const helpless = s => s.freeze || s.stun || s.stone || s.gold || s.float || s.bubble;
 const HARD = ['frog', 'gold', 'banish', 'confuse', 'float', 'bubble', 'shrink']; // tricks a boss shrugs off
 function give(e, s, t) {
@@ -143,6 +144,7 @@ function hurt(e, d, sch, o = {}) {
     else if (sch === 'light' && s.hex) { d *= 1.7; delete s.hex; tag = 'Purged!'; }
     else if (sch === 'fire' && s.freeze) { d *= 1.5; delete s.freeze; give(e, 'wet', 5); tag = 'Thaw!'; }
   }
+  if (e.frost) { d *= sch === 'fire' ? 1.6 : sch === 'ice' ? .35 : 1; if (sch === 'fire' && !o.dot && !tag && Math.random() < .35) tag = 'Melted!'; } if (e.soft) d *= e.soft;
   if (o.st) for (let i = 0; i < o.st.length; i += 2) give(e, o.st[i], o.st[i + 1]);
   if (o.from && o.push) { const dx = e.x - o.from.x, dz = e.z - o.from.z, L = Math.hypot(dx, dz) || 1, k = o.push / (e.K.boss ? 6 : e.K.r > 1 ? 2.2 : 1); e.kx += dx / L * k; e.kz += dz / L * k; }
   if (o.lift && !e.K.boss) e.vy = Math.max(e.vy, o.lift / (e.K.r > 1 ? 1.6 : 1));
@@ -168,30 +170,30 @@ function quarry(e) {
   return best;
 }
 function foeHit(e, q) {
-  const K = e.K, dmg = K.dmg * (e.st.shrink ? .4 : 1), from = mid(e);
+  const K = e.K, dmg = K.dmg * (e.st.shrink ? .4 : 1), from = mid(e); if (q.ally?.hearth) burnLow(q.ally, dmg);
   if (K.ranged || e.volley) {
     const aim = q.me ? player.pos.clone().add(v3(0, -.35, 0)) : q.foe ? mid(q.foe) : v3(q.x, groundH(q.x, q.z) + 1, q.z); from.y += K.h * .2;
-    for (let i = 0; i < (e.volley || 1); i++) { const d = aim.clone().sub(from).normalize().applyAxisAngle(v3(0, 1, 0), e.volley ? (i - (e.volley - 1) / 2) * .22 : 0); shoot({ pos: from.clone(), dir: d, speed: (K.ranged || { sp: 14 }).sp, dmg, sch: e.volley ? 'fire' : 'shadow', r: .22, foe: 1, by: e, life: 4 }); }
+    for (let i = 0; i < (e.volley || 1); i++) { const d = aim.clone().sub(from).normalize().applyAxisAngle(v3(0, 1, 0), e.volley ? (i - (e.volley - 1) / 2) * .22 : 0); shoot({ pos: from.clone(), dir: d, speed: (K.ranged || { sp: 14 }).sp, dmg, sch: e.volley ? 'fire' : K.ranged.col || 'shadow', r: .22, foe: 1, by: e, life: 4, body: e.frost ? 'shard' : undefined }); }
     e.volley = 0; tone(300, 120, .3, 'sawtooth', .07); return;
   }
   const d = Math.hypot(q.x - e.x, q.z - e.z);
   if (K.slam) { const p = foot(e).add(v3(Math.sin(e.face) * 1.6, 0, Math.cos(e.face) * 1.6)); shock(p, K.reach + 1, 'earth'); smoke(p, 7, '#8a7a68', 1.4, 3); puff('earth', p, 16, 6); boom(.4); shake(.35); strike(p, K.boss ? 3 : 2, 'earth', K.boss ? 45 : 26); }
   if (d > K.reach + .9) return;
-  if (q.me && LAND.on && player.pos.y - 1.7 - groundH(e.x, e.z) - e.y > K.h + .6) return; // out of its reach
+  if (q.me && LAND.on && player.pos.y - 1.7 - baseH(e) - e.y > K.h + .6) return; // out of its reach
   if (q.me) hurtPlayer(dmg, e); else if (q.ally) { q.ally.hp -= dmg; if (q.ally.folk) { q.ally.ouch = .35; q.ally.m.mat.u.uFlash.value = .4; q.ally.m.act.hit.time = .08; } } else if (q.foe) hurt(q.foe, dmg * 2, 'alter', { dot: 1 });
 }
 function stepFoes(dt) {
   const t = time.value;
   for (let i = foes.length - 1; i >= 0; i--) {
     const e = foes[i], K = e.K, s = e.st, u = e.m.mat.u;
-    if (e.dead) { e.dead += dt; const fall = e.m.actor ? 1.25 : 0; if (e.m.actor) { poseActor(e.m, t, 0, 0, e.kind, e.size, 1); u.uFlash.value *= .8; e.y = Math.max(0, e.y - dt * 7); e.m.root.position.set(e.x, groundH(e.x, e.z) + e.y + e.m.hover * Math.max(0, 1 - e.dead * 2), e.z); } u.uDis.value = e.dead < fall ? 0 : clamp((e.dead - fall) / .9, .01, 1); if (e.dead > fall && Math.random() < .4) puff('fire', mid(e), 1, 1, { size: .2, type: 0, grav: -2 }); if (e.dead > .9 + fall) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) { scene.remove(e.frog.root); e.frog.mat.dispose(); } foes.splice(i, 1); } continue; }
+    if (e.dead) { e.dead += dt; const fall = e.m.actor ? 1.25 : 0; if (e.m.actor) { poseActor(e.m, t, 0, 0, e.kind, e.size, 1); u.uFlash.value *= .8; e.y = Math.max(0, e.y - dt * 7); e.m.root.position.set(e.x, baseH(e) + e.y + e.m.hover * Math.max(0, 1 - e.dead * 2), e.z); } u.uDis.value = e.dead < fall ? 0 : clamp((e.dead - fall) / .9, .01, 1); if (e.dead > fall && Math.random() < .4) puff('fire', mid(e), 1, 1, { size: .2, type: 0, grav: -2 }); if (e.dead > .9 + fall) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) { scene.remove(e.frog.root); e.frog.mat.dispose(); } foes.splice(i, 1); } continue; }
     e.born += dt; u.uDis.value = Math.max(0, 1 - e.born / .8);
     for (const k in s) if ((s[k] -= dt) <= 0) delete s[k];
     if (s.burn || s.hex) { e.dot = (e.dot || 0) + dt; if (e.dot > .5) { e.dot = 0; if (s.burn) { hurt(e, 3, 'fire', { dot: 1 }); puff('fire', mid(e), 3, 1.5, { spread: .4 }); } if (s.hex) { hurt(e, 2.5, 'shadow', { dot: 1 }); puff('shadow', mid(e), 2, 1); } if (e.dead) continue; } }
     // motion
     if (K.blink && !helpless(s) && Math.hypot(e.x - player.pos.x, e.z - player.pos.z) < 7) player.fx.cold = { t: .3 }; // its chill slows your mana
     const stuck = helpless(s), q = stuck || s.blind ? null : quarry(e); let sp = 0, dx = 0, dz = 0;
-    if (e.born < .7) { } else if (K.duel) { if (stuck) e.wind = 0; else sp = duelist(e, dt, q); } else if (e.wind > 0) {
+    if (e.born < .7) { } else if (K.duel || e.brain) { if (stuck) e.wind = 0; else sp = (e.brain || duelist)(e, dt, q); } else if (e.wind > 0) {
       e.wind -= dt; if (q) e.face += angDiff(Math.atan2(q.x - e.x, q.z - e.z), e.face) * Math.min(1, dt * 4);
       if (K.ranged && Math.random() < .5) puff('shadow', mid(e).add(v3(Math.sin(e.face) * .4, .6, Math.cos(e.face) * .4)), 1, 1, { size: .3 });
       if (e.wind <= 0) { if (q) foeHit(e, q); e.cd = K.cd * rand(.8, 1.3); e.lunge = .25; }
@@ -215,14 +217,14 @@ function stepFoes(dt) {
     }
     e.x += e.kx * dt; e.z += e.kz * dt; const f = Math.exp(-3.4 * dt); e.kx *= f; e.kz *= f;
     if (s.float || s.bubble) { e.y += ((e.loft || 2.1) + Math.sin(t * 2 + e.m.ph) * .25 - e.y) * dt * 3; e.vy = 0; } else if (e.y > 0 || e.vy > 0) { e.y += e.vy * dt; e.vy -= 17 * dt; if (e.y <= 0) { const v = -e.vy; e.y = 0; e.vy = 0; if (v > 8) { hurt(e, v * 1.1, 'earth', { dot: 1 }); smoke(foot(e), 4, '#8a7a68', 1); } } }
-    { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || .1, R = K.r + 1.5; if (L < R && game.mode === 'play') { e.x += ax / L * (R - L); e.z += az / L * (R - L); } } // never inside the camera
+    { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || .1, R = K.r + 1.5; if (L < R && game.mode === 'play' && !e.brain) { e.x += ax / L * (R - L); e.z += az / L * (R - L); } } // never inside the camera
     keepOut(e, K.r * .7, 40);
     for (const w of walls) blockAt(w, e);
     // looks
     let tc = null; for (const k in TINT) if (s[k]) { tc = TINT[k]; break; }
     if (tc) u.uTint.value.set(tc[0]); u.uTintA.value += ((tc ? tc[1] : 0) - u.uTintA.value) * Math.min(1, dt * 10); u.uFlash.value *= Math.exp(-14 * dt); u.uGlow.value = 1 + (e.wind > 0 ? 2.5 * (1 - e.wind / K.wind) : 0);
     e.scale = lerp(e.scale || 1, (s.shrink ? .45 : 1) * e.size, Math.min(1, dt * 8)); e.lunge = Math.max(0, (e.lunge || 0) - dt);
-    const r = e.m.root, y = groundH(e.x, e.z) + e.y; r.scale.setScalar(e.scale); r.position.set(e.x, y + e.m.hover * (1 + .25 * Math.sin(t * 2.2 + e.m.ph)), e.z); r.rotation.set(0, e.face, 0);
+    const r = e.m.root, y = baseH(e) + e.y; r.scale.setScalar(e.scale); r.position.set(e.x, y + e.m.hover * (1 + .25 * Math.sin(t * 2.2 + e.m.ph)), e.z); r.rotation.set(e.tiltX || 0, e.face, e.tiltZ || 0, 'YXZ');
     if (s.float || s.bubble) r.rotation.set(Math.sin(t + e.m.ph) * .5, e.face + t, Math.cos(t * .8 + e.m.ph) * .5);
     if (!stuck) { const mv = Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)) / Math.max(dt, .001); e.gait = lerp(e.gait || 0, Math.min(mv, 9), .2); pose(e.m, t, e.m.actor ? e.gait : sp, e.wind > 0 ? 1 - e.wind / K.wind : e.lunge * -2, e); } e.px = e.x; e.pz = e.z;
     if (s.frog && !e.frog) { e.frog = makeModel('frog'); scene.add(e.frog.root); } if (e.frog) { e.frog.root.visible = !!s.frog; e.frog.root.position.set(e.x, y + Math.abs(Math.sin(t * 6 + e.m.ph)) * .5, e.z); e.frog.root.rotation.y = e.face; e.frog.root.scale.setScalar(1.5); } r.visible = !s.frog;
@@ -232,13 +234,13 @@ function stepFoes(dt) {
 function keepOut(e, r, R) { if (LAND.on) return landKeep(e, r); for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
 
 // ---- the wand in your hand. It is built along +y, tip up; main.js tilts it forward.
-const staff = new THREE.Group(), staffMat = creatureMat({ rim: .25, tile: 9, bump: .7, side: THREE.DoubleSide });
+const staff = new THREE.Group(), staffMat = creatureMat({ rim: .25, tile: 11, bump: .55, side: THREE.DoubleSide });
 const staffBody = new THREE.Mesh(mergeParts([
-  [new THREE.CylinderGeometry(.0042, .0105, .33, 10), '#6e4326', { p: [0, .165, 0], m: 'bark', rough: .5 }], [new THREE.CylinderGeometry(.0125, .0155, .15, 10), '#3a2014', { p: [0, -.07, 0], m: 'bark', rough: .4 }],
+  [new THREE.CylinderGeometry(.0042, .0105, .33, 10), '#6e4326', { p: [0, .165, 0], m: 'wood', rough: .5 }], [new THREE.CylinderGeometry(.0125, .0155, .15, 10), '#3a2014', { p: [0, -.07, 0], m: 'wood', rough: .4 }],
   ...[[.004, .0165], [-.012, .014], [-.03, .0175], [.022, .013]].map(([y, r]) => [geo.ball, '#4a2c1a', { p: [0, y, 0], s: [r, .007, r], m: 'wood', rough: .35 }]), [geo.ball, '#3a2014', { p: [0, -.15, 0], s: [.019, .017, .019] }], [geo.torus, '#c9a04a', { p: [0, .012, 0], r: [1.57, 0, 0], s: [.0145, .0145, .02], g: .15 }],
 ]), staffMat);
 const gemMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a', fog: false }), gem = new THREE.Mesh(new THREE.OctahedronGeometry(.0065), gemMat); gem.position.y = .332;
 const halo = fxMesh('orb', fxGeo.orb, '#ff4d0d', '#ffc23a'); halo.position.y = .332; halo.scale.setScalar(.014);
-staffBody.receiveShadow = false; { const h = new THREE.Mesh(skinGeo('hand', false), actorMat(texOf(ASSET.img.hand_c, 1), texOf(ASSET.img.hand_n), { rim: .25 })); h.frustumCulled = false; h.receiveShadow = true; staff.add(h); staff.userData.cloth = h.material.u; }
+staffBody.receiveShadow = false; { const h = new THREE.Mesh(skinGeo('hand', false), actorMat(texOf(ASSET.img.hand_c, 1), texOf(ASSET.img.hand_n), { rim: .12, fine: 9 })); h.frustumCulled = false; h.material.normalScale.set(2.1, 2.1); h.receiveShadow = true; staff.add(h); staff.userData.cloth = h.material.u; }
 staff.add(staffBody, gem, halo); camera.add(staff);
 const staffTip = () => gem.getWorldPosition(v3());
