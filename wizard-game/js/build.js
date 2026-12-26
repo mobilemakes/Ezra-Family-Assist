@@ -76,7 +76,7 @@ function hitBlocks(p, r, sch, dmg) {
     if (Math.hypot(p.x - B.x, p.z - B.z) > B.R + r || y - r > B.top) continue; let any = 0;
     for (let cz = Math.floor((p.z - r) / 2); cz <= Math.floor((p.z + r) / 2); cz++) for (let cx = Math.floor((p.x - r) / 2); cx <= Math.floor((p.x + r) / 2); cx++) { const l = B.cells.get(cx * 4096 + cz); if (l) for (const i of l) { if (B.st[i] || B.vis[i] === blkT) continue; B.vis[i] = blkT; const d = gapTo(B, i, p.x, y, p.z); if (d > r) continue;
       const D = BV[B.K[i]]; if (sch === 'fire' && D[5] && Math.random() < .7) kindle(B, i); if (dmg <= 2) continue; any = 1; B.hp[i] -= dmg * BFORCE[sch] * (sch === 'fire' && D[5] || sch === 'air' && (D[0] === 9 || D[0] === 3) ? 1.6 : 1) * (1 - .55 * d / r); if (B.hp[i] <= 0) bust(B, i, p, 3 + Math.min(7, dmg * .12), dmg); else if (chips < 2 && d < .3 && dmg > 5) { chips++; const q = v3(p.x, y, p.z); chunks(q, 1, .13, D[6], D[7], { x: B.x, z: B.z }, 3); if (chips < 2) smoke(q, 1, D[7][0], .45, .6); } } }
-    if (any) unsettle(B);
+    if (any) { B.hitT = time.value; unsettle(B); }
   }
 }
 const unsettle = B => { if (!struct.dirty.has(B)) { struct.dirty.add(B); B.due = time.value + .07; } B.fresh = 0; if (B.over) { struct.dirty.add(B.over); B.over.due = time.value + .2; } };
