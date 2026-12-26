@@ -13,7 +13,7 @@ window.mkfoe=(k,d,s=0,hp)=>{const f=[-Math.sin(yaw),-Math.cos(yaw)],r=[Math.cos(
 window.castAt=(sch,g,e)=>{if(e)setTarget(e);setSchool(sch,false);player.mana=200;castT=0;cast(g)};
 window.ahead=(d,s=0)=>{const x=player.pos.x-Math.sin(yaw)*d+Math.cos(yaw)*s,z=player.pos.z-Math.cos(yaw)*d-Math.sin(yaw)*s;return v3(x,landH(x,z),z)}});
 const n=await p.evaluate(async src=>{window.S=(0,eval)('('+src+')');await S.setup();return Math.round(S.len*30)},SH[id]);
-for(let i=0;i<n;i++){const cap=i%ST===0;await p.evaluate(([i,cap])=>{FN=i;keepUp();S.step?.(i/30,i);tick(1/30);S.cam?.(i/30,i);if(cap)render()},[i,cap]);if(cap)await p.screenshot({path:`${D}/${String(i/ST).padStart(4,'0')}.jpg`,type:'jpeg',quality:ST>1?80:94})}
+for(let i=0;i<n;i++){if(i%30===0)console.log(id,i+'/'+n,((Date.now()-t0)/1000|0)+'s');const cap=i%ST===0;await p.evaluate(([i,cap])=>{FN=i;keepUp();S.step?.(i/30,i);tick(1/30);S.cam?.(i/30,i);if(cap){render();const g=renderer.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}},[i,cap]);if(cap)await p.screenshot({path:`${D}/${String(i/ST).padStart(4,'0')}.jpg`,type:'jpeg',quality:ST>1?80:94,timeout:400000})}
 fs.writeFileSync(`${D}/sfx.json`,JSON.stringify(await p.evaluate(()=>LOG)));
-}catch(e){console.log(id,'ERR',e.message.slice(0,700))}
-console.log(id,((Date.now()-t0)/1000|0)+'s',p.errs.filter(x=>!/GL Driver|deprec|ReadPix|Failed to load/.test(x)).slice(0,2).join('|'));await b.close()}process.exit()})()
+}catch(e){console.log(id,'ERR',e.message.slice(0,700));process.exitCode=1}
+console.log(id,((Date.now()-t0)/1000|0)+'s',p.errs.filter(x=>!/GL Driver|deprec|ReadPix|Failed to load/.test(x)).slice(0,2).join('|'));await b.close()}process.exit(process.exitCode)})()
