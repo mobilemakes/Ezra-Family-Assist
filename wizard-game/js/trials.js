@@ -39,7 +39,7 @@ function winTrial() {
   const m = new THREE.Mesh(STAR[0], solidMat); scene.add(m); fx(m, 2.6, q => { m.position.copy(p).add(v3(0, q < .7 ? .2 * Math.sin(q * 9) : 14 * Math.pow((q - .7) / .3, 2), 0)); m.scale.setScalar(.55 * smooth(0, .12, q) * (1 + .1 * Math.sin(q * 20))); m.rotation.y = q * 16; });
   for (let i = 0; i < 60; i++) P(p, rndDir(rand(2, 7)), { type: 3, col: pick(['#ffd873', '#fff1c0', '#ff9ab0', '#9fe0ff']), b: 3, size: rand(.3, .7), life: rand(.8, 1.8), drag: 1.6, grav: 1 }); chime(523, 659, 784, 1047, 1319); sfx('win', .9);
   const set = starsOf(t.s), gift = fresh && { 4: 'Your broom now trails gold', 8: 'Your broom now trails a rainbow', 12: 'Your broom has turned to gold' }[n]; banner(fresh ? 'You found a star!' : 'Well done!', gift || (fresh ? `${n} of 12. Look for it on the tree in Emberwick` : 'You already have this star')); bannerT = 4; dressTree();
-  if (fresh && !set.length) { v.pass[t.s] = 1; if (v.mode === 'stars') { v.mode = ''; saga.offered = 0; saga.wait = 9; } roam.won = 'Four stars found!'; later(() => { if (game.mode === 'play' && game.roam && !story.on && !trial.on) offerBoon(); }, 4200); } saveRoam();
+  const opens = gate(t.s) && !v.pass[t.s] && set.length === 4 - STARS_ASKED; if (fresh && (opens || !set.length)) { v.pass[t.s] = 1; if (v.mode === 'stars') { v.mode = ''; saga.offered = 0; saga.wait = 9; } roam.won = opens ? 'The next chapter is open!' : 'Four stars found!'; later(() => { if (game.mode === 'play' && game.roam && !story.on && !trial.on) offerBoon(); }, 4200); } saveRoam();
 }
 // one thing to tap or hit
 const target3 = (o, f) => { trial.things.push(Object.assign(o, { hit: f, mute: 0 })); return o; };
