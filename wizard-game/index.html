@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spellwake</title>
-<meta name="claude:search" content="A first-person wizard game played in the browser on a phone or computer. You move with a see-through thumb stick, tap foes to target them, and flick in eight directions to cast 100 spells across ten schools: fire, water, earth, air, lightning, ice, light, shadow, summoning and alteration. Waves of creatures attack in a painted 3D lakeside ruin at dusk, moonlight and dawn. An FPS, wave survival, spell-casting action game.">
+<meta name="claude:search" content="A first-person wizard game played in the browser on a phone or computer. You move with a see-through thumb stick, tap foes to target them, and swipe, tap or draw circles on a scribble pad to cast 100 spells across ten schools: fire, water, earth, air, lightning, ice, light, shadow, summoning and alteration. Waves of creatures attack in a painted 3D castle ground beside a lake at dusk, moonlight and dawn. An FPS, wave survival, spell-casting action game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600;700&display=swap">
 <style>
@@ -22,9 +22,10 @@ svg{width:1.6em;height:1.6em;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #boss{position:absolute;left:50%;top:calc(74px + var(--t));width:min(76vw,460px);transform:translateX(-50%);text-align:center;font:700 20px/1.2 "Grenze Gotisch",Grenze,serif}#boss .bar{height:10px}#bhp{background:linear-gradient(#ffd07a,#e8652a)}
 #stick{position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;border:2px solid #ffffff4d;background:radial-gradient(#ffffff08 40%,#ffffff24);opacity:.65;transition:opacity .2s}#stick.on{opacity:1}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffffff8c,#ffffff33);border:1.5px solid #ffffff80}
+#scrib{position:absolute;left:50%;bottom:calc(16px + var(--b));width:min(34vw,270px);height:min(36vh,150px);transform:translateX(-50%);border-radius:26px;border:2px solid #ffffff4d;background:radial-gradient(#ffffff1c,#ffffff0a);display:grid;place-items:center;opacity:.8;transition:border-color .15s,background .15s}#scrib svg{width:52px;height:52px;opacity:.38;stroke-width:1.3}#scrib.on{border-color:var(--c2);background:radial-gradient(#ffffff2e,#ffffff12);opacity:1}#scrib.on svg{opacity:0}
 #school{position:absolute;right:calc(20px + var(--r));bottom:calc(26px + var(--b));width:84px;height:84px;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-content:center;justify-items:center;background:radial-gradient(circle at 40% 30%,var(--c2),var(--c1) 62%);box-shadow:0 0 0 3px #fff6,0 0 34px var(--c1);color:#0a1c28;text-shadow:none;line-height:1}
 #school svg{width:36px;height:36px;stroke-width:2}#school b{font-size:14px}
-#say{position:absolute;left:0;right:0;bottom:calc(20% + var(--b));text-align:center;font:700 30px/1 "Grenze Gotisch",Grenze,serif;color:var(--c2);opacity:0;transform:translateY(8px);transition:.18s}#say.on{opacity:1;transform:none}#say.bad{font-size:22px;color:#ffd0c8}
+#say{position:absolute;left:0;right:0;bottom:calc(min(36vh,150px) + 28px + var(--b));text-align:center;font:700 30px/1 "Grenze Gotisch",Grenze,serif;color:var(--c2);opacity:0;transform:translateY(8px);transition:.18s}#say small{display:block;font:600 18px/1.3 Grenze,serif;color:#fff}#say.on{opacity:1;transform:none}#say.bad{font-size:22px;color:#ffd0c8}
 #banner{position:absolute;left:16px;right:16px;top:24%;text-align:center;opacity:0;transition:opacity .5s}#banner.on{opacity:1}#banner b{display:block;font:700 clamp(40px,11vw,68px)/1 "Grenze Gotisch",Grenze,serif;color:var(--sand)}#banner span{font-size:20px}
 #tip{position:absolute;left:16px;right:16px;top:calc(100px + var(--t));text-align:center;font-size:20px;font-weight:600;text-wrap:balance}
 #guide{position:absolute;left:50%;top:50%;--d:min(35vw,165px);opacity:0;transition:opacity .25s;font-weight:600}#guide.on{opacity:1}#guide>*{position:absolute;transform:translate(-50%,-50%)}
@@ -42,8 +43,9 @@ h1,h2{font-family:"Grenze Gotisch",Grenze,serif;font-weight:700;line-height:.95;
 dl{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}dt{font-size:16px}dd{margin:0;font:700 42px/1 "Grenze Gotisch",Grenze,serif;color:var(--sand)}
 #book{background:#0d2a3bf2;gap:12px}#book header{display:flex;align-items:center;justify-content:space-between;gap:12px}#tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}#tabs button{min-height:58px;border-radius:12px;color:var(--k);display:grid;place-content:center;justify-items:center;line-height:1;background:#ffffff12}#tabs span{font-size:15px;color:#fff}#tabs [aria-pressed=true]{background:var(--k);color:#0a1c28}#tabs [aria-pressed=true] span{color:#0a1c28}
 #list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 28px;align-content:start}#list li{display:flex;gap:14px;align-items:center;padding:9px 0}#list i{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:var(--k);background:#ffffff12;flex:none}#list .got i{background:var(--k);color:#0a1c28}#list b{font-size:21px;line-height:1.1}#list p{margin:0}#list small{font-size:15px;color:#b5d0dc}
+@media(orientation:portrait) and (max-width:640px){#scrib{left:148px;right:calc(92px + var(--r));width:auto;height:172px;transform:none}#school{width:68px;height:68px;right:calc(12px + var(--r));bottom:calc(68px + var(--b))}#school svg{width:28px;height:28px}#school b{font-size:13px}#say{bottom:calc(204px + var(--b))}}
 @media(max-width:640px){#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#tabs button{min-height:52px}}
-@media(max-height:500px){.screen{padding-block:calc(12px + var(--t)) calc(14px + var(--b))}h1{font-size:72px}.how{display:none}#banner{top:16%}#tip{top:calc(64px + var(--t))}#guide{--d:min(30vh,150px)}#guide span{left:calc(var(--x)*var(--d)*1.5)}#ring{--d:36vh;top:50%}#ring button{width:56px;height:56px}.mid{gap:12px}#boss{top:calc(12px + var(--t));width:36vw}#boons button{min-height:84px;padding:12px}#school{width:74px;height:74px;bottom:calc(16px + var(--b))}#tabs{grid-template-columns:repeat(10,minmax(0,1fr))}#tabs span{display:none}#tabs button{min-height:44px}}
+@media(max-height:500px){#scrib{height:118px;bottom:calc(12px + var(--b))}#say{bottom:calc(136px + var(--b));font-size:23px}#say small{font-size:15px}.screen{padding-block:calc(12px + var(--t)) calc(14px + var(--b))}h1{font-size:72px}.how{display:none}#banner{top:16%}#tip{top:calc(64px + var(--t))}#guide{--d:min(30vh,150px)}#guide span{left:calc(var(--x)*var(--d)*1.5)}#ring{--d:36vh;top:50%}#ring button{width:56px;height:56px}.mid{gap:12px}#boss{top:calc(12px + var(--t));width:36vw}#boons button{min-height:84px;padding:12px}#school{width:74px;height:74px;bottom:calc(16px + var(--b))}#tabs{grid-template-columns:repeat(10,minmax(0,1fr))}#tabs span{display:none}#tabs button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:linear-gradient(#1c4f7c,#e08a6a 65%,#ffc182);padding:24px}#load p{font-size:20px}
 </style></head><body>
@@ -54,20 +56,21 @@ dl{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin:0 0 14px}d
   <button id="pausebtn" data-do="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button>
   <div id="boss" hidden>The Hollow King<div class="bar"><i id="bhp"></i></div></div>
   <div id="tip"></div><div id="banner"></div><div id="guide"></div><div id="say" role="status"></div>
+  <div id="scrib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg></div>
   <div id="stick"><div id="knob"></div></div>
   <button id="school" aria-label="Change school of magic"></button>
 </div>
 <div id="wheel" hidden><div id="ring"></div></div>
-<div class="screen" id="menu"><div><h1>Spellwake</h1><p>One staff, ten schools, a hundred spells.</p></div>
+<div class="screen" id="menu"><div><h1>Spellwake</h1><p>One wand, ten schools, a hundred spells.</p></div>
   <div class="foot"><div class="how">
     <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="14" cy="10" r="3.500"/></svg>Left stick to move</div>
-    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.500"/></svg>Tap a foe or the ground</div>
-    <div><svg viewBox="0 0 24 24"><path d="M4 18C8 17 13 13 19 6M12 5.500l7 .5-.5 7"/></svg>Flick any way to cast</div></div>
-    <button class="go" data-do="play">Enter the ruins</button>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.500"/></svg>Tap a foe to target it</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 18C8 17 13 13 19 6M12 5.500l7 .5-.5 7"/></svg>Draw on the pad to cast</div></div>
+    <button class="go" data-do="play">Enter the grounds</button>
     <div class="row"><button class="alt" data-do="book">Spellbook</button><button class="alt" data-do="sound"></button></div><p id="best"></p></div></div>
-<div class="screen mid" id="pause" hidden><h2>Paused</h2><p>Flick fast to cast, drag slowly to look. Lock on and spells focus on that foe; with no lock they spread wide. On a computer: WASD to move, 1 to 0 for schools, Tab to change target.</p><button class="go" data-do="resume">Keep playing</button><div class="row"><button class="alt" data-do="book">Spellbook</button><button class="alt" data-do="sound"></button><button class="alt" data-do="menu">Leave</button></div></div>
+<div class="screen mid" id="pause" hidden><h2>Paused</h2><p>Swipe on the pad to cast. Tap it for the quick spell, or draw a circle for the area spell. Drag anywhere else to look. Lock on and spells focus on that foe; with no lock they spread wide. On a computer: WASD to move, flick the mouse anywhere to cast, 1 to 0 for schools, Tab to change target.</p><button class="go" data-do="resume">Keep playing</button><div class="row"><button class="alt" data-do="book">Spellbook</button><button class="alt" data-do="sound"></button><button class="alt" data-do="menu">Leave</button></div></div>
 <div class="screen mid" id="boon" hidden><h2 id="cleared"></h2><p>Choose one gift.</p><div id="boons"></div></div>
-<div class="screen mid" id="over" hidden><h2>Your light goes out</h2><div id="result"></div><button class="go" data-do="play">Rise again</button><div class="row"><button class="alt" data-do="menu">Main menu</button></div></div>
+<div class="screen mid" id="over" hidden><h2>Your light goes out</h2><div id="result"></div><button class="go" data-do="play">Try again</button><div class="row"><button class="alt" data-do="menu">Main menu</button></div></div>
 <div class="screen" id="book" hidden><header><h2>Spellbook</h2><span id="count"></span><button class="alt" data-do="back">Close</button></header><div id="tabs"></div><ul id="list"></ul></div>
 <div id="load"><h1>Spellwake</h1><p id="loadmsg">Growing the forest</p></div>
 <script>addEventListener('error',function(e){var m=document.getElementById('loadmsg');if(m&&(e.message||(e.target&&e.target.src)))m.textContent='The game could not start. It needs WebGL 2 and an internet connection.'},true)</script>

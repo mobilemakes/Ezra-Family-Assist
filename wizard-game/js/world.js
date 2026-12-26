@@ -214,12 +214,27 @@ const stone = ['#8d8a86', '#7b7a7c', '#9a958c', '#6f7076'];
 }
 const plaza = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 plaza.position.y = groundH(0, 0) + .13; scene.add(plaza);
-const isles = [[-46, 24, -95, 9], [58, 32, -110, 12], [80, 26, 20, 9], [-75, 30, 45, 11]].map(([x, y, z, s], i) => {
-  const m = new THREE.Mesh(mergeParts([
-    [lumpy(2, .5, i * 3), '#6d6470', { s: [1, .45, 1], flat: 1 }], [new THREE.ConeGeometry(.8, 1.7, 9, 4), '#5a5464', { p: [0, -.85, 0], r: [Math.PI, i, 0], flat: 1 }], [geo.blob, '#5f8a4a', { p: [0, .3, 0], s: [.95, .2, .95] }],
-    [geo.taper, '#4a3428', { p: [.2, .7, 0], s: [.05, .7, .05] }], [geo.blob, '#dd8a40', { p: [.2, 1.1, 0], s: [.4, .3, .4] }], [geo.blob, '#c9603c', { p: [-.35, .75, .2], s: [.25, .22, .25] }],
-    [geo.oct, '#59e6ff', { p: [-.1, -1.9, 0], s: [.1, .35, .1], g: 2.5 }], [geo.oct, '#59e6ff', { p: [.4, -1.2, .2], r: [0, 0, .4], s: [.07, .25, .07], g: 2.5 }]]), propMat);
-  m.position.set(x, y, z); m.scale.setScalar(s); m.userData.y = y; scene.add(m); return m;
+// ---- the castle across the lake
+{
+  const p = [], wall = ['#6e6a72', '#625e68', '#7a747a'], roof = ['#34405a', '#2b3650'], lit = '#ffc56a'; let n = 0;
+  const tower = (x, z, r, h, y = 0, cap = r * 2.6) => {
+    p.push([geo.cyl, wall[n++ % 3], { p: [x, y + h / 2, z], s: [r, h, r] }], [geo.cyl, wall[n % 3], { p: [x, y + h, z], s: [r * 1.2, r * .5, r * 1.2] }], [geo.cone, roof[n % 2], { p: [x, y + h + r * .25 + cap / 2, z], s: [r * 1.3, cap, r * 1.3] }]);
+    for (let j = 0; j < h / 2.4; j++) if (hash2(n, j) > .25) p.push([geo.box, lit, { p: [x + (hash2(j, n) - .5) * r, y + 1.6 + j * 2.3, z + r * .93], s: [r * .16 + .1, .9, .25], g: 2.6 }]);
+  };
+  const hall = (x, z, w, h, d, y = 0) => {
+    p.push([geo.box, wall[n++ % 3], { p: [x, y + h / 2, z], s: [w, h, d] }], [new THREE.CylinderGeometry(.01, .72, 1, 4, 1).rotateY(Math.PI / 4), roof[n % 2], { p: [x, y + h + d * .4, z], s: [w * 1.04, d * .8, d * 1.1], flat: 1 }]);
+    for (let i = 0; i < w / 1.7; i++) p.push([geo.box, lit, { p: [x - w / 2 + .9 + i * 1.7, y + h * .55, z + d / 2], s: [.55, h * .45, .25], g: 2.2 }]);
+  };
+  p.push([lumpy(3, .55, 4), '#4d4a55', { p: [0, -7, 0], s: [25, 14, 15], flat: 1 }], [lumpy(2, .5, 9), '#565260', { p: [17, -8, 3], s: [13, 10, 10], flat: 1 }]);
+  hall(-3, 2, 17, 7, 6, 3); hall(10, 0, 11, 6, 5, 2); hall(-1, -4, 12, 12, 6, 4);
+  tower(-13, 2, 2.4, 15, 1); tower(6, 3, 2, 14, 2); tower(16.500, 1, 2.2, 12, 1); tower(-6, -4, 2.7, 23, 3, 9); tower(3, -6, 3.2, 28, 3, 11); tower(11, -5, 1.9, 19, 2); tower(-17, -2, 1.7, 10, 0); tower(-1.500, 4, 1.2, 12, 3); tower(5.800, -3, 1.1, 25, 5); tower(22, 3, 1.5, 7, -1);
+  p.push(...[0, 1, 2, 3].map(i => [geo.box, wall[i % 3], { p: [27 + i * 4.5, -3.500, 3], s: [.9, 7, 1.6] }]), [geo.box, wall[0], { p: [33, .3, 3], s: [19, .9, 2] }]);
+  const m = new THREE.Mesh(mergeParts(p), creatureMat({ rim: .3 })); m.position.set(-34, 5, -88); m.rotation.y = .28; m.frustumCulled = false; scene.add(m);
+}
+// ---- candles that hang in the air over the plaza
+const candles = [0, 1, 2].map(k => {
+  const p = []; for (let i = 0; i < 14; i++) { const a = hash2(i, k) * TAU, r = 3 + hash2(k, i) * 12, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 3.7 + hash2(i + 9, k) * 3; p.push([geo.cyl, '#f3e8cf', { p: [x, y, z], s: [.055, .5, .055], g: .25 }], [geo.oct, '#ffb347', { p: [x, y + .36, z], s: [.045, .12, .045], g: 5 }]); }
+  const m = new THREE.Mesh(mergeParts(p), propMat); scene.add(m); return m;
 });
 
 // ---- time of day

@@ -142,7 +142,7 @@ function stepAllies(dt) {
     if (a.fly) { a.vx = lerp(a.vx || 0, dx * D.sp, dt * 1.7); a.vz = lerp(a.vz || 0, dz * D.sp, dt * 1.7); a.x += a.vx * dt; a.z += a.vz * dt; a.face += angDiff(Math.atan2(a.vx, a.vz), a.face) * Math.min(1, dt * 5); const w = !D.breath && e && d < 5 ? 1.2 : a.fly; a.h = lerp(a.h ?? a.fly, w, dt * 3); }
     else { if (d > stop && D.sp) { a.x += dx * D.sp * dt; a.z += dz * D.sp * dt; sp = D.sp; } if (d > .5) a.face += angDiff(Math.atan2(dx, dz), a.face) * Math.min(1, dt * 8); keepOut(a, .4, 39); }
     const y = groundH(a.x, a.z) + (a.h || 0), pos = v3(a.x, y + 1.2, a.z);
-    if (D.heal && a.cd < 0) { a.cd = D.cd; heal(D.heal); lightning(pos, player.pos.clone().add(v3(0, -.4, 0)), 'light', .03, .5); puff('light', pos, 8, 1.5); }
+    if (D.heal && a.cd < 0) { a.cd = D.cd; heal(D.heal); for (const f of near(a, 13)) if (f.K.blink) { hurt(f, 12, 'light'); lightning(pos, mid(f), 'light', .04, .4); } lightning(pos, player.pos.clone().add(v3(0, -.4, 0)), 'light', .03, .5); puff('light', pos, 8, 1.5); }
     else if (e && a.cd < 0 && d < D.reach + e.K.r && a.t > .6) {
       a.cd = D.cd; a.lunge = .25;
       if (D.shot) { const o = pos.clone().add(v3(0, .4, 0)); shoot({ pos: o, dir: mid(e).sub(o), speed: 20, sch: D.shot, dmg: D.dmg, r: .2, st: D.st }); }
@@ -158,7 +158,7 @@ function stepAllies(dt) {
 // ---- the hundred. Ten schools, ten gestures each.
 // Gesture keys: T tap a foe · G tap the ground · eight swipe directions.
 const GEST = ['T', 'G', 'U', 'UR', 'R', 'DR', 'D', 'DL', 'L', 'UL'];
-const GNAME = { T: 'Tap a foe', G: 'Tap the ground', U: 'Swipe up', UR: 'Swipe up-right', R: 'Swipe right', DR: 'Swipe down-right', D: 'Swipe down', DL: 'Swipe down-left', L: 'Swipe left', UL: 'Swipe up-left' };
+const GNAME = { T: 'Tap a foe or the pad', G: 'Tap the ground or draw a circle', U: 'Swipe up', UR: 'Swipe up-right', R: 'Swipe right', DR: 'Swipe down-right', D: 'Swipe down', DL: 'Swipe down-left', L: 'Swipe left', UL: 'Swipe up-left' };
 // Focused on a target it is one strong hit; with no target it fans out and each hit is weaker.
 const fire = (c, o) => { const n = (o.n || 1) * (c.tgt ? 1 : o.wide || 3), sp = o.spread || .13; for (let i = 0; i < n; i++) { const d = c.dir.clone().applyAxisAngle(v3(0, 1, 0), (i - (n - 1) / 2) * sp); shoot({ pos: c.o.clone(), dir: d, speed: 26, sch: c.s, r: .22, ...o, n: 0, dmg: o.dmg * (c.tgt || o.wide === 1 ? 1 : .55), home: o.home ?? (c.tgt ? 5 : 0), to: c.tgt }); } };
 const B = c => c.tgt ? 1 : 1.3; // broad casts cover more ground
@@ -267,7 +267,7 @@ const SPELLS = {
     R: ['Fire Imps', 'Two imps lob embers for you.', 22, c => summon('imp', c.ahead(3), 2)],
     DR: ['Grove Treant', 'A walking tree that roots what it hits.', 26, c => summon('treant', c.ahead(4))],
     D: ['Stone Golem', 'A guardian that foes attack first.', 28, c => summon('golem', c.ahead(3))],
-    DL: ['Moon Stag', 'A gentle stag that heals you.', 24, c => summon('stag', c.ahead(3))],
+    DL: ['Silver Stag', 'A guardian of light. It heals you and drives off wraiths.', 24, c => summon('stag', c.ahead(3))],
     L: ['Firefly Swarm', 'A dozen lights sting on their own.', 18, c => { for (let i = 0; i < 12; i++) later(() => shoot({ pos: c.o.clone(), dir: c.dir.clone().add(rndDir(.9)), speed: 11, home: 5, sch: 'summon', dmg: 7, r: .1, life: 6 }), i * 60); }],
     UL: ['Emerald Dragon', 'Call the dragon. Stand back.', 48, c => { summon('dragon', c.ahead(-6)); shake(.6); boom(.7); game.wash('#0a5a3a'); }],
   },
@@ -284,6 +284,20 @@ const SPELLS = {
     UL: ['Toad Curse', 'Every nearby foe becomes a toad.', 36, c => (c.tgt ? near(foot(c.tgt), 6) : c.front(18)).forEach(e => give(e, 'frog', 6))],
   },
 };
+// What you say when you cast, in the order of GEST.
+const WORDS = {
+  fire: 'Incendio|Bombarda|Confringo|Fenix Volare|Flagellum Ignis|Magma Fluere|Cinis Circum|Murus Ignis|Draco Spiritus|Caelum Ardens',
+  water: 'Aqua Iacto|Fons Erumpo|Unda Maxima|Pluvius|Fluctus Traho|Vortex Aquae|Fons Vitae|Nebulus|Aguamenti|Bulla Carcer',
+  earth: 'Saxum Iacto|Spina Terrae|Saxum Volvo|Lapis Pluvia|Terra Findo|Arena Vorax|Cutis Petrae|Murus Terrae|Petrificus Totalus|Terra Tremor',
+  air: 'Diffindo|Alarte Ascendare|Depulso|Turbo Maxima|Luna Ventus|Aer Quietus|Ascendio|Accio|Ventus Passus|Ventus Gladii',
+  storm: 'Stupefy|Tonitrus|Fulmen|Tempestas|Fulgur Catena|Campus Fulgur|Fulgur Passus|Murus Fulgur|Orbis Fulgur|Ira Caeli',
+  ice: 'Glacius|Gelu Nova|Hasta Glacies|Grando|Flabellum Gelu|Glacies Nigra|Lorica Gelu|Murus Glacies|Spiritus Gelu|Glacius Maxima',
+  light: 'Radius Lux|Lumos Solem|Radius Solis|Stella Cadens|Prisma Lux|Terra Sancta|Episkey|Protego|Lumos Maxima|Aurora Omnis',
+  shadow: 'Maledicto|Flos Noctis|Globus Nox|Corvus Oppugno|Falx Umbrae|Manus Umbrae|Nox Velamen|Vorago|Vitam Haurio|Nox Aeterna',
+  summon: 'Spiritus Volo|Crystallum Surge|Lupus Evoco|Accipiter Evoco|Ignis Gemini|Arbor Vivo|Piertotum Locomotor|Expecto Patronum|Lumen Examen|Draco Evoco',
+  alter: 'Reducio|Levicorpus|Exsilium|Wingardium Leviosa|Aurum Tactus|Arresto Momentum|Geminio|Locus Muto|Confundo|Rana Verto',
+};
+for (const k in WORDS) WORDS[k].split('|').forEach((w, i) => { SPELLS[k][GEST[i]][4] = w; });
 function zap(c, e, d) { const end = e ? mid(e) : c.o.clone().addScaledVector(c.dir, 18); lightning(c.o, end, 'storm', .05, .22); flash(end, '#aab8ff', 50, .2); puff('storm', end, 7, 4); if (e) hurt(e, d, 'storm'); }
 function chain(c, n, d) { let from = c.o, seen = new Set(), e = c.tgt || c.pickSome(1)[0]; if (!e) return zap(c, null); (function hop() { if (!e || n-- <= 0) return; seen.add(e); const m = mid(e), at0 = foot(e); lightning(from, m, 'storm', .08, .35); puff('storm', m, 8, 4); flash(m, '#aab8ff', 60, .25); tone(1200, 200, .12, 'square', .05); hurt(e, d, 'storm', { st: ['stun', .4] }); from = m; e = near(at0, 9).filter(f => !seen.has(f))[0]; later(hop, 80); })(); }
 function orbZap(c) { const s = shoot({ pos: c.o.clone(), dir: c.dir.clone().setY(c.tgt ? c.dir.y : 0), speed: 5.5, sch: 'storm', dmg: 14, r: .5, pierce: 1, life: 5, aoe: 4 }); const go = () => { if (!shots.includes(s)) return; near(s.pos, 6.5).slice(0, 3).forEach(e => { lightning(s.pos.clone(), mid(e), 'storm', .04, .2); hurt(e, 6, 'storm'); }); later(go, 330); }; go(); }

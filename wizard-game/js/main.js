@@ -50,8 +50,8 @@ function cast(g, pt) {
   if (game.mode !== 'play' || castT > 0) return;
   const s = SPELLS[school][g], t = target && !target.dead && g !== 'G' ? target : null;
   if (player.mana < s[2]) { say('Not enough mana', 1); tone(140, 110, .15, 'square', .06); return; }
-  player.mana -= s[2]; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; castSound[school](); say(s[0]); guideT = 0;
-  const S = SCHOOL[school], tip = staffTip(); puff(school, tip, 9, 1.6, { size: .1, spread: .03 }); flash(tip, S.c1, 22, .3);
+  player.mana -= s[2]; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; castSound[school](); say(s[4], 0, s[0]); guideT = 0;
+  const S = SCHOOL[school], tip = staffTip(); puff(school, tip, 9, 1.4, { size: .06, spread: .02 }); flash(tip, S.c1, 22, .3);
   s[3](context(t, pt)); game.casts = (game.casts || 0) + 1;
   const id = school + g; if (!known.has(id)) { known.add(id); store.set('known', [...known]); }
 }
@@ -66,7 +66,21 @@ function drawGuide() { $('guide').innerHTML = ORDER.map(g => { const [x, y] = DI
 
 // ---- input: a thumb stick on the left, everything else reads as look, tap or flick
 const keys = {}, touch = new Map(), stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, pad = $('pad');
-const stickHome = () => [Math.max(92, innerWidth * .13), innerHeight - (innerWidth > innerHeight ? 104 : 150)];
+const stickHome = () => innerWidth > innerHeight ? [Math.max(92, innerWidth * .13), innerHeight - 104] : [78, innerHeight - 112];
+// The scribble pad reads the shape of a stroke, never its speed: a dot, a loop, or one of eight directions.
+const onScrib = (x, y) => { const r = $('scrib').getBoundingClientRect(); return x > r.left - 6 && x < r.right + 6 && y > r.top - 6; };
+function readStroke(path) {
+  let turn = 0, a0 = null, q = path[0], far = 0; const [x0, y0] = q, [x1, y1] = path.at(-1);
+  for (const p of path) { far = Math.max(far, Math.hypot(p[0] - x0, p[1] - y0)); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 7) continue; const a = Math.atan2(p[1] - q[1], p[0] - q[0]); if (a0 !== null) turn += angDiff(a, a0); a0 = a; q = p; }
+  if (far < 13) return 'T'; if (Math.abs(turn) > 4.2) return 'G'; if (Math.hypot(x1 - x0, y1 - y0) < 20) return null;
+  return ORDER[(Math.round(Math.atan2(y0 - y1, x1 - x0) / (Math.PI / 4)) + 8) % 8];
+}
+function castStroke(g) {
+  if (g === 'T' && (!target || target.dead)) { // nothing locked: take the nearest foe you can see
+    const f = foes.filter(e => { if (e.dead || e.born < .3) return false; const s = screenOf(mid(e)); return s.front && Math.abs(s.nx) < 1; }).sort((a, b) => mid(a).distanceTo(player.pos) - mid(b).distanceTo(player.pos))[0]; if (!f) { say('No foe in sight', 1); return; } setTarget(f);
+  }
+  cast(g, g === 'G' && target && !target.dead ? foot(target) : undefined);
+}
 function moveVec() { let x = stick.x + ((keys.KeyD || 0) - (keys.KeyA || 0)), y = stick.y + ((keys.KeyS || 0) - (keys.KeyW || 0)); const L = Math.hypot(x, y); return L > 1 ? [x / L, y / L] : [x, y]; }
 function placeStick() { const [hx, hy] = stick.id === null ? stickHome() : [stick.cx, stick.cy]; $('stick').style.transform = `translate(${hx}px,${hy}px)`; $('knob').style.transform = `translate(${stick.x * 44}px,${stick.y * 44}px)`; $('stick').classList.toggle('on', stick.id !== null); }
 pad.addEventListener('pointerdown', ev => {
@@ -74,13 +88,16 @@ pad.addEventListener('pointerdown', ev => {
   const x = ev.clientX, y = ev.clientY, [hx, hy] = stickHome(), mouse = ev.pointerType === 'mouse';
   const inZone = mouse ? Math.hypot(x - hx, y - hy) < 70 : x < innerWidth * .42 && y > innerHeight * (innerWidth > innerHeight ? .35 : .55);
   const p = { x0: x, y0: y, x, y, t0: performance.now(), tm: 0, mode: 'new', path: [[x, y]], far: 0 }; touch.set(ev.pointerId, p);
+  if (onScrib(x, y)) { p.mode = 'draw'; $('scrib').classList.add('on'); return; }
+  p.mouse = mouse;
   if (inZone && stick.id === null) { stick.id = ev.pointerId; p.mode = 'stick'; stick.cx = x; stick.cy = y; placeStick(); }
 });
 pad.addEventListener('pointermove', ev => {
   const p = touch.get(ev.pointerId); if (!p) return; const x = ev.clientX, y = ev.clientY, t = performance.now(), dx = x - p.x, dy = y - p.y, D = Math.hypot(x - p.x0, y - p.y0); p.far = Math.max(p.far, D);
   if (p.mode === 'stick') { let sx = (x - stick.cx) / 46, sy = (y - stick.cy) / 46; const L = Math.hypot(sx, sy); if (L > 1) { sx /= L; sy /= L; } stick.x = sx; stick.y = sy; placeStick(); return; }
+  if (p.mode === 'draw') { p.path.push([x, y]); p.x = x; p.y = y; const g = readStroke(p.path); if (g && g !== p.g) { p.g = g; guideT = 0; say(SPELLS[school][g][4], 0, SPELLS[school][g][0]); } sayT = 9; return; }
   if (!p.tm && D > 2) p.tm = t - 8;
-  if (p.mode === 'new' && D > 14) { p.mode = D / Math.max(1, t - p.tm) > .5 ? 'flick' : 'look'; } // speed decides: quick is a spell, slow is a look
+  if (p.mode === 'new' && D > 14) { p.mode = p.mouse && D / Math.max(1, t - p.tm) > .5 ? 'flick' : 'look'; } // a finger here always looks; a quick mouse flick also casts
   if (p.mode === 'flick') { p.path.push([x, y]); if (t - p.tm > 480) p.mode = 'look'; }
   if (p.mode === 'look') { const k = .0062; yaw -= dx * k; pitch = clamp(pitch - dy * k * .8, -.9, 1.1); if (target) { pulled += Math.abs(dx); if (pulled > 110) setTarget(null); } }
   p.x = x; p.y = y;
@@ -88,6 +105,7 @@ pad.addEventListener('pointermove', ev => {
 function lift(ev) {
   const p = touch.get(ev.pointerId); if (!p) return; touch.delete(ev.pointerId); const held = performance.now() - p.t0;
   if (p.mode === 'stick') { stick.id = null; stick.x = stick.y = 0; placeStick(); if (p.far > 9 || held > 260) return; p.mode = 'new'; }
+  if (p.mode === 'draw') { $('scrib').classList.remove('on'); sayT = 0; if (ev.type === 'pointercancel') return; const g = readStroke(p.path); trails.push({ path: p.path, t: 1 }); if (g) castStroke(g); return; }
   if (ev.type === 'pointercancel') return;
   if (p.mode === 'new' && held < 500) tap(p.x0, p.y0);
   else if (p.mode === 'flick') { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.hypot(dx, dy) < 34) return; const a = Math.atan2(-dy, dx), g = ORDER[(Math.round(a / (Math.PI / 4)) + 8) % 8]; trails.push({ path: p.path, t: 1 }); cast(g); }
@@ -144,11 +162,11 @@ function overlay(dt) {
   if (!target) { ox.strokeStyle = 'rgba(255,255,255,.75)'; ox.lineWidth = 2; ox.beginPath(); ox.arc(W / 2, H / 2, 4, 0, TAU); ox.stroke(); }
   for (let i = hitFrom.length - 1; i >= 0; i--) { const h = hitFrom[i]; if ((h.t -= dt * 1.3) <= 0) { hitFrom.splice(i, 1); continue; } const a = -Math.PI / 2 - angDiff(h.a, Math.atan2(-Math.sin(yaw), -Math.cos(yaw))); ox.strokeStyle = `rgba(255,70,60,${h.t * .8})`; ox.lineWidth = 8; ox.beginPath(); ox.arc(W / 2, H / 2, Math.min(W, H) * .3, a - .28, a + .28); ox.stroke(); }
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > .95) { floats.splice(i, 1); continue; } const s = f.p ? screenOf(f.p) : { x: W / 2, y: H * .72, front: 1 }; if (!s.front) continue; const k = f.t / .95; ox.globalAlpha = 1 - k * k; ox.font = `700 ${f.size * (1 + .5 * Math.max(0, 1 - f.t * 7))}px Grenze,Georgia,serif`; ox.lineWidth = 4; ox.strokeStyle = 'rgba(6,18,30,.75)'; const x = s.x + f.dx * k, y = s.y - 46 * Math.sqrt(k); ox.strokeText(f.txt, x, y); ox.fillStyle = f.col; ox.fillText(f.txt, x, y); }
-  ox.globalAlpha = 1; for (const p of touch.values()) if (p.mode === 'flick') ribbon(p.path, 1, S);
+  ox.globalAlpha = 1; for (const p of touch.values()) if (p.mode === 'flick' || p.mode === 'draw') ribbon(p.path, 1, S);
   for (let i = trails.length - 1; i >= 0; i--) { const t = trails[i]; if ((t.t -= dt * 3) <= 0) { trails.splice(i, 1); continue; } ribbon(t.path, t.t, S); }
 }
 function ribbon(p, a, S) { if (p.length < 2) return; for (const [w, c, k] of [[20, S.c1, .28], [9, S.c1, .7], [3.5, '#fff', 1]]) { ox.globalAlpha = a * k; ox.strokeStyle = c; for (let i = 1; i < p.length; i++) { ox.lineWidth = w * (.3 + .7 * i / p.length); ox.beginPath(); ox.moveTo(...p[i - 1]); ox.lineTo(...p[i]); ox.stroke(); } } ox.globalAlpha = 1; }
-let sayT = 0; function say(t, bad) { const e = $('say'); e.textContent = t; e.className = bad ? 'bad on' : 'on'; sayT = 1.1; }
+let sayT = 0; function say(t, bad, sub = '') { const e = $('say'); e.innerHTML = sub ? `${t}<small>${sub}</small>` : t; e.className = bad ? 'bad on' : 'on'; sayT = 1.1; }
 let bannerT = 0; function banner(a, b = '') { $('banner').innerHTML = `<b>${a}</b><span>${b}</span>`; $('banner').className = 'on'; bannerT = 2.6; }
 
 // ---- waves
@@ -156,7 +174,7 @@ function startWave(n) {
   game.wave = n; game.rest = 0; hourTo = n - 1; const boss = n % 5 === 0, q = [];
   const count = boss ? 4 + n / 5 : Math.min(22, 4 + Math.round(n * 1.6)); const pool = ['gloom', 'gloom', ...(n > 1 ? ['bat', 'gloom'] : []), ...(n > 2 ? ['hexer', 'hexer'] : []), ...(n > 3 ? ['wraith', 'bat'] : []), ...(n > 5 ? ['brute', 'wraith', 'hexer'] : [])];
   for (let i = 0; i < count; i++) q.push(pick(pool)); if (n === 4) q.push('brute'); if (boss) q.unshift('king');
-  game.queue = q; game.next = 1.8; banner(boss ? 'The Hollow King' : 'Wave ' + n, boss ? 'He shrugs off curses. Hit him hard.' : ['Dusk over the lake', 'The moon is up', 'Storm light', 'First dawn'][(n - 1) % 4]); tone(196, 196, 1.2, 'triangle', .2, .8); tone(294, 294, 1.4, 'triangle', .15, .8); if (n === 1) tips = 0;
+  game.queue = q; game.next = 1.8; banner(boss ? 'The Hollow King' : 'Wave ' + n, boss ? 'He shrugs off curses. Hit him hard.' : ['Dusk over the castle', 'The moon is up', 'Storm light', 'First dawn'][(n - 1) % 4]); tone(196, 196, 1.2, 'triangle', .2, .8); tone(294, 294, 1.4, 'triangle', .15, .8); if (n === 1) tips = 0;
 }
 function spawnNext() { const k = game.queue.shift(); let x, z, g = 0; do { const a = yaw + Math.PI + rand(-1.5, 1.5), r = rand(14, 24); x = player.pos.x + Math.sin(a) * r; z = player.pos.z + Math.cos(a) * r; } while ((Math.hypot(x, z) > 33 || z < -28) && g++ < 60); if (g > 59) { x = rand(-12, 12); z = rand(-12, 12); } spawnFoe(k, x, z); }
 const BOONS = [
@@ -167,7 +185,7 @@ const BOONS = [
 function offerBoon() { const p = [...BOONS].sort(() => Math.random() - .5).slice(0, 3); game.mode = 'boon'; wheel(false); $('boons').innerHTML = p.map((b, i) => `<button data-b="${i}">${icon(b[3] || school)}<b>${b[0]}</b><span>${b[1]}</span></button>`).join(''); $('boons').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; p[b.dataset.b][2](); player.hp = Math.min(player.maxHp, player.hp + 25); show(null); game.mode = 'play'; startWave(game.wave + 1); tone(523, 784, .5, 'triangle', .2, .8); }; $('cleared').textContent = `Wave ${game.wave} cleared`; show('boon'); }
 
 // ---- screens
-function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('hud').classList.toggle('off', !!id); if (id) { touch.clear(); stick.id = null; stick.x = stick.y = 0; placeStick(); } }
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('hud').classList.toggle('off', !!id); if (id) { touch.clear(); $('scrib').classList.remove('on'); stick.id = null; stick.x = stick.y = 0; placeStick(); } }
 function clearField() { for (const e of foes) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) scene.remove(e.frog.root); } foes.length = 0; for (const a of allies) scene.remove(a.m.root); allies.length = 0; for (const s of shots) killMesh(s.mesh); shots.length = 0; for (const z of zones) z.t = 999, z.end = null; for (const w of walls) w.t = 999; for (const f of live) f.dead = 1; for (const o of orbs) if (o.m) killMesh(o.m); orbs.length = 0; waiting.length = 0; target = null; }
 function begin(from) {
   audio(); clearField(); Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
@@ -178,13 +196,13 @@ function over() { game.mode = 'over'; const best = store.get('best', { wave: 0, 
 function toMenu() { clearField(); game.mode = 'menu'; hourTo = 0; menuInfo(); show('menu'); }
 function menuInfo() { const b = store.get('best', null); $('best').textContent = b ? `Best: wave ${b.wave}, ${b.score.toLocaleString()} points. ${known.size} of 100 spells cast.` : ''; }
 let bookFrom = 'menu';
-function book(s = school) { $('tabs').innerHTML = SCHOOLS.map(k => `<button data-k="${k}" aria-pressed="${k === s}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join(''); $('list').innerHTML = GEST.map(g => { const p = SPELLS[s][g]; return `<li class="${known.has(s + g) ? 'got' : ''}" style="--k:${SCHOOL[s].c2}"><i title="${GNAME[g]}">${gestIcon(g)}</i><div><b>${p[0]}</b><p>${p[1]}</p><small>${GNAME[g]}. ${p[2]} mana${known.has(s + g) ? '. Cast' : ''}</small></div></li>`; }).join(''); $('count').textContent = `${known.size} of 100 cast`; $('list').scrollTop = 0; }
+function book(s = school) { $('tabs').innerHTML = SCHOOLS.map(k => `<button data-k="${k}" aria-pressed="${k === s}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join(''); $('list').innerHTML = GEST.map(g => { const p = SPELLS[s][g]; return `<li class="${known.has(s + g) ? 'got' : ''}" style="--k:${SCHOOL[s].c2}"><i title="${GNAME[g]}">${gestIcon(g)}</i><div><b>${p[4]}</b><p><strong>${p[0]}.</strong> ${p[1]}</p><small>${GNAME[g]}. ${p[2]} mana${known.has(s + g) ? '. Cast' : ''}</small></div></li>`; }).join(''); $('count').textContent = `${known.size} of 100 cast`; $('list').scrollTop = 0; }
 $('tabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) book(b.dataset.k); };
 for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('click', () => { audio(); ({ play: () => begin(), resume, menu: toMenu, pause, book: () => { bookFrom = game.mode === 'menu' ? 'menu' : 'pause'; book(); show('book'); }, back: () => { menuInfo(); show(bookFrom); }, sound: () => { snd.on = !snd.on; if (snd.out) snd.out.gain.value = snd.on ? .55 : 0; store.set('sound', snd.on); soundLabel(); } })[b.dataset.do](); });
 const soundLabel = () => document.querySelectorAll('[data-do=sound]').forEach(b => { b.textContent = snd.on ? 'Sound on' : 'Sound off'; }); snd.on = store.get('sound', true); soundLabel();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.ctx?.suspend(); } else snd.ctx?.resume(); });
 
-const TIPS = [['Flick up anywhere on the right to throw a Fireball', () => game.casts > 0], ['Tap a foe to lock on to it', () => target || game.kills > 1], ['Drag slowly to look around', () => tipT > 5], ['Change school with the button at the bottom right', () => school !== 'fire' || tipT > 9]]; let tips = 99, tipT = 0;
+const TIPS = [['Swipe up on the pad to throw a Fireball', () => game.casts > 0], ['Tap a foe to lock on to it', () => target || game.kills > 1], ['Draw a circle on the pad for an area spell', () => [...known].some(k => k.endsWith('G')) || tipT > 9], ['Drag anywhere else to look around', () => tipT > 5], ['Change school with the round button', () => school !== 'fire' || tipT > 9]]; let tips = 99, tipT = 0;
 
 // ---- frame
 let last = performance.now(), slowN = 0, fastN = 0, avg = 16;
@@ -195,11 +213,11 @@ function frame(t) {
 }
 function tick(raw) {
   const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow); time.value += frozen ? raw * .3 : dt;
-  setHour(hourTo, 1 - Math.exp(-raw * .55)); plaza.material.opacity = .4 + .15 * Math.sin(time.value * 1.5); isles.forEach((m, i) => { m.position.y = m.userData.y + Math.sin(time.value * .3 + i * 2) * 1.2; m.rotation.y = time.value * .02 + i; });
+  setHour(hourTo, 1 - Math.exp(-raw * .55)); plaza.material.opacity = .4 + .15 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
   for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].t <= time.value && !frozen) { const w = waiting.splice(i, 1)[0]; w.f(); }
   const p = player;
   if (playing) {
-    castT -= raw; p.mana = Math.min(p.maxMana, p.mana + p.regen * dt); for (const k in p.fx) if ((p.fx[k].t -= dt) <= 0) { delete p.fx[k]; }
+    castT -= raw; p.mana = Math.min(p.maxMana, p.mana + p.regen * dt * (p.fx.cold ? .4 : 1)); for (const k in p.fx) if ((p.fx[k].t -= dt) <= 0) { delete p.fx[k]; }
     if (target && !target.dead && ![...touch.values()].some(q => q.mode === 'look')) { const m = mid(target), dx = m.x - p.pos.x, dz = m.z - p.pos.z, k = 1 - Math.exp(-raw * 5); yaw += angDiff(Math.atan2(-dx, -dz), yaw) * k; pitch += (clamp(Math.atan2(m.y - p.pos.y, Math.hypot(dx, dz)) - .03, -.7, .7) - pitch) * k; }
     if (keys.ArrowLeft) yaw += raw * 2.2; if (keys.ArrowRight) yaw -= raw * 2.2; if (keys.ArrowUp) pitch = Math.min(1.1, pitch + raw * 1.4); if (keys.ArrowDown) pitch = Math.max(-.9, pitch - raw * 1.4);
     const m = moveVec(), sp = p.speed * (p.fx.haste ? 1.55 : 1), sy = Math.sin(yaw), cy = Math.cos(yaw); p.vx = lerp(p.vx || 0, (m[0] * cy + m[1] * sy) * sp, Math.min(1, dt * 11)); p.vz = lerp(p.vz || 0, (-m[0] * sy + m[1] * cy) * sp, Math.min(1, dt * 11));
@@ -219,8 +237,8 @@ function tick(raw) {
   if (game.mode === 'menu') { const a = time.value * .045; camera.position.set(Math.sin(a * .7) * 3, 2.3, 12); camera.rotation.set(.1, Math.sin(a) * .22, 0, 'YXZ'); player.pos.copy(camera.position); p.vx = p.vz = 0; }
   else { trauma = Math.max(0, trauma - raw * 1.7); const k = trauma * trauma * .06, u = time.value * 40; if (!calm) camera.position.y += Math.sin(bob * 2) * .035 * walk; camera.rotation.set(pitch + Math.sin(u) * k, yaw + Math.sin(u * 1.3) * k, Math.sin(u * .9) * k * .7 - moveVec()[0] * .012, 'YXZ'); }
   const kick = camera.userData.kick || 0; camera.userData.kick = kick * Math.exp(-raw * 7); const fov = (camera.aspect > 1 ? 62 : 80) + kick; if (Math.abs(fov - camera.fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu'; staff.position.set((por ? .17 : .33) + lx * s * .13 + Math.sin(bob) * .008 * walk, -.27 - ly * s * .11 + Math.abs(Math.cos(bob)) * .01 * walk, -.62 - s * .13); staff.rotation.set(-.22 - s * .5 * (ly < 0 ? 1 : -.4), 0, -.12 - lx * s * .8 + (p.vx || 0) * 0);
-  gem.rotation.y = time.value * 2; halo.scale.setScalar(.05 + s * .06 + Math.sin(time.value * 5) * .004); camera.updateMatrixWorld(true);
+  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu'; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk, -.42 - s * .08); staff.rotation.set(-.78 - s * .45 * (ly < 0 ? 1 : -.5), 0, .3 - lx * s * .8);
+  gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
   sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); key.position.copy(key.target.position).add(v3(sd.x * 60 + 26, 44, sd.z * 60)); grassU.uFeet.value.copy(p.pos);
   hurtK = Math.max(0, hurtK - raw * 1.8); washC.multiplyScalar(Math.exp(-raw * 4)); const O = pOut.uniforms; O.hurt.value = hurtK; O.low.value = game.mode !== 'menu' && p.hp < 30 ? .25 + .1 * Math.sin(time.value * 5) : 0; O.wash.value.copy(washC);
   flushParticles(); overlay(raw); hud(raw);
@@ -234,7 +252,7 @@ function hud(raw) {
   if (hudN++ % 4) return; const p = player, s = p.fx.shield; $('hp').style.transform = `scaleX(${p.hp / p.maxHp})`; $('mp').style.transform = `scaleX(${p.mana / p.maxMana})`; $('sh').style.transform = `scaleX(${s ? s.hp / s.max : 0})`; $('hpn').textContent = Math.ceil(p.hp); $('mpn').textContent = Math.floor(p.mana);
   const left = game.queue.length + foes.filter(f => !f.dead).length; $('wave').textContent = game.wave ? `Wave ${game.wave}` : ''; $('left').textContent = left ? `${left} left` : 'Clear'; $('score').textContent = game.score.toLocaleString();
   const b = foes.find(f => f.K.boss && !f.dead); $('boss').hidden = !b; if (b) $('bhp').style.transform = `scaleX(${b.hp / b.max})`;
-  const F = { dome: 'Dome', hidden: 'Hidden', haste: 'Swift', slowtime: 'Time warp', thorns: 'Frost' }; $('buffs').textContent = Object.keys(F).filter(k => p.fx[k]).map(k => `${F[k]} ${Math.ceil(p.fx[k].t)}`).join('  ');
+  const F = { cold: 'Drained', dome: 'Dome', hidden: 'Hidden', haste: 'Swift', slowtime: 'Time warp', thorns: 'Frost' }; $('buffs').textContent = Object.keys(F).filter(k => p.fx[k]).map(k => `${F[k]} ${Math.ceil(p.fx[k].t)}`).join('  ');
 }
 setSchool('fire', false); menuInfo(); show('menu'); $('load').remove();
 const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause', 'boon'].includes(game.mode) ? { wave: game.wave, score: game.score, power: game.power, mastery: game.mastery, school, p: { hp: Math.max(40, player.hp), maxHp: player.maxHp, maxMana: player.maxMana, regen: player.regen, speed: player.speed, leech: player.leech } } : {});

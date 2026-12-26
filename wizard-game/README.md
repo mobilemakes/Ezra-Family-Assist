@@ -1,14 +1,16 @@
 # Spellwake
 
-A first-person wizard game for phones and computers. Open `index.html` in a browser (it loads three.js from a CDN, so it needs a connection).
+A first-person wizard game for phones and computers: a wand, a castle over a lake, and a hundred spoken spells. It is a private homage to the wizarding-world genre, not an official product; some incantations come from Harry Potter and should be renamed in `WORDS` (js/spells.js) before any public or commercial release. Open `index.html` in a browser (it loads three.js from a CDN, so it needs a connection).
 
 | Do this | To get this |
 | --- | --- |
 | Left thumb stick, or WASD | Move |
 | Tap a foe | Lock on and cast the school's quick spell |
 | Tap the ground | Cast the school's area spell there |
-| Flick in one of eight directions | Cast one of eight more spells |
-| Drag slowly | Look around (a long drag also drops the lock) |
+| Swipe on the scribble pad in one of eight directions | Cast one of eight more spells |
+| Tap the pad, or draw a circle on it | Quick spell on the nearest foe, or the area spell |
+| Flick the mouse anywhere (computer) | Same as a swipe on the pad |
+| Drag anywhere else | Look around (a long drag also drops the lock) |
 | Round button, keys 1 to 0, Q/E or mouse wheel | Change school |
 
 Ten schools with ten spells each. With a target locked, bolts focus on it; with no target they spread out.

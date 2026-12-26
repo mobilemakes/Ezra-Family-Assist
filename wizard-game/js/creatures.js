@@ -7,23 +7,26 @@ const MODELS = {
     armR: [[geo.taper, '#4a4a74', { p: [0, -.25, 0], s: [.09, .5, .09] }], ...[-.05, 0, .05].map(x => [geo.cone, '#e9dfc4', { p: [x, -.6, .04], r: [Math.PI, 0, 0], s: [.025, .2, .025] }])], armL: 'armR', legR: [[geo.taper, '#33325a', { p: [0, -.17, 0], s: [.1, .36, .1] }], [geo.ball, '#33325a', { p: [0, -.34, .07], s: [.1, .06, .17] }]], legL: 'legR',
     at: { armR: [.42, .95, .1], armL: [-.42, .95, .1], legR: [.18, .4, 0], legL: [-.18, .4, 0] },
   }),
-  hexer: () => ({ // floating masked cultist
-    body: [[new THREE.ConeGeometry(.55, 1.5, 9, 3, true), '#5a2440', { p: [0, .85, 0], flat: 1 }], [geo.blob, '#7a3050', { p: [0, 1.45, 0], s: [.36, .28, .28] }], [geo.cone, '#7a3050', { p: [0, 1.98, -.07], r: [-.22, 0, 0], s: [.3, .8, .32] }], [geo.ball, '#1a0d18', { p: [0, 1.74, .07], s: [.22, .24, .2] }], [geo.oct, '#f2e6d0', { p: [0, 1.73, .23], s: [.13, .22, .05], flat: 1 }], [geo.ball, '#ff4a6a', { p: [.05, 1.76, .28], s: [.026, .05, .02], g: 4 }], [geo.ball, '#ff4a6a', { p: [-.05, 1.76, .28], s: [.026, .05, .02], g: 4 }],
-      [geo.torus, '#e0a848', { p: [0, 1.28, 0], r: [1.57, 0, 0], s: [.33, .3, .6], g: .15 }], [geo.oct, '#ff4a6a', { p: [0, 1.2, .32], s: [.07, .11, .05], g: 2 }]],
-    armR: [[geo.taper, '#7a3050', { p: [0, -.22, .1], r: [-.5, 0, 0], s: [.13, .5, .13] }], [geo.cyl, '#4a3428', { p: [0, -.25, .3], s: [.03, 1.7, .03] }], [geo.oct, '#ff4a6a', { p: [0, .72, .3], s: [.11, .19, .11], g: 3 }], [geo.torus, '#e0a848', { p: [0, .72, .3], s: .2 }]], armL: [[geo.taper, '#7a3050', { p: [0, -.22, .1], r: [-.5, 0, 0], s: [.13, .5, .13] }]],
+  hexer: () => ({ // robed dark wizard in a silver mask
+    body: [[new THREE.ConeGeometry(.55, 1.5, 9, 3, true), '#1d1b28', { p: [0, .85, 0], flat: 1 }], [geo.blob, '#2b2838', { p: [0, 1.45, 0], s: [.36, .28, .28] }], [geo.cone, '#2b2838', { p: [0, 1.98, -.07], r: [-.22, 0, 0], s: [.3, .8, .32] }], [geo.ball, '#1a0d18', { p: [0, 1.74, .07], s: [.22, .24, .2] }], [geo.oct, '#cfd6e2', { p: [0, 1.73, .23], s: [.13, .22, .05], flat: 1 }], [geo.ball, '#58ff86', { p: [.05, 1.76, .28], s: [.026, .05, .02], g: 4 }], [geo.ball, '#58ff86', { p: [-.05, 1.76, .28], s: [.026, .05, .02], g: 4 }],
+      [geo.torus, '#e0a848', { p: [0, 1.28, 0], r: [1.57, 0, 0], s: [.33, .3, .6], g: .15 }], [geo.oct, '#58ff86', { p: [0, 1.2, .32], s: [.07, .11, .05], g: 2 }]],
+    armR: [[geo.taper, '#2b2838', { p: [0, -.22, .1], r: [-.5, 0, 0], s: [.13, .5, .13] }], [geo.cone, '#5a4030', { p: [0, -.38, .55], r: [1.2, 0, 0], s: [.028, .62, .028] }], [geo.oct, '#58ff86', { p: [0, -.27, .86], s: .055, g: 4 }]], armL: [[geo.taper, '#2b2838', { p: [0, -.22, .1], r: [-.5, 0, 0], s: [.13, .5, .13] }]],
     at: { armR: [.36, 1.45, 0], armL: [-.36, 1.45, 0] }, hover: .25,
   }),
   bat: () => ({
-    body: [[geo.blob, '#46304f', { p: [0, 0, 0], s: [.24, .24, .32] }], [geo.ball, '#5b3f66', { p: [0, .12, .26], s: .17 }], [geo.cone, '#5b3f66', { p: [.1, .32, .24], s: [.06, .2, .04] }], [geo.cone, '#5b3f66', { p: [-.1, .32, .24], s: [.06, .2, .04] }], [geo.ball, '#ff9a3a', { p: [.07, .15, .4], s: .04, g: 4 }], [geo.ball, '#ff9a3a', { p: [-.07, .15, .4], s: .04, g: 4 }]],
-    wingR: [[tri([0, 0, .1, .75, .3, 0, .45, -.02, -.4]), '#7a4a78', { g: .12 }], [tri([0, 0, .1, .45, -.02, -.4, 0, 0, -.25]), '#6a3f68', { g: .1 }], [tri([.75, .3, 0, 1.15, .02, -.3, .45, -.02, -.4]), '#8a5788', { g: .12 }]], wingL: 'wingR', at: { wingR: [.14, .05, 0], wingL: [-.14, .05, 0] }, hover: 1.7, side: 2,
+    body: [[geo.blob, '#2458c8', { p: [0, 0, 0], s: [.24, .24, .32] }], [geo.ball, '#3f7cf0', { p: [0, .12, .26], s: .17 }], [geo.cone, '#3f7cf0', { p: [.1, .32, .24], s: [.06, .2, .04] }], [geo.cone, '#3f7cf0', { p: [-.1, .32, .24], s: [.06, .2, .04] }], [geo.ball, '#ffffff', { p: [.07, .15, .4], s: .04, g: 4 }], [geo.ball, '#ffffff', { p: [-.07, .15, .4], s: .04, g: 4 }]],
+    wingR: [[tri([0, 0, .1, .75, .3, 0, .45, -.02, -.4]), '#7ab8ff', { g: .12 }], [tri([0, 0, .1, .45, -.02, -.4, 0, 0, -.25]), '#5a9af0', { g: .1 }], [tri([.75, .3, 0, 1.15, .02, -.3, .45, -.02, -.4]), '#a8d4ff', { g: .12 }]], wingL: 'wingR', at: { wingR: [.14, .05, 0], wingL: [-.14, .05, 0] }, hover: 1.7, side: 2,
   }),
-  wraith: () => ({
-    body: [[new THREE.ConeGeometry(.62, 2, 8, 5, true), '#274a5c', { p: [0, 1.15, 0], flat: 1, g: .12 }], [new THREE.ConeGeometry(.8, 1.3, 7, 2, true), '#1a3444', { p: [0, 1.45, -.08], r: [.12, 0, 0], flat: 1 }], [geo.ball, '#0a1a24', { p: [0, 2.02, .04], s: [.27, .3, .26] }], [geo.ball, '#d8f6ff', { p: [0, 1.98, .15], s: [.17, .22, .15], g: .4 }], [geo.ball, '#041018', { p: [.07, 2.02, .27], s: [.05, .065, .04] }], [geo.ball, '#041018', { p: [-.07, 2.02, .27], s: [.05, .065, .04] }], [geo.ball, '#5cf2ff', { p: [.07, 2.02, .305], s: .018, g: 6 }], [geo.ball, '#5cf2ff', { p: [-.07, 2.02, .305], s: .018, g: 6 }], [geo.cone, '#1a3444', { p: [0, 2.3, -.1], r: [-.4, 0, 0], s: [.29, .6, .3] }]],
-    armR: [[geo.taper, '#274a5c', { p: [0, -.28, .05], s: [.12, .65, .12] }], ...[-.06, -.02, .02, .06].map(x => [geo.cone, '#d8f6ff', { p: [x, -.78, .08], r: [Math.PI, 0, 0], s: [.018, .36, .018], g: .6 }])], armL: 'armR', at: { armR: [.42, 1.75, .1], armL: [-.42, 1.75, .1] }, hover: .3, side: 2,
+  wraith: () => ({ // hooded, faceless, drains the warmth out of you
+    body: [[new THREE.ConeGeometry(.66, 2.3, 9, 5, true), '#14161f', { p: [0, 1.2, 0], flat: 1 }], [new THREE.ConeGeometry(.9, 1.5, 7, 2, true), '#0d0f17', { p: [0, 1.5, -.1], r: [.14, 0, 0], flat: 1 }], ...[-.4, -.15, .15, .42].map((x, i) => [tri([x - .13, .35, .1, x + .13, .35, .1, x * 1.4, -.45 - (i % 2) * .2, -.25]), '#0d0f17']),
+      [geo.ball, '#0d0f17', { p: [0, 2.1, -.03], s: [.33, .38, .33] }], [geo.cone, '#0d0f17', { p: [0, 2.42, -.17], r: [-.6, 0, 0], s: [.27, .55, .28] }], [geo.torus, '#1f2330', { p: [0, 2.06, .2], r: [.15, 0, 0], s: [.24, .3, .5] }], [geo.ball, '#000', { p: [0, 2.06, .17], s: [.2, .26, .15] }], [geo.ball, '#8fb8d0', { p: [0, 1.95, .315], s: [.045, .06, .02], g: .8 }]],
+    armR: [[geo.taper, '#14161f', { p: [0, -.28, .05], s: [.15, .65, .15] }], ...[-.06, -.02, .02, .06].map(x => [geo.cone, '#8d978f', { p: [x, -.78, .08], r: [Math.PI, 0, x * 3], s: [.018, .4, .018], g: .15 }])], armL: 'armR', at: { armR: [.42, 1.8, .15], armL: [-.42, 1.8, .15] }, hover: .4, side: 2,
   }),
-  brute: () => ({
-    body: [[geo.rock, '#6a6a72', { p: [0, 1.75, 0], s: [1, .85, .75], flat: 1 }], [geo.rock, '#5a5a64', { p: [0, 1.05, 0], s: [.66, .55, .55], flat: 1 }], [geo.rock, '#7a7a80', { p: [0, 2.35, .38], s: [.36, .32, .34], flat: 1 }], [geo.blob, '#5f8a4a', { p: [0, 2.42, -.2], s: [.85, .22, .55] }], [geo.box, '#ff7a2a', { p: [.13, 2.4, .7], r: [0, 0, .25], s: [.13, .05, .06], g: 5 }], [geo.box, '#ff7a2a', { p: [-.13, 2.4, .7], r: [0, 0, -.25], s: [.13, .05, .06], g: 5 }], [geo.box, '#ff7a2a', { p: [.12, 1.8, .7], r: [.1, 0, .7], s: [.06, .6, .08], g: 3 }], [geo.box, '#ff7a2a', { p: [-.16, 1.65, .69], r: [0, 0, -.5], s: [.05, .4, .08], g: 3 }], [geo.cone, '#8fe0ff', { p: [.6, 2.6, -.15], r: [0, 0, -.5], s: [.12, .6, .12], g: .8, flat: 1 }], [geo.cone, '#8fe0ff', { p: [-.5, 2.65, -.25], r: [-.2, 0, .4], s: [.1, .45, .1], g: .8, flat: 1 }]],
-    armR: [[geo.rock, '#63636c', { p: [0, -.35, 0], s: [.28, .5, .28], flat: 1 }], [geo.rock, '#77777f', { p: [.05, -1.05, .08], s: [.42, .46, .42], flat: 1 }]], armL: 'armR', legR: [[geo.rock, '#5a5a64', { p: [0, -.35, 0], s: [.3, .5, .34], flat: 1 }]], legL: 'legR', at: { armR: [1, 2, .05], armL: [-1, 2, .05], legR: [.38, .75, 0], legL: [-.38, .75, 0] },
+  brute: () => ({ // mountain troll with a club
+    body: [[geo.blob, '#7f8a70', { p: [0, 1.65, 0], s: [.92, .95, .78] }], [geo.blob, '#98a184', { p: [0, 1.45, .22], s: [.68, .7, .62] }], [geo.blob, '#7f8a70', { p: [0, 2.35, .05], s: [.72, .35, .5] }], [geo.ball, '#8a957a', { p: [0, 2.72, .2], s: [.3, .32, .3] }], [geo.ball, '#98a184', { p: [0, 2.67, .5], s: [.1, .09, .1] }], [geo.cone, '#8a957a', { p: [.36, 2.76, .15], r: [0, 0, -1.4], s: [.1, .3, .05] }], [geo.cone, '#8a957a', { p: [-.36, 2.76, .15], r: [0, 0, 1.4], s: [.1, .3, .05] }], [geo.ball, '#ffb03a', { p: [.11, 2.8, .46], s: .04, g: 3 }], [geo.ball, '#ffb03a', { p: [-.11, 2.8, .46], s: .04, g: 3 }], [geo.box, '#6d765f', { p: [0, 2.88, .42], s: [.42, .07, .14] }], [geo.box, '#3a2f2a', { p: [0, 2.53, .44], s: [.26, .05, .08] }], [geo.cone, '#efe6cc', { p: [.09, 2.6, .5], s: [.03, .13, .03] }], [geo.cone, '#efe6cc', { p: [-.09, 2.6, .5], s: [.03, .13, .03] }],
+      [new THREE.ConeGeometry(.95, .95, 9, 1, true), '#6b4a34', { p: [0, .98, 0], flat: 1 }], [geo.torus, '#3e2c20', { p: [0, 1.28, .02], r: [1.57, 0, 0], s: [.8, .72, 1] }]],
+    armR: [[geo.blob, '#7f8a70', { p: [0, -.45, 0], s: [.27, .65, .27] }], [geo.blob, '#8a957a', { p: [0, -1.15, .08], s: [.28, .28, .28] }], [geo.taper, '#5a3e2a', { p: [0, -1.15, .85], r: [-1.4, 0, 0], s: [.27, 1.9, .27], flat: 1 }], ...[0, 1, 2].map(i => [geo.cone, '#9aa0a8', { p: [Math.cos(i * 2.1) * .25, -1.05 + Math.sin(i * 2.1) * .25, 1.4], r: [0, 0, i * 2.1 - 1.57], s: [.06, .24, .06] }])], armL: [[geo.blob, '#7f8a70', { p: [0, -.45, 0], s: [.27, .65, .27] }], [geo.blob, '#8a957a', { p: [0, -1.15, .08], s: [.28, .3, .28] }]],
+    legR: [[geo.blob, '#7f8a70', { p: [0, -.35, 0], s: [.3, .5, .32] }], [geo.blob, '#8a957a', { p: [0, -.72, .15], s: [.27, .13, .42] }]], legL: 'legR', at: { armR: [.98, 2.25, .05], armL: [-.98, 2.25, .05], legR: [.38, .82, 0], legL: [-.38, .82, 0] }, side: 2,
   }),
   king: () => ({ // the Hollow King: antlered, armoured, burning inside
     body: [[new THREE.ConeGeometry(1.15, 2.6, 10, 3, true), '#2a2038', { p: [0, 1.35, 0], flat: 1 }], [geo.taper, '#4a3f66', { p: [0, 2.5, 0], r: [Math.PI, 0, 0], s: [.75, 1.1, .5], flat: 1 }], [geo.oct, '#ff9a3a', { p: [0, 2.55, .45], s: [.17, .36, .12], g: 3.5 }], [geo.blob, '#d8a850', { p: [.86, 2.95, 0], s: [.42, .3, .42] }], [geo.blob, '#d8a850', { p: [-.86, 2.95, 0], s: [.42, .3, .42] }], [geo.cone, '#d8a850', { p: [1.12, 3.28, 0], r: [0, 0, -.5], s: [.12, .6, .12] }], [geo.cone, '#d8a850', { p: [-1.12, 3.28, 0], r: [0, 0, .5], s: [.12, .6, .12] }],
@@ -64,11 +67,11 @@ function pose(m, t, speed, strike = 0) {
 }
 
 const KINDS = {
-  gloom: { n: 'Gloomling', hp: 36, sp: 3.7, dmg: 8, reach: 2.4, wind: .42, cd: 1.3, h: 1.5, r: .5, pts: 10 },
-  hexer: { n: 'Hexer', hp: 46, sp: 2.5, dmg: 9, reach: 17, wind: .75, cd: 2.4, h: 2, r: .5, pts: 20, ranged: { sp: 12, col: 'shadow' } },
-  bat: { n: 'Duskwing', hp: 20, sp: 6.2, dmg: 6, reach: 2.4, wind: .25, cd: 1.6, h: .6, r: .45, pts: 12, fly: 1 },
-  wraith: { n: 'Wraith', hp: 64, sp: 3, dmg: 13, reach: 2.8, wind: .5, cd: 1.7, h: 2.3, r: .55, pts: 30, blink: 1 },
-  brute: { n: 'Cragback', hp: 170, sp: 1.9, dmg: 22, reach: 3, wind: .85, cd: 2.4, h: 2.7, r: 1.1, pts: 50, slam: 1 },
+  gloom: { n: 'Goblin', hp: 36, sp: 3.7, dmg: 8, reach: 2.4, wind: .42, cd: 1.3, h: 1.5, r: .5, pts: 10 },
+  hexer: { n: 'Dark Wizard', hp: 46, sp: 2.5, dmg: 9, reach: 17, wind: .75, cd: 2.4, h: 2, r: .5, pts: 20, ranged: { sp: 12, col: 'shadow' } },
+  bat: { n: 'Pixie', hp: 20, sp: 6.2, dmg: 6, reach: 2.4, wind: .25, cd: 1.6, h: .6, r: .45, pts: 12, fly: 1 },
+  wraith: { n: 'Soul Wraith', hp: 64, sp: 3, dmg: 13, reach: 2.8, wind: .5, cd: 1.7, h: 2.3, r: .55, pts: 30, blink: 1 },
+  brute: { n: 'Mountain Troll', hp: 170, sp: 1.9, dmg: 22, reach: 3, wind: .85, cd: 2.4, h: 2.7, r: 1.1, pts: 50, slam: 1 },
   king: { n: 'The Hollow King', hp: 900, sp: 2.1, dmg: 24, reach: 4.2, wind: .9, cd: 2.2, h: 4, r: 1.2, pts: 400, slam: 1, boss: 1 },
 };
 const foes = [];
@@ -98,6 +101,7 @@ function hurt(e, d, sch, o = {}) {
     else if (sch === 'water' && s.burn) { d *= 1.6; delete s.burn; give(e, 'blind', 2.5); smoke(mid(e), 8, '#e8f0f4', 1.4); tag = 'Steam!'; }
     else if ((sch === 'earth' || sch === 'air') && (s.freeze || s.stone)) { d *= 2.2; delete s.freeze; delete s.stone; puff('ice', mid(e), 26, 7); tag = 'Shatter!'; }
     else if (sch === 'air' && s.burn) { d *= 1.3; for (const f of near(e, 5)) give(f, 'burn', 4); puff('fire', mid(e), 24, 6); tag = 'Wildfire!'; }
+    else if (sch === 'light' && e.K.blink) { d *= 1.9; give(e, 'fear', 1.6); tag = 'Driven back!'; }
     else if (sch === 'light' && s.hex) { d *= 1.7; delete s.hex; tag = 'Purged!'; }
     else if (sch === 'fire' && s.freeze) { d *= 1.5; delete s.freeze; give(e, 'wet', 5); tag = 'Thaw!'; }
   }
@@ -145,6 +149,7 @@ function stepFoes(dt) {
     for (const k in s) if ((s[k] -= dt) <= 0) delete s[k];
     if (s.burn || s.hex) { e.dot = (e.dot || 0) + dt; if (e.dot > .5) { e.dot = 0; if (s.burn) { hurt(e, 3, 'fire', { dot: 1 }); puff('fire', mid(e), 3, 1.5, { spread: .4 }); } if (s.hex) { hurt(e, 2.5, 'shadow', { dot: 1 }); puff('shadow', mid(e), 2, 1); } if (e.dead) continue; } }
     // motion
+    if (K.blink && !helpless(s) && Math.hypot(e.x - player.pos.x, e.z - player.pos.z) < 7) player.fx.cold = { t: .3 }; // its chill slows your mana
     const stuck = helpless(s), q = stuck || s.blind ? null : quarry(e); let sp = 0, dx = 0, dz = 0;
     if (e.born < .7) { } else if (e.wind > 0) {
       e.wind -= dt; if (q) e.face += angDiff(Math.atan2(q.x - e.x, q.z - e.z), e.face) * Math.min(1, dt * 4);
@@ -182,15 +187,16 @@ function stepFoes(dt) {
 }
 function keepOut(e, r, R) { for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
 
-// ---- the staff in your hand
-const staff = new THREE.Group(), staffMat = creatureMat({ rim: .5 });
+// ---- the wand in your hand. It is built along +y, tip up; main.js tilts it forward.
+const staff = new THREE.Group(), staffMat = creatureMat({ rim: .35 });
 const staffBody = new THREE.Mesh(mergeParts([
-  [geo.cyl, '#6b4a30', { p: [0, -.35, 0], s: [.024, 1.05, .024] }], ...[0, 1, 2, 3].map(i => [geo.torus, '#d8a850', { p: [0, .1 - i * .035, 0], r: [1.57, 0, 0], s: [.029, .029, .05], g: .1 }]),
-  ...[0, 1, 2].flatMap(i => { const a = i * TAU / 3, c = Math.cos(a), s = Math.sin(a); return [[geo.taper, '#6b4a30', { p: [c * .05, .22, s * .05], r: [s * .75, 0, -c * .75], s: [.014, .13, .014] }], [geo.cone, '#8a6240', { p: [c * .078, .33, s * .078], r: [-s * .3, 0, c * .3], s: [.013, .16, .013] }]]; }),
-  // sleeve and gloved hand
-  [geo.taper, '#23405c', { p: [.1, -.36, .17], r: [1.05, 0, -.45], s: [.09, .42, .09] }], [geo.torus, '#d8a850', { p: [.05, -.25, .055], r: [.5, .3, 0], s: [.058, .058, .1] }], [geo.ball, '#7a4f36', { p: [.018, -.19, .015], s: [.047, .055, .05] }], ...[0, 1, 2, 3].map(i => [geo.ball, '#8a5b3e', { p: [-.022, -.155 - i * .024, .022], s: [.026, .0135, .034] }]),
+  [new THREE.CylinderGeometry(.0042, .0105, .33, 10), '#5b3520', { p: [0, .165, 0] }], [new THREE.CylinderGeometry(.0125, .0155, .15, 10), '#3a2014', { p: [0, -.07, 0] }],
+  ...[[.004, .0165], [-.012, .014], [-.03, .0175], [.022, .013]].map(([y, r]) => [geo.ball, '#7a4a2a', { p: [0, y, 0], s: [r, .007, r] }]), [geo.ball, '#3a2014', { p: [0, -.15, 0], s: [.019, .017, .019] }], [geo.torus, '#c9a04a', { p: [0, .012, 0], r: [1.57, 0, 0], s: [.0145, .0145, .02], g: .15 }],
+  // hand, then the cuff and sleeve of a black robe
+  [geo.ball, '#e0ab88', { p: [.017, -.085, .02], r: [0, 0, .25], s: [.035, .046, .034] }], ...[0, 1, 2, 3].map(i => [geo.ball, i % 2 ? '#e6b592' : '#dda683', { p: [-.013 + i * .001, -.052 - i * .021, .004], r: [0, .5, .1], s: [.021, .0112, .026] }]), [geo.ball, '#e6b592', { p: [.012, -.034, -.013], r: [.5, 0, .35], s: [.0115, .032, .0125] }],
+  [geo.cyl, '#f1ece2', { p: [.046, -.128, .06], r: [.95, 0, .5], s: [.032, .035, .032] }], [new THREE.CylinderGeometry(.052, .1, .36, 14), '#191a24', { p: [.104, -.2, .152], r: [.95, 0, .5] }], [geo.torus, '#a02833', { p: [.05, -.133, .066], r: [.95 + 1.57, .3, 0], s: [.051, .051, .07] }],
 ]), staffMat);
-const gemMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a', fog: false }), gem = new THREE.Mesh(new THREE.OctahedronGeometry(.042), gemMat); gem.scale.y = 1.6; gem.position.y = .3;
-const halo = fxMesh('orb', fxGeo.orb, '#ff4d0d', '#ffc23a'); halo.position.y = .3; halo.scale.setScalar(.055);
+const gemMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a', fog: false }), gem = new THREE.Mesh(new THREE.OctahedronGeometry(.0065), gemMat); gem.position.y = .332;
+const halo = fxMesh('orb', fxGeo.orb, '#ff4d0d', '#ffc23a'); halo.position.y = .332; halo.scale.setScalar(.014);
 staff.add(staffBody, gem, halo); camera.add(staff);
 const staffTip = () => gem.getWorldPosition(v3());
