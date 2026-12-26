@@ -15,6 +15,10 @@ Once, in a browser:
 
 Then, for each version: **Actions**, **iPhone app**, **Run workflow**, tick **Send to TestFlight**. The build shows up in TestFlight after Apple has processed it.
 
+## If a build fails
+
+Open the build on GitHub's **Actions** page. "The job was not acquired by Runner" means no Mac was free: press **Re-run jobs**. Anything else is a fault in the app or the build, and the red step shows which.
+
 ## Selling Legendary and Builder
 
 The Legendary spells and the Builder spells are locked in the app until each is bought. `ios/App/App/Shop.swift` talks to Apple and `../js/shop.js` shows the shop. On the website both are free.
