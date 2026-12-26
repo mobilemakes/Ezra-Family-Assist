@@ -53,6 +53,10 @@ Copyright: ask me whose name to use, then write 2026 and that name
 Sign-in required for review: No
 Screenshots: store/iphone folder for iPhone 6.9-inch, store/ipad folder for iPad 13-inch, in number order
 App preview (iPhone 6.9-inch only): store/preview/App-Store-preview-iPhone.mp4 (886 x 1920, 29.5 seconds). Put it first, before the screenshots. Poster frame: about 5 seconds in.
+Second app preview (iPhone 6.9-inch): store/preview/App-Store-preview-2-Legendary.mp4 (886 x 1920, 29.8 seconds). Put it second, after the first preview. Poster frame: about 14 seconds in.
+Product page header image (Creative Assets): store/header/App-Store-header-3840x1646.png
+Search results image (Creative Assets): store/header/App-Store-search-3840x2560.png
+If App Store Connect does not show a header or search results box, skip them and tell me.
 App icon: comes with the build. store/icon-1024.png is only a spare.
 
 AGE RATING, IN FULL
