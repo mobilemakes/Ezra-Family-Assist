@@ -85,9 +85,9 @@ function swayCloth(m, dt) {
   const d = m.tail.clone().sub(p), L = d.length(); if (L > .5) { d.multiplyScalar(.5 / L); m.tail.copy(p).add(d); }
   const S = 1 / Math.max(.2, r.scale.x), Y = v3(0, 1, 0), g = gust(p.x, p.z, time.value); u.uSway.value.copy(d).multiplyScalar(S).applyAxisAngle(Y, -r.rotation.y); u.uWind.value.set(g * 1.5, 0, g * .7).multiplyScalar(S).applyAxisAngle(Y, -r.rotation.y);
 }
-// Conjured animals are Patronuses: silver light in the shape of a beast, brightest at the edges, trailing mist.
-const PATRONUS = { wolf: ['#2f8cff', '#d8f2ff'], stag: ['#4aa8ff', '#ffffff'], hawk: ['#5a6cff', '#e0e4ff'], dragon: ['#10c878', '#d4ffe8'], imp: ['#ff5a14', '#ffe0a0'] };
-function patronusMat([a, b]) {
+// Conjured animals are spirits: coloured light in the shape of a beast, brightest at the edges, trailing mist.
+const SPIRIT_LIGHT = { wolf: ['#2f8cff', '#d8f2ff'], stag: ['#18c884', '#ffe6a8'], hawk: ['#5a6cff', '#e0e4ff'], dragon: ['#10c878', '#d4ffe8'], imp: ['#ff5a14', '#ffe0a0'] };
+function spiritMat([a, b]) {
   const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#3dffa0') }, uGlow: { value: 1 }, uTime: markU.uTime, A: { value: new Col(a) }, B: { value: new Col(b) } };
   const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vN,vV,vP;uniform float uTime;void main(){vP=position;vec3 p=position+normal*(.012*sin(uTime*5.+position.y*14.+position.z*9.));vec4 v=modelViewMatrix*vec4(p,1.);vV=-v.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*v;}',

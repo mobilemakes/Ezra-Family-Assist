@@ -184,12 +184,12 @@ function stepMend(dt) { for (let n = mending.length - 1; n >= 0; n--) { const B 
 SPELLS.god = {
   T: ['Smite', 'A pillar of lightning on one foe, then bolts for everything around it.', 4, smite, 'Fulgur Dei', 'M13 2L5 13h6l-2 9 9-12h-6z', '#dfe9ff'],
   G: ['Worldbreaker', 'Calls down a burning mountain and leaves a crater the size of a village square.', 14, worldbreaker, 'Mundus Fractus', 'M14 10a5 5 0 1 1-5 5 5 5 0 0 1 5-5zM3 2l6 8M9 2l4 6M2 8l5 5', '#ff9a4a'],
-  U: ['Rapture', 'Foes, trees, stones and roofs all float into the sky. Then you drop them.', 10, rapture, 'Omnia Leviosa', 'M12 14V3M8 7l4-4 4 4M5 14v-4M19 14v-4M4 20c5-3 11-3 16 0', '#ff9adf'],
+  U: ['Rapture', 'Foes, trees, stones and roofs all float into the sky. Then you drop them.', 10, rapture, 'Omnia Sursum', 'M12 14V3M8 7l4-4 4 4M5 14v-4M19 14v-4M4 20c5-3 11-3 16 0', '#ff9adf'],
   UR: ['Titan Tornado', 'A tornado as tall as a tower. It walks ahead of you and tears up what it meets.', 12, titan, 'Turbo Titanis', 'M3 4h18M5 8h14M8 12h9M10 16h6M12 20h2', '#bff5e6'],
   R: ['Great Flood', 'The water rises until the whole land is a sea, then drains away.', 12, greatFlood, 'Diluvium', 'M2 9c3-4 6-4 9 0s6 4 11-1M2 15c3-4 6-4 9 0s6 4 11-1M2 21c3-4 6-4 9 0s6 4 11-1', '#7ad4ff'],
   DR: ['Volcano', 'Raises a mountain out of the ground and sets it off.', 14, volcano, 'Vulcanus', 'M3 21L9 9h6l6 12zM10 5L9 2M14 5l1-3M12 6V2', '#ff6a3a'],
   D: ['Cataclysm', 'An earthquake that splits the ground and shakes whole streets down.', 12, cataclysm, 'Terra Motus Maxima', 'M2 8h7l3 5-3 4 3 5M22 8h-6l-2 4 4 4-2 6', '#e0b06a'],
-  DL: ['Black Hole', 'It swallows foes, trees and buildings, then bursts.', 12, blackHole, 'Nox Vorax', 'M12 8a4 4 0 1 1-4 4 4 4 0 0 1 4-4zM2 14c3 6 14 8 20 0M22 10C19 4 8 2 2 10', '#c08aff'],
+  DL: ['Black Hole', 'It swallows foes, trees and buildings, then bursts.', 12, blackHole, 'Vorago Magna', 'M12 8a4 4 0 1 1-4 4 4 4 0 0 1 4-4zM2 14c3 6 14 8 20 0M22 10C19 4 8 2 2 10', '#c08aff'],
   L: ['Ice Age', 'Everything in sight freezes solid.', 10, iceAge, 'Glacies Aeterna', 'M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500l3 3 3-3M9 20.500l3-3 3 3', '#c8f0ff'],
   UL: ['Miracle', 'Heals you, guards you, and puts every wall and tree nearby back as it was.', 6, mendAll, 'Miraculum', 'M12 2l2.600 6.800L22 9.500l-5.600 4.800L18 21.500l-6-4-6 4 1.600-7.200L2 9.500l7.400-.7z', '#ffe9a8'],
 };

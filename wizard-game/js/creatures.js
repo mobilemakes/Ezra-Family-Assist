@@ -83,8 +83,8 @@ function makeModel(name, shadow = true, raw = false) {
   if (!raw && ACTORS[name]) return makeActor(name);
   let c = modelCache[name];
   if (!c) { const d = MODELS[name](); c = modelCache[name] = { at: d.at || {}, hover: d.hover || 0, side: d.side || 0, geo: {} }; for (const k of ['body', 'armR', 'armL', 'legR', 'legL', 'wingR', 'wingL']) if (d[k]) c.geo[k] = typeof d[k] === 'string' ? c.geo[d[k]] : mergeParts(d[k], ['golem', 'totem'].includes(name) ? 'stone' : name === 'treant' ? 'bark' : 'skin'); }
-  const root = new THREE.Group(), mat = PATRONUS[name] ? patronusMat(PATRONUS[name]) : creatureMat({ side: c.side, tile: 1.6, bump: .8, rim: .5 }), parts = { root }; mat.userData.own = true;
-  for (const k in c.geo) { const m = new THREE.Mesh(c.geo[k], mat); m.castShadow = shadow && !PATRONUS[name]; if (c.at[k]) m.position.set(...c.at[k]); if (k === 'wingL') m.scale.x = -1; root.add(m); parts[k] = m; }
+  const root = new THREE.Group(), mat = SPIRIT_LIGHT[name] ? spiritMat(SPIRIT_LIGHT[name]) : creatureMat({ side: c.side, tile: 1.6, bump: .8, rim: .5 }), parts = { root }; mat.userData.own = true;
+  for (const k in c.geo) { const m = new THREE.Mesh(c.geo[k], mat); m.castShadow = shadow && !SPIRIT_LIGHT[name]; if (c.at[k]) m.position.set(...c.at[k]); if (k === 'wingL') m.scale.x = -1; root.add(m); parts[k] = m; }
   return { root, mat, parts, hover: c.hover, ph: rand(TAU) };
 }
 // One walk cycle for everything: arms, legs and wings swing if the model has them.

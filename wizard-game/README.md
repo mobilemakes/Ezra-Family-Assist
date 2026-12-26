@@ -1,6 +1,6 @@
 # Christian's World of Magic
 
-A first-person wizard game for phones and computers: a wand, a castle over a lake, and 110 spoken spells, set in a snowy Christmas world. It is a private homage to the wizarding-world genre, not an official product; some incantations come from Harry Potter and should be renamed in `WORDS` (js/spells.js) before any public or commercial release. It loads image and model files, so serve the folder rather than opening the file directly: run `python3 -m http.server` in here and visit http://localhost:8000. three.js comes from a CDN, so it needs a connection.
+A first-person wizard game for phones and computers: a wand, a castle over a lake, and 110 spoken spells, set in a snowy Christmas world. It loads image and model files, so serve the folder rather than opening the file directly: run `python3 -m http.server` in here and visit http://localhost:8000. three.js comes from a CDN, so it needs a connection.
 
 | Do this | To get this |
 | --- | --- |
@@ -11,7 +11,7 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Press it, slide toward one of the eight spells that pop out, let go | Cast that spell |
 | Press it and hold until the ring fills, let go | Area spell |
 | Flick the mouse anywhere (computer) | Same as sliding on the button |
-| Tap a loose rock, then use the spell button | Lift it (Wingardium Leviosa) and throw it; slide down to drop it |
+| Tap a loose rock, then use the spell button | Lift it and throw it; slide down to drop it |
 | Aim any damaging spell at stone, trees or paving | Break, burn, freeze or soak them; the marks stay (until a new game in Swarm and Duel) |
 | Drag anywhere else | Look around (a long drag also drops the lock) |
 | Wand button at the top right, keys 1 to 0, Q/E or mouse wheel | Change school (R returns to your palette) |
@@ -35,7 +35,7 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/world.js` | Sky, lake, grass, trees, ruins, sun and contact-hardening shadows, ambient occlusion, lens blur (`lens`, `pDof`) and film grade |
 | `js/fx.js` | Particles, energy meshes, lightning, sound effects and music |
 | `js/elements.js` | Fire, water and ice: flipbook sprites from 3D fluid simulations (`burst.jpg`, `flame.jpg`, `splash.jpg`), and see-through water and ice that bend the scene behind them |
-| `js/actors.js` | Skinned characters, motion blending, moving cloth (`GLSL_CLOTH`, `swayCloth`), silver Patronus creatures |
+| `js/actors.js` | Skinned characters, motion blending, moving cloth (`GLSL_CLOTH`, `swayCloth`), spirit creatures made of light |
 | `js/breakables.js` | Destruction, rubble, lasting marks, spreading fire, levitation |
 | `js/creatures.js` | Simple models, foe stats and behaviour, spell reactions |
 | `js/spells.js` | Spell building blocks and the `SPELLS` table |

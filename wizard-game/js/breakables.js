@@ -140,12 +140,12 @@ const canLift = b => !b.gone && b.r < 1.15 && (!b.fixed || (b.prop && b.prop.typ
 function pickAt(x, y) { let best = null, m = 1; for (const b of bodies) if (canLift(b)) { const D = b.p.distanceTo(camera.position); if (D > 24) continue; const s = screenOf(b.p); if (!s.front) continue; const d = Math.hypot(s.x - x, s.y - y) / (b.r * pxAt(D) + 16) + D * .006; if (d < m) { m = d; best = b; } } return best; }
 function propAtScreen(d) { const p = camera.position.clone(); for (let i = 0; i < 90; i++) { p.addScaledVector(d, .4); if (p.y < groundH(p.x, p.z)) return null; const g = propAt(p, .05); if (g) return p; } return null; }
 function grab(b) {
-  if (b.prop && !b.prop.dead && b.fixed) { const g = b.prop; g.dead = 1; if (g.solid) { const i = solids.indexOf(g.solid); if (i >= 0) solids.splice(i, 1); } } b.fixed = 0; unsolid(b); b.awake = 0; b.v.set(0, 0, 0); held = b; heldT = 0; swing = 1; say('Wingardium Leviosa', 0, 'Now throw it with the spell button'); sayT = 2.6; tone(330, 660, .5, 'sine', .14); puff('alter', b.p, 16, 2, { spread: b.r }); game.lifts = (game.lifts || 0) + 1;
+  if (b.prop && !b.prop.dead && b.fixed) { const g = b.prop; g.dead = 1; if (g.solid) { const i = solids.indexOf(g.solid); if (i >= 0) solids.splice(i, 1); } } b.fixed = 0; unsolid(b); b.awake = 0; b.v.set(0, 0, 0); held = b; heldT = 0; swing = 1; say('Leviter Surge', 0, 'Now throw it with the spell button'); sayT = 2.6; tone(330, 660, .5, 'sine', .14); puff('alter', b.p, 16, 2, { spread: b.r }); game.lifts = (game.lifts || 0) + 1;
 }
 function throwHeld(g) {
-  const b = held; if (!b) return; held = null; swing = 1; b.awake = 1; b.still = 0; if (g === 'D') { say('Finite', 1); return; }
+  const b = held; if (!b) return; held = null; swing = 1; b.awake = 1; b.still = 0; if (g === 'D') { say('Depono', 1); return; }
   const D = DIRV[g] || [0, -1], t = target && !target.dead ? mid(target) : assist(), d = t.sub(b.p).normalize(), side = v3(Math.cos(yaw), 0, -Math.sin(yaw)); d.addScaledVector(side, D[0] * (target && !target.dead ? .12 : .55)); d.y += g === 'U' || !DIRV[g] ? .05 : .12 - D[1] * .06; d.normalize().multiplyScalar(27 - b.r * 6);
-  b.v.set(0, 0, 0); wake(b, d.x, d.y, d.z); b.thrown = 3; b.hit = new Set(); say('Oppugno', 1); hiss(900, 200, .35, .5); puff('alter', b.p, 14, 4); camera.userData.kick = 4;
+  b.v.set(0, 0, 0); wake(b, d.x, d.y, d.z); b.thrown = 3; b.hit = new Set(); say('Iacto', 1); hiss(900, 200, .35, .5); puff('alter', b.p, 14, 4); camera.userData.kick = 4;
 }
 
 // ---- physics

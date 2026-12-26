@@ -274,7 +274,7 @@ const SPELLS = {
     R: ['Fire Imps', 'Two imps lob embers for you.', 22, c => summon('imp', c.ahead(3), 2)],
     DR: ['Grove Treant', 'A walking tree that roots what it hits.', 26, c => summon('treant', c.ahead(4))],
     D: ['Stone Golem', 'A guardian that foes attack first.', 28, c => summon('golem', c.ahead(3))],
-    DL: ['Silver Stag', 'A guardian of light. It heals you and drives off wraiths.', 24, c => summon('stag', c.ahead(3))],
+    DL: ['Aurora Stag', 'A gentle spirit of the northern lights. It heals you and scares wraiths away.', 24, c => summon('stag', c.ahead(3))],
     L: ['Firefly Swarm', 'A dozen lights sting on their own.', 18, c => { for (let i = 0; i < 12; i++) later(() => shoot({ pos: c.o.clone(), dir: c.dir.clone().add(rndDir(.9)), speed: 11, home: 5, sch: 'summon', dmg: 7, r: .1, life: 6 }), i * 60); }],
     UL: ['Emerald Dragon', 'Call the dragon. Stand back.', 48, c => { summon('dragon', c.ahead(-6)); shake(.6); boom(.7); game.wash('#0a5a3a'); }],
   },
@@ -292,17 +292,17 @@ const SPELLS = {
   },
 };
 // What you say when you cast, in the order of GEST.
-const WORDS = {
-  fire: 'Incendio|Bombarda|Confringo|Fenix Volare|Flagellum Ignis|Magma Fluere|Cinis Circum|Murus Ignis|Draco Spiritus|Caelum Ardens',
-  water: 'Aqua Iacto|Fons Erumpo|Unda Maxima|Pluvius|Fluctus Traho|Vortex Aquae|Fons Vitae|Nebulus|Aguamenti|Bulla Carcer',
-  earth: 'Saxum Iacto|Spina Terrae|Saxum Volvo|Lapis Pluvia|Terra Findo|Arena Vorax|Cutis Petrae|Murus Terrae|Petrificus Totalus|Terra Tremor',
-  air: 'Diffindo|Alarte Ascendare|Depulso|Turbo Maxima|Luna Ventus|Aer Quietus|Ascendio|Accio|Ventus Passus|Ventus Gladii',
-  storm: 'Stupefy|Tonitrus|Fulmen|Tempestas|Fulgur Catena|Campus Fulgur|Fulgur Passus|Murus Fulgur|Orbis Fulgur|Ira Caeli',
-  ice: 'Glacius|Gelu Nova|Hasta Glacies|Grando|Flabellum Gelu|Glacies Nigra|Lorica Gelu|Murus Glacies|Spiritus Gelu|Glacius Maxima',
-  light: 'Radius Lux|Lumos Solem|Radius Solis|Stella Cadens|Prisma Lux|Terra Sancta|Episkey|Protego|Lumos Maxima|Aurora Omnis',
-  shadow: 'Maledicto|Flos Noctis|Globus Nox|Corvus Oppugno|Falx Umbrae|Manus Umbrae|Nox Velamen|Vorago|Vitam Haurio|Nox Aeterna',
-  summon: 'Spiritus Volo|Crystallum Surge|Lupus Evoco|Accipiter Evoco|Ignis Gemini|Arbor Vivo|Piertotum Locomotor|Expecto Patronum|Lumen Examen|Draco Evoco',
-  alter: 'Reducio|Levicorpus|Exsilium|Wingardium Leviosa|Aurum Tactus|Arresto Momentum|Geminio|Locus Muto|Confundo|Rana Verto',
+const WORDS = { // plain Latin, written for this game: keep it clear of words from other wizard stories
+  fire: 'Scintilla|Flamma Surge|Globus Ignis|Fenix Volare|Flagellum Ignis|Magma Fluere|Cinis Circum|Murus Ignis|Halitus Draconis|Caelum Ardens',
+  water: 'Gutta Volans|Fons Erumpo|Unda Maxima|Pluvia Mollis|Fluctus Traho|Vortex Aquae|Fons Vitae|Velum Nebulae|Aqua Pressa|Bulla Carcer',
+  earth: 'Saxum Iacto|Spina Terrae|Saxum Volvo|Lapis Pluvia|Terra Findo|Arena Vorax|Cutis Petrae|Murus Terrae|In Saxum Verte|Terra Tremor',
+  air: 'Lamina Aeris|Sursum Omnes|Palma Venti|Turbo Errans|Luna Triplex|Aer Quietus|Salta Caelum|Vacuum Traho|Passus Aurae|Gladii Venti',
+  storm: 'Favilla|Tonitrus|Fulmen|Tempestas|Fulgur Catena|Campus Fulgur|Fulgur Passus|Murus Fulgur|Orbis Fulgur|Ira Caeli',
+  ice: 'Stiria|Gelu Nova|Hasta Glaciei|Grando|Flabellum Gelu|Glacies Nigra|Lorica Gelu|Murus Glaciei|Spiritus Gelu|Hiems Ultima',
+  light: 'Radius Lucis|Sol Subitus|Radius Solis|Stella Cadens|Prisma Lucis|Terra Sancta|Vulnus Sano|Corona Lucis|Fulgor Caecus|Aurora Omnis',
+  shadow: 'Umbra Tangit|Flos Noctis|Globus Umbrae|Corvi Irati|Falx Umbrae|Manus Umbrae|Velamen Noctis|Vorago|Vitam Haurio|Sol Niger',
+  summon: 'Spiritus Volo|Crystallum Surge|Lupi Venite|Accipiter Veni|Ignis Gemini|Arbor Ambula|Custos Lapidum|Cervus Aurorae|Lumen Examen|Draconem Voco',
+  alter: 'Parvus Fias|Sine Pondere|Exsilium|Leviter Surge|Aurum Tactus|Tempus Lentum|Imago Multa|Locus Muto|Mens Errat|Rana Fias',
 };
 for (const k in WORDS) WORDS[k].split('|').forEach((w, i) => { SPELLS[k][GEST[i]][4] = w; });
 function zap(c, e, d) { const end = e ? mid(e) : c.o.clone().addScaledVector(c.dir, 18); lightning(c.o, end, 'storm', .05, .22); flash(end, '#aab8ff', 50, .2); puff('storm', end, 7, 4); if (e) hurt(e, d, 'storm'); }
