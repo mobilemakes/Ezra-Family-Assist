@@ -311,11 +311,11 @@ function tick(raw) {
   stepLamps(raw); if (target?.dead) setTarget(null);
   // it is always snowing a little
   if (!frozen) for (let n = raw * (game.roam ? 170 : game.mode === 'menu' ? 60 : 85); n > 0; n--) if (n > 1 || Math.random() < n) { const a = rand(TAU), r = 1.5 + Math.sqrt(Math.random()) * 19, q = v3(p.pos.x + Math.cos(a) * r, 0, p.pos.z + Math.sin(a) * r); q.y = Math.max(groundH(q.x, q.z), p.pos.y - 2) + rand(2, 10); P(q, v3(rand(-.2, .9), rand(-1.5, -.8), rand(-.3, .5)), { type: 0, mode: 1, b: 1, col: '#ffffff', size: rand(.06, .14), end: 1, life: rand(4, 6), turb: .7 }); }
-  camera.position.copy(p.pos); const walk = Math.hypot(p.vx || 0, p.vz || 0) / 5; bob += raw * 9 * walk;
+  camera.position.copy(p.pos); if (game.roam && playing) camera.position.y += roam.sink; stride = lerp(stride, roam.fly || p.up > .3 ? 0 : Math.min(1.5, Math.hypot(p.vx || 0, p.vz || 0) / 5), 1 - Math.exp(-raw * 8)); glide = lerp(glide, roam.fly ? 1 : 0, 1 - Math.exp(-raw * 3)); const walk = stride; bob += raw * 9 * walk; // footsteps only on the ground; on the broom, a slow sway
   if (game.mode === 'menu') { const a = time.value * .045; camera.position.set(Math.sin(a * .7) * 3, 2.3, 12); camera.rotation.set(.1, Math.sin(a) * .22, 0, 'YXZ'); player.pos.copy(camera.position); p.vx = p.vz = 0; }
   else { trauma = Math.max(0, trauma - raw * 1.7); const k = trauma * trauma * .06, u = time.value * 40; if (!calm) camera.position.y += Math.sin(bob * 2) * .035 * walk; camera.rotation.set(pitch + Math.sin(u) * k, yaw + Math.sin(u * 1.3) * k, Math.sin(u * .9) * k * .7 - moveVec()[0] * .012, 'YXZ'); }
   const kick = camera.userData.kick || 0; camera.userData.kick = kick * Math.exp(-raw * 7); const fov = (camera.aspect > 1 ? 62 : 80) + kick; if (Math.abs(fov - camera.fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu' && !story.on; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk, -.42 - s * .08); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1), 0, .3 - lx * s * .55);
+  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu' && !story.on; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk + Math.sin(time.value * 1.6) * .004 * glide, -.42 - s * .08); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1), 0, .3 - lx * s * .55);
   gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
   { // rack focus: your target first, else the nearest foe in view, else the middle distance
     let e = target && !target.dead ? target : null; if (!e) { let b = 26; const f = fwd(); for (const o of foes) if (!o.dead && o.born > .3) { const v = mid(o).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .8) { b = L; e = o; } } }
@@ -325,7 +325,7 @@ function tick(raw) {
   hurtK = Math.max(0, hurtK - raw * 1.8); washC.multiplyScalar(Math.exp(-raw * 4)); const O = pOut.uniforms; O.hurt.value = hurtK; O.low.value = game.mode !== 'menu' && p.hp < 30 ? .25 + .1 * Math.sin(time.value * 5) : 0; O.wash.value.copy(washC);
   flushParticles(); flushSprites(); overlay(raw); hud(raw);
 }
-let bob = 0;
+let bob = 0, stride = 0, glide = 0;
 function stepOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.t += dt; if (!o.m) { o.m = fxMesh('orb', fxGeo.orb, ...(o.gold ? ['#ffa81a', '#fff0a0'] : ['#ff3a5a', '#ffd0c0'])); o.m.scale.setScalar(.14); scene.add(o.m); } const g = groundH(o.p.x, o.p.z) + .35; if (o.t < .7) { o.v.y -= 11 * dt; } else { const d = player.pos.clone().add(v3(0, -.5, 0)).sub(o.p); o.v.lerp(d.normalize().multiplyScalar(5 + o.t * 6), Math.min(1, dt * 6)); } o.p.addScaledVector(o.v, dt); if (o.p.y < g) { o.p.y = g; o.v.y = Math.abs(o.v.y) * .4; } o.m.position.copy(o.p); if (o.t > .7 && o.p.distanceTo(player.pos) < 1.3) { if (o.gold) { game.score += 25; player.mana = Math.min(player.maxMana, player.mana + 6); } else heal(o.hp); tone(880, 1320, .15, 'sine', .1); killMesh(o.m); orbs.splice(i, 1); } } }
 let hudN = 0, seenKills = 0;
 function hud(raw) {
