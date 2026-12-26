@@ -13,6 +13,7 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Flick the mouse anywhere (computer) | Same as sliding on the button |
 | Tap a loose rock, then use the spell button | Lift it and throw it; slide down to drop it |
 | Aim any damaging spell at stone, trees or paving | Break, burn, freeze or soak them; the marks stay (until a new game in Swarm and Duel) |
+| Hold Boost while flying, or Shift | Fly more than twice as fast; slide the same thumb to steer |
 | Drag anywhere else | Look around (a long drag also drops the lock) |
 | Wand button at the top right, keys 1 to 0, Q/E or mouse wheel | Change school (R returns to your palette) |
 

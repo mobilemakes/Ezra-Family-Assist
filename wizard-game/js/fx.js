@@ -164,7 +164,7 @@ async function song(set, skip) {
 }
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; // unlocks the player inside the first touch, before the song has arrived
 function stepSound(raw) {
-  if (!snd.ctx) return; if (snd.music && snd.now && snd.now !== songFor() && game.mode !== 'pause') song(songFor()); if (snd.air) snd.air.gain.value = lerp(snd.air.gain.value, game.mode === 'play' ? roam.fly ? .5 : game.roam ? .24 : .1 : .06, Math.min(1, raw));
+  if (!snd.ctx) return; if (snd.music && snd.now && snd.now !== songFor() && game.mode !== 'pause') song(songFor()); if (snd.air) snd.air.gain.value = lerp(snd.air.gain.value, game.mode === 'play' ? roam.fly ? .5 + .45 * roam.boost : game.roam ? .24 : .1 : .06, Math.min(1, raw));
   const P = player.pos, d = Math.hypot(P.x - (snd.px ?? P.x), P.z - (snd.pz ?? P.z)); snd.px = P.x; snd.pz = P.z; if (game.mode === 'play' && !roam.fly && player.up < .2 && d < 2 && (snd.walk += d) > 2.1) { snd.walk = 0; snd.foot = !snd.foot; groundH(P.x, P.z) < seaY - .1 ? sfx('splash', .22) : sfx(snd.foot ? 'step' : 'step2', .32); }
 }
 function audio() {
