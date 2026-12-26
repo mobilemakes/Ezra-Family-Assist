@@ -34,7 +34,9 @@ function stepShots(dt) {
       s.seen.add(e); hurt(e, s.dmg, s.sch, { st: s.st, push: s.push, lift: s.lift, from: { x: e.x - s.vel.x, z: e.z - s.vel.z } }); puff(s.sch, s.pos, 8, 3.5); s.onHit && s.onHit(e, s);
       if (!s.pierce) { end = 1; break; }
     }
-    if (end) { if (s.aoe) burst(s.pos, { sch: s.sch, r: s.aoe, dmg: s.dmg * .7, st: s.st, push: s.push, skip: s.seen }); else puff(s.sch, s.pos, 6, 2.5); s.onEnd && s.onEnd(s); flash(s.pos, SCHOOL[s.sch].c1, s.aoe ? 90 : 25); killMesh(s.mesh); shots.splice(i, 1); }
+    const hitP = s.t > .04 && !s.roll && propAt(s.pos, s.r * .4); if (hitP && !s.pierce) end = 1; if (s.roll || hitP && s.pierce) { const g = propAt(s.pos, s.r * .6); if (g && !s.seen.has(g)) { s.seen.add(g); strike(s.pos.clone(), .6 + s.r, s.sch, s.dmg, { clean: 1 }); } }
+    if (held && s.foe && held.p.distanceTo(s.pos) < held.r + .4) end = 1;
+    if (end) { if (!s.aoe) strike(s.pos.clone(), .55 + s.r, s.sch, s.dmg, { k: .8, push: s.push }); if (s.aoe) burst(s.pos, { sch: s.sch, r: s.aoe, dmg: s.dmg * .7, st: s.st, push: s.push, skip: s.seen }); else puff(s.sch, s.pos, 6, 2.5); s.onEnd && s.onEnd(s); flash(s.pos, SCHOOL[s.sch].c1, s.aoe ? 90 : 25); killMesh(s.mesh); shots.splice(i, 1); }
   }
 }
 // ---- area shapes
@@ -42,7 +44,7 @@ function burst(p, o) {
   const y = groundH(p.x, p.z), q = v3(p.x, Math.max(p.y || y, y), p.z), S = SCHOOL[o.sch];
   shock(q, o.r, o.sch); if (!o.quiet) flare(q.clone().add(v3(0, .5, 0)), o.r * .55, o.sch); puff(o.sch, q.clone().add(v3(0, .4, 0)), Math.min(46, 12 + o.r * 6 | 0), o.r * 2.2, { spread: .4 }); flash(q, S.c1, 60 + o.r * 25, .5);
   if (o.sch === 'fire' || o.sch === 'earth') smoke(q, 5, o.sch === 'fire' ? '#4a3a40' : '#8a7a68', o.r * .5);
-  if (o.r > 3) { boom(.35); shake(.2); }
+  strike(q.clone(), o.r, o.sch, o.dmg, { push: o.push, lift: o.lift }); if (o.r > 3) { boom(.35); shake(.2); }
   for (const e of near(q, o.r)) if (!o.skip || !o.skip.has(e)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, lift: o.lift, from: q });
 }
 // A patch of ground that keeps doing something.
@@ -58,9 +60,9 @@ function stepZones(dt) {
     if (z.vel) { z.x += z.vel.x * dt; z.z += z.vel.z * dt; const y = groundH(z.x, z.z); z.m.position.set(z.x, y, z.z); z.m2.position.set(z.x, y, z.z); if (Math.hypot(z.x, z.z) > 36) z.vel.multiplyScalar(-1); }
     U(z.m, 0, a * .8); U(z.m2, 0, a * .8);
     if (z.tw) [z.tw, z.tw2].forEach((m, j) => { m.position.set(z.x, groundH(z.x, z.z), z.z); m.scale.set(z.r * (j ? .6 : .9), z.twist * (j ? .85 : 1), z.r * (j ? .6 : .9)); m.rotation.y = z.t * (j ? -7 : 5); U(m, 0, a); });
-    if (z.pull) for (const e of near(z, z.r * 1.7)) if (!e.K.boss) { const dx = z.x - e.x, dz = z.z - e.z, L = Math.hypot(dx, dz) || 1; if (L > .5) { e.x += dx / L * z.pull * dt; e.z += dz / L * z.pull * dt; e.x += dz / L * z.pull * .5 * dt; e.z -= dx / L * z.pull * .5 * dt; } }
+    if (z.pull) drag(z, z.pull, dt); if (z.pull) for (const e of near(z, z.r * 1.7)) if (!e.K.boss) { const dx = z.x - e.x, dz = z.z - e.z, L = Math.hypot(dx, dz) || 1; if (L > .5) { e.x += dx / L * z.pull * dt; e.z += dz / L * z.pull * dt; e.x += dz / L * z.pull * .5 * dt; e.z -= dx / L * z.pull * .5 * dt; } }
     if (z.fxr) for (let n = z.fxr * dt; n > 0; n--) if (n > 1 || Math.random() < n) { const r = Math.sqrt(Math.random()) * z.r, an = rand(TAU), q = v3(z.x + Math.cos(an) * r, 0, z.z + Math.sin(an) * r); q.y = groundH(q.x, q.z) + .1; if (z.fall) { q.y += 7; P(q, v3(0, -13, 0), { ...SCHOOL[z.sch].p, grav: 4, life: .5, size: .16, col: SCHOOL[z.sch].c2, turb: 0 }); } else puff(z.sch, q, 1, .6, { v: v3(0, 1.6, 0), grav: -.6 }); }
-    if (z.k >= z.every) { z.k = 0; for (const e of here) hurt(e, z.dmg || 0, z.sch, { st: z.st, lift: z.lift, dot: z.calm }), !z.dmg && z.st && stList(e, z.st); if (z.tick) z.tick(z, here); if (z.heal && Math.hypot(player.pos.x - z.x, player.pos.z - z.z) < z.r) heal(z.heal); }
+    if (z.k >= z.every) { z.k = 0; strike(v3(z.x, groundH(z.x, z.z), z.z), z.r * smooth(0, 1, z.t) * .95 + .2, z.sch, z.dmg && !z.calm ? z.dmg * .5 : 0, { k: .9 }); for (const e of here) hurt(e, z.dmg || 0, z.sch, { st: z.st, lift: z.lift, dot: z.calm }), !z.dmg && z.st && stList(e, z.st); if (z.tick) z.tick(z, here); if (z.heal && Math.hypot(player.pos.x - z.x, player.pos.z - z.z) < z.r) heal(z.heal); }
     if (z.t > z.time) { z.end && z.end(z); for (const m of [z.m, z.m2, z.tw, z.tw2]) if (m) { killMesh(m); if (m.userData.own) m.geometry.dispose(); } zones.splice(i, 1); }
   }
 }
@@ -71,7 +73,7 @@ function wall(c, o) {
   if (o.solid) for (let i = 0; i < 9; i++) for (const row of [0, 1]) { const u = (i / 8 - .5) * L, m = solid(o.solid, 1); const x = p.x + side.x * u + w.nx * row * .5, z = p.z + side.z * u + w.nz * row * .5; m.position.set(x, groundH(x, z) - .1, z); m.rotation.set(rand(-.12, .12), rand(TAU), rand(-.12, .12)); m.userData.h = rand(2, 3.1); g.add(m); }
   else { const n = 24, pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) for (const j of [0, 1]) { const u = (i / n - .5) * L, x = p.x + side.x * u, z = p.z + side.z * u; pos.push(x, groundH(x, z) - .1 + j * 3.4, z); uv.push(i / n, j); if (i < n && !j) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = fxMesh('wall', ge, ...colors(o.sch)); m.userData.own = true; g.add(m); }
-  scene.add(g); walls.push(w); flash(p, SCHOOL[o.sch].c1, 90, .6); for (let i = 0; i < 9; i++) puff(o.sch, p.clone().addScaledVector(side, (i / 8 - .5) * L), 3, 3); if (o.solid) { boom(.3); shake(.2); }
+  scene.add(g); walls.push(w); for (let i = 0; i < 7; i++) strike(p.clone().addScaledVector(side, (i / 6 - .5) * L), 1.1, o.sch, o.dmg || 0); flash(p, SCHOOL[o.sch].c1, 90, .6); for (let i = 0; i < 9; i++) puff(o.sch, p.clone().addScaledVector(side, (i / 8 - .5) * L), 3, 3); if (o.solid) { boom(.3); shake(.2); }
 }
 const local = (w, p) => [(p.x - w.x) * w.side.x + (p.z - w.z) * w.side.z, (p.x - w.x) * w.nx + (p.z - w.z) * w.nz];
 const inWall = (w, p, d) => { const [u, v] = local(w, p); return Math.abs(u) < w.L / 2 && Math.abs(v) < d && p.y < groundH(p.x, p.z) + 3.4; };
@@ -87,15 +89,16 @@ function cone(c, o) {
   let k = 0; const S = SCHOOL[o.sch];
   fx(null, o.time || 1, (_, dt) => {
     if (!dt) return; const a = aimNow(c.tgt); for (let i = 0; i < 4; i++) puff(o.sch, a.o, 1, 1, { spread: .08, v: a.d.clone().add(rndDir(o.wide || .3)).multiplyScalar(rand(11, 17)), life: .65, size: S.p.size * 1.7, grav: 0, end: 1.6, drag: 1 });
-    if ((k -= dt) <= 0) { k = .16; flash(a.o, S.c1, 30, .2); for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), L = v.length(); if (L < (o.len || 10) && v.normalize().dot(a.d) > (o.cos || .8)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, from: player.pos }); } }
+    if ((k -= dt) <= 0) { k = .16; flash(a.o, S.c1, 30, .2); for (let u = 2.5; u < (o.len || 10); u += 2.2) { const q = a.o.clone().addScaledVector(a.d, u); strike(q, .5 + u * .14, o.sch, o.dmg, { push: o.push }); q.y = groundH(q.x, q.z); mark(o.sch, q.x, q.z, .4 + u * .13, .9); } for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), L = v.length(); if (L < (o.len || 10) && v.normalize().dot(a.d) > (o.cos || .8)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, from: player.pos }); } }
   });
 }
 function beam(c, o) {
   const m = fxMesh('beam', fxGeo.beam, ...colors(o.sch)), m2 = fxMesh('beam', fxGeo.beam, ...colors(o.sch)); m.frustumCulled = m2.frustumCulled = false; const g = new THREE.Group(); g.add(m, m2); let k = 0;
   fx(g, o.time || .9, (t, dt) => {
     const a = aimNow(c.tgt), L = o.len || 30; let end = L; for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), u = v.dot(a.d); if (u > 0 && u < end && v.addScaledVector(a.d, -u).length() < e.K.h * .4 + (o.w || .2) && !o.pierce) end = u; }
+    let prp = null; for (let u = .8; u < end; u += .45) { const q = a.o.clone().addScaledVector(a.d, u); if (q.y < groundH(q.x, q.z) || (prp = propAt(q, .05))) { end = u; break; } }
     g.position.copy(a.o); g.lookAt(a.o.clone().add(a.d)); const w = (o.w || .2) * Math.sin(Math.PI * clamp(t * 1.1, .04, 1)); m.scale.set(w, w, end); m2.scale.set(w * 1.7, w * 1.7, end); U(m, 0, .8); U(m2, 0, .18); const tip = a.o.clone().addScaledVector(a.d, end); if (dt) puff(o.sch, tip, 2, 4);
-    if (dt && (k -= dt) <= 0) { k = .13; flash(tip, SCHOOL[o.sch].c1, 50, .25); for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), u = v.dot(a.d); if (u > 0 && u < end + .6 && v.addScaledVector(a.d, -u).length() < e.K.h * .4 + (o.w || .2)) { hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, from: player.pos }); o.leech && heal(o.leech); } } }
+    if (dt && (k -= dt) <= 0) { k = .13; flash(tip, SCHOOL[o.sch].c1, 50, .25); strike(tip.clone(), .7, o.sch, o.dmg, { push: o.push }); for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), u = v.dot(a.d); if (u > 0 && u < end + .6 && v.addScaledVector(a.d, -u).length() < e.K.h * .4 + (o.w || .2)) { hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, from: player.pos }); o.leech && heal(o.leech); } } }
   });
 }
 function sweep(c, o) { // one wide slash in front of you
@@ -103,16 +106,18 @@ function sweep(c, o) { // one wide slash in front of you
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const m = fxMesh('slash', g, ...colors(o.sch)); m.userData.own = true; m.position.copy(c.feet).add(v3(0, 1.1, 0)); m.rotation.set(0, Math.atan2(-c.flat.x, -c.flat.z), rand(-.12, .12), 'YXZ'); fx(m, .42, k => U(m, k, 1)); flash(m.position.clone().addScaledVector(c.flat, 3), SCHOOL[o.sch].c1, 80);
   for (let i = 0; i < 26; i++) { const a = (i / 25 - .5) * A, d = c.flat.clone().applyAxisAngle(v3(0, 1, 0), a); puff(o.sch, m.position.clone().addScaledVector(d, R * .85), 1, 1, { v: d.multiplyScalar(4) }); }
+  for (let i = 0; i < 9; i++) for (const u of [.55, .95]) { const d = c.flat.clone().applyAxisAngle(v3(0, 1, 0), (i / 8 - .5) * A), q = c.feet.clone().addScaledVector(d, R * u); q.y = groundH(q.x, q.z) + .6; strike(q, R * .16, o.sch, o.dmg * .5, { push: o.push, lift: o.lift }); }
   for (const e of near(c.feet, R)) if (v3(e.x - c.feet.x, 0, e.z - c.feet.z).normalize().dot(c.flat) > Math.cos(A / 2)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, lift: o.lift, from: c.feet });
 }
 function rain(p, o) { // n things fall in a circle; with a target, they seek foes
   for (let i = 0; i < o.n; i++) later(() => { if (game.mode === 'menu') return; const e = pick(near(p, o.r)), a = rand(TAU), r = Math.sqrt(Math.random()) * o.r, x = e && Math.random() < .6 ? e.x + rand(-1, 1) : p.x + Math.cos(a) * r, z = e && Math.random() < .6 ? e.z + rand(-1, 1) : p.z + Math.sin(a) * r, H = 15; shoot({ pos: v3(x + 4, groundH(x, z) + H, z + 3), dir: v3(-4, -H, -3), speed: o.speed || 24, sch: o.sch, dmg: o.dmg, r: o.size || .35, aoe: o.aoe || 1.8, body: o.body, st: o.st, push: o.push, life: 2 }); }, i * (o.gap || 130));
 }
 function spikes(p, o) { // spikes thrust up along a line or in a ring
-  const n = o.n || 9; for (let i = 0; i < n; i++) later(() => { const q = o.dir ? p.clone().addScaledVector(o.dir, 1.6 + i * 1.5) : p.clone().add(v3(Math.cos(i * 2.4) * Math.sqrt(i / n) * o.r, 0, Math.sin(i * 2.4) * Math.sqrt(i / n) * o.r)); q.y = groundH(q.x, q.z); const m = solid(o.sch === 'ice' ? 'spikeI' : 'spikeE'); m.position.copy(q).y -= .1; m.rotation.y = rand(TAU); const h = rand(1.4, 2.4); fx(m, 1.5, k => m.scale.set(1.3, h * smooth(0, .08, k) * smooth(1, .75, k) + .01, 1.3)); puff(o.sch, q, 5, 4); for (const e of near(q, 1.5)) if (!e.spk || e.spk < time.value) { e.spk = time.value + .35; hurt(e, o.dmg, o.sch, { st: o.st, lift: o.lift }); } }, i * (o.dir ? 45 : 18));
+  const n = o.n || 9; for (let i = 0; i < n; i++) later(() => { const q = o.dir ? p.clone().addScaledVector(o.dir, 1.6 + i * 1.5) : p.clone().add(v3(Math.cos(i * 2.4) * Math.sqrt(i / n) * o.r, 0, Math.sin(i * 2.4) * Math.sqrt(i / n) * o.r)); q.y = groundH(q.x, q.z); const m = solid(o.sch === 'ice' ? 'spikeI' : 'spikeE'); m.position.copy(q).y -= .1; m.rotation.y = rand(TAU); const h = rand(1.4, 2.4); fx(m, 1.5, k => m.scale.set(1.3, h * smooth(0, .08, k) * smooth(1, .75, k) + .01, 1.3)); puff(o.sch, q, 5, 4); strike(q.clone(), 1.1, o.sch, o.dmg * .6, { lift: o.lift }); for (const e of near(q, 1.5)) if (!e.spk || e.spk < time.value) { e.spk = time.value + .35; hurt(e, o.dmg, o.sch, { st: o.st, lift: o.lift }); } }, i * (o.dir ? 45 : 18));
   boom(.35); shake(.25);
 }
 function sky2ground(e, sch, dmg, st) { const p = e.K ? foot(e) : e; lightning(v3(p.x + rand(-3, 3), 26, p.z + rand(-3, 3)), v3(p.x, groundH(p.x, p.z), p.z), sch, .13, .35); burst(p, { sch, r: 2.2, dmg, st, quiet: 1 }); }
+function propAlong(o, d, L) { for (let u = .8; u < L; u += .5) { const q = o.clone().addScaledVector(d, u); if (q.y < groundH(q.x, q.z)) return q; if (propAt(q, .1)) return q; } return null; }
 const everyone = f => { for (const e of foes) if (!e.dead) f(e); };
 // ---- effects on you
 function buff(k, t, o = {}) { const old = player.fx[k]; old?.off?.(); player.fx[k] = { t, max: t, ...o }; }
@@ -197,7 +202,7 @@ const SPELLS = {
     D: ['Stone Skin', 'Rock armour soaks up 45 damage.', 18, c => { shield('earth', 45); }],
     DL: ['Rampart', 'Raise a wall of rock.', 15, c => wall(c, { sch: 'earth', time: 10, solid: 'spikeE', dmg: 6 })],
     L: ['Petrify', 'Turns foes ahead to stone. Stone shatters.', 20, c => { sweep(c, { sch: 'earth', r: 9, ang: 1.4, dmg: 6, flip: 1 }); c.cone(9, .7).forEach(e => give(e, 'stone', 3.8)); }],
-    UL: ['Earthquake', 'Every foe on the ground is thrown down.', 36, c => { shake(1); boom(.8); shock(c.feet, 30, 'earth', 1.2); everyone(e => { if (!e.K.fly) { smoke(foot(e), 3, '#8a7a68', 1.3); hurt(e, 24, 'earth', { st: ['stun', 2.2], lift: 5 }); } }); }],
+    UL: ['Earthquake', 'Every foe on the ground is thrown down.', 36, c => { shake(1); boom(.8); shock(c.feet, 30, 'earth', 1.2); for (let i = 0; i < 7; i++) later(() => { const a = rand(TAU), r = rand(5, 22); strike(v3(c.feet.x + Math.cos(a) * r, undefined, c.feet.z + Math.sin(a) * r).setY(groundH(c.feet.x + Math.cos(a) * r, c.feet.z + Math.sin(a) * r)), rand(2, 3.4), 'earth', 40, { lift: 8 }); }, i * 110); everyone(e => { if (!e.K.fly) { smoke(foot(e), 3, '#8a7a68', 1.3); hurt(e, 24, 'earth', { st: ['stun', 2.2], lift: 5 }); } }); }],
   },
   air: {
     T: ['Air Slice', 'A blade of wind, almost unseen.', 3, c => fire(c, { dmg: 11, speed: 38, pierce: 1, push: 4 })],
@@ -214,7 +219,7 @@ const SPELLS = {
   storm: {
     T: ['Spark', 'A snap of current. Hits at once.', 4, c => zap(c, c.tgt, 12)],
     G: ['Thunderclap', 'A stunning crack of thunder.', 14, c => { sky2ground(c.pt, 'storm', 12); burst(c.pt, { sch: 'storm', r: 3.6, dmg: 7, st: ['stun', 1.4] }); }],
-    U: ['Lightning Bolt', 'A straight, brutal bolt.', 17, c => { const L = c.o.clone().addScaledVector(c.dir, 30); lightning(c.o, L, 'storm', .16, .4); lightning(c.o, L, 'storm', .08, .3); flash(c.o.clone().addScaledVector(c.dir, 5), '#aab8ff', 200, .3); shake(.25); c.line(30, c.tgt ? .8 : 1.6).forEach(e => hurt(e, 32, 'storm', { st: ['stun', .5], push: 5, from: c.feet })); }],
+    U: ['Lightning Bolt', 'A straight, brutal bolt.', 17, c => { const L = c.o.clone().addScaledVector(c.dir, 30); strike(L.clone().lerp(c.o, .55), 1.2, 'storm', 30); { const g = propAlong(c.o, c.dir, 30); if (g) strike(g, 1, 'storm', 40); } lightning(c.o, L, 'storm', .16, .4); lightning(c.o, L, 'storm', .08, .3); flash(c.o.clone().addScaledVector(c.dir, 5), '#aab8ff', 200, .3); shake(.25); c.line(30, c.tgt ? .8 : 1.6).forEach(e => hurt(e, 32, 'storm', { st: ['stun', .5], push: 5, from: c.feet })); }],
     UR: ['Thunderstorm', 'A storm that picks its own victims.', 32, c => zone(c.pt, { sch: 'storm', r: 9 * B(c), time: 8, every: .55, fxr: 8, tick: (z, h) => { const e = pick(h); sky2ground(e || v3(z.x + rand(-6, 6), 0, z.z + rand(-6, 6)), 'storm', 17); } })],
     R: ['Chain Lightning', 'Leaps between as many as seven foes.', 18, c => chain(c, 7, 19)],
     DR: ['Static Field', 'A crackling trap that locks muscles.', 15, c => zone(c.pt, { sch: 'storm', r: 4 * B(c), time: 7, dmg: 4, st: ['stun', .28, 'slow', 1], every: .8, fxr: 20, tick: (z, h) => h.slice(0, 3).forEach(e => lightning(v3(z.x, groundH(z.x, z.z) + .2, z.z), mid(e), 'storm', .03)) })],
@@ -233,7 +238,7 @@ const SPELLS = {
     D: ['Frost Armour', 'Blocks 35 damage and freezes attackers.', 18, c => { shield('ice', 35); buff('thorns', 14); }],
     DL: ['Ice Wall', 'Raise a wall of frozen spikes.', 15, c => wall(c, { sch: 'ice', time: 9, solid: 'spikeI', dmg: 7, st: ['chill', 3] })],
     L: ['Blizzard Breath', 'Freezing wind wherever you look.', 18, c => { cone(c, { sch: 'ice', dmg: 5, st: ['chill', 3], len: 11, time: 1.2 }); later(() => c.cone(10, .75).forEach(e => give(e, 'freeze', 1.8)), 1100); }],
-    UL: ['Absolute Zero', 'The whole field freezes solid.', 40, c => { shock(c.feet, 32, 'ice', 1.3); game.wash('#1a5a8a'); everyone(e => hurt(e, 14, 'ice', { st: ['freeze', 4] })); }],
+    UL: ['Absolute Zero', 'The whole field freezes solid.', 40, c => { shock(c.feet, 32, 'ice', 1.3); mark('ice', c.feet.x, c.feet.z, 26); game.wash('#1a5a8a'); everyone(e => hurt(e, 14, 'ice', { st: ['freeze', 4] })); }],
   },
   light: {
     T: ['Ray of Dawn', 'A clean line of light.', 4, c => { const e = c.tgt, d = e ? mid(e) : c.o.clone().addScaledVector(c.dir, 25); lightning(c.o, d, 'light', .04, .22); if (e) { hurt(e, 13, 'light'); puff('light', d, 8, 3); } }],
@@ -245,7 +250,7 @@ const SPELLS = {
     D: ['Mend', 'Heal yourself at once.', 28, c => { heal(42); pillar(c.feet, 1.6, 6, 'light', 1); game.wash('#5a4a1a'); }],
     DL: ['Halo Ward', 'A dome that stops every bolt.', 17, c => dome('light', 9, {})],
     L: ['Blinding Flash', 'Foes ahead lose sight of you.', 12, c => { game.wash('#8a8260'); c.cone(18, .4).forEach(e => { hurt(e, 6, 'light'); give(e, 'blind', 4); }); }],
-    UL: ['Daybreak', 'Dawn itself strikes every foe.', 40, c => { game.wash('#a08040'); shock(c.feet, 30, 'light', 1.2); everyone(e => { pillar(foot(e), 1.2, 14, 'light', 1); hurt(e, 34, 'light', { st: ['blind', 2] }); }); heal(12); }],
+    UL: ['Daybreak', 'Dawn itself strikes every foe.', 40, c => { game.wash('#a08040'); shock(c.feet, 30, 'light', 1.2); mark('light', c.feet.x, c.feet.z, 30); everyone(e => { pillar(foot(e), 1.2, 14, 'light', 1); hurt(e, 34, 'light', { st: ['blind', 2] }); }); heal(12); }],
   },
   shadow: {
     T: ['Hex', 'A curse: the foe takes extra damage.', 4, c => fire(c, { dmg: 9, st: ['hex', 6] })],
@@ -275,7 +280,7 @@ const SPELLS = {
     T: ['Shrink', 'A smaller foe hits softer and hurts more.', 5, c => fire(c, { dmg: 7, st: ['shrink', 7] })],
     G: ['Weightless', 'Gravity forgets everyone here.', 15, c => { rune(c.pt, 4, 'alter', 2); near(c.pt, 4).forEach(e => { hurt(e, 6, 'alter'); give(e, 'float', 3.5); }); puff('alter', c.pt, 24, 4); }],
     U: ['Banish', 'Sends foes to the far edge, dazed.', 16, c => c.pickSome(3).forEach(e => { hurt(e, 14, 'alter'); if (e.K.boss) return; puff('alter', mid(e), 20, 4); const a = Math.atan2(e.x - c.feet.x, e.z - c.feet.z); e.x = Math.sin(a) * 32; e.z = Math.max(-28, Math.cos(a) * 32); give(e, 'stun', 1.5); rune(e, 2, 'alter', 1); })],
-    UR: ['Levitate', 'Lift foes, then let them drop.', 17, c => c.pickSome(4).forEach(e => { give(e, 'float', 2.4); later(() => { if (!e.dead) hurt(e, 26, 'alter', { push: 0 }); }, 2500); puff('alter', mid(e), 12, 2); })],
+    UR: ['Levitate', 'Lift foes, then let them drop.', 17, c => { for (const b of bodies) if (!b.fixed && b.r < 1.2 && Math.hypot(b.p.x - c.feet.x, b.p.z - c.feet.z) < 14) wake(b, 0, rand(6, 10), 0); c.pickSome(4).forEach(e => { give(e, 'float', 2.4); later(() => { if (!e.dead) hurt(e, 26, 'alter', { push: 0 }); }, 2500); puff('alter', mid(e), 12, 2); }); }],
     R: ['Midas Touch', 'Gold statues. They drop treasure.', 22, c => c.pickSome(3).forEach(e => { give(e, 'gold', 4.5); hurt(e, 10, 'alter'); })],
     DR: ['Time Warp', 'Everything but you slows to a crawl.', 26, c => { buff('slowtime', 6); shock(c.feet, 28, 'alter', 1.2); }],
     D: ['Mirror Image', 'Copies of you draw attacks, then burst.', 20, c => summon('mirror', c.feet, 3)],
@@ -304,5 +309,5 @@ function orbZap(c) { const s = shoot({ pos: c.o.clone(), dir: c.dir.clone().setY
 function tide(c) {
   const g = new THREE.PlaneGeometry(13, 3.4, 24, 6).translate(0, 1.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i); p.setZ(i, y * y * .2 - Math.abs(x) ** 2 * .03); p.setY(i, y * (1 - Math.abs(x) * .03)); } g.computeVertexNormals();
   const m = fxMesh('wave', g, ...colors('water'), { solid: .75 }); m.userData.own = true; m.rotation.y = Math.atan2(c.flat.x, c.flat.z); const seen = new Set(), o = c.feet.clone(), side = v3(c.flat.z, 0, -c.flat.x); hiss(300, 900, 1.4, .5);
-  fx(m, 2, (k, dt) => { const d = 1 + k * 25, q = o.clone().addScaledVector(c.flat, d); m.position.copy(q).y = groundH(q.x, q.z) - .3; m.scale.y = smooth(0, .12, k) * smooth(1, .8, k) + .01; U(m, k, smooth(1, .85, k)); if (!dt) return; for (let i = 0; i < 3; i++) puff('water', q.clone().addScaledVector(side, rand(-6, 6)).setY(m.position.y + 2.6), 1, 2, { size: .35 }); for (const e of foes) if (!e.dead) { const dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * c.flat.x + dz * c.flat.z) < 1.4 && Math.abs(dx * side.x + dz * side.z) < 6.5) { if (!e.K.boss) { e.x += c.flat.x * 12 * dt; e.z += c.flat.z * 12 * dt; } if (!seen.has(e)) { seen.add(e); hurt(e, 22, 'water', { st: ['wet', 8], push: 7, from: o }); } } } });
+  fx(m, 2, (k, dt) => { const d = 1 + k * 25, q = o.clone().addScaledVector(c.flat, d); m.position.copy(q).y = groundH(q.x, q.z) - .3; m.scale.y = smooth(0, .12, k) * smooth(1, .8, k) + .01; U(m, k, smooth(1, .85, k)); if (!dt) return; for (const u of [-4, 0, 4]) { const w = q.clone().addScaledVector(side, u); w.y = groundH(w.x, w.z); strike(w, 2.3, 'water', seen.has(u + (k * 8 | 0)) ? 0 : (seen.add(u + (k * 8 | 0)), 10), { push: 14 }); } for (let i = 0; i < 3; i++) puff('water', q.clone().addScaledVector(side, rand(-6, 6)).setY(m.position.y + 2.6), 1, 2, { size: .35 }); for (const e of foes) if (!e.dead) { const dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * c.flat.x + dz * c.flat.z) < 1.4 && Math.abs(dx * side.x + dz * side.z) < 6.5) { if (!e.K.boss) { e.x += c.flat.x * 12 * dt; e.z += c.flat.z * 12 * dt; } if (!seen.has(e)) { seen.add(e); hurt(e, 22, 'water', { st: ['wet', 8], push: 7, from: o }); } } } });
 }

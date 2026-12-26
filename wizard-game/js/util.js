@@ -24,33 +24,29 @@ function groundH(x, z) {
   const lake = smooth(.3, .72, -z / r);
   h += smooth(38, 74, r) * (1 - lake) * (7 + 12 * noise2(x * .045, z * .045));
   h -= lake * smooth(29, 48, r) * 5;
-  return h;
+  return h - craterAt(x, z);
 }
 
-// ---- surfaces: tiling detail textures made at load. rg = slope, b = height, a = cavity.
-const SURF = { stone: 0, bark: 1, skin: 2, cloth: 3, metal: 4, soil: 5, plain: 6 };
-const ROUGH = { stone: .82, bark: .9, skin: .62, cloth: .88, metal: .3, soil: .95, plain: .5 };
-const surfTex = (() => {
-  const N = 256, out = new Uint8Array(N * N * 4 * 7), H = new Float32Array(N * N);
-  const h = (x, y, p, s) => hash2(((x % p) + p) % p + s * 17.3, ((y % p) + p) % p + s * 5.1);
-  const pn = (x, y, p, s) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(h(i, j, p, s), h(i + 1, j, p, s), u), lerp(h(i, j + 1, p, s), h(i + 1, j + 1, p, s), u), v); };
-  const fb = (u, v, p, s, o = 5) => { let a = .5, t = 0; for (let k = 0; k < o; k++) { t += a * pn(u * p, v * p, p, s + k); p *= 2; a *= .5; } return t; };
-  const cell = (u, v, p, s) => { const x = u * p, y = v * p, i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9; for (let m = -1; m < 2; m++) for (let n = -1; n < 2; n++) { const d = Math.hypot(i + m + h(i + m, j + n, p, s) - x, j + n + h(i + m, j + n, p, s + 3) - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return [a, b - a]; };
-  const F = [
-    (u, v) => { const w = fb(u, v, 4, 1, 3) * .12, c = cell(u + w, v + w, 4, 2)[1]; return fb(u, v, 5, 3) * .75 + smooth(0, .05, c) * .07 - (pn(u * 64, v * 64, 64, 4) > .8 ? .07 : 0); },
-    (u, v) => { const w = fb(u, v, 4, 5, 3), r = Math.abs(pn(u * 14 + w * 3, v * 3, 14, 6) - .5) * 2; return Math.pow(r, .6) * .7 + fb(u, v, 10, 7, 4) * .35; },
-    (u, v) => { const c = cell(u, v, 26, 8), d = cell(u, v, 9, 9); return smooth(0, .3, c[1]) * .07 + smooth(0, .12, d[1]) * .05 + fb(u, v, 5, 10, 5) * .5; },
-    (u, v) => { const a = Math.sin(u * TAU * 48), b = Math.sin(v * TAU * 48); return .035 * Math.max(a, b) + fb(u, v, 4, 11, 5) * .6; },
-    (u, v) => fb(u, v, 6, 12, 5) * .22 + (pn(u * 3, v * 90, 90, 13) > .8 ? .05 : 0),
-    (u, v) => { const c = cell(u, v, 22, 14); return fb(u, v, 6, 15, 5) * .7 + smooth(.42, .1, c[0]) * .22 * (h(Math.floor(u * 22), Math.floor(v * 22), 22, 1) > .5 ? 1 : 0); },
-  ];
-  F.push((u, v) => fb(u, v, 5, 16, 5) * .16 + pn(u * 80, v * 80, 80, 17) * .03);
-  F.forEach((f, L) => {
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] = f(x / N, y / N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (a, b) => H[((b + N) % N) * N + (a + N) % N], c = g(x, y), k = (L * N * N + y * N + x) * 4, av = (g(x - 4, y) + g(x + 4, y) + g(x, y - 4) + g(x, y + 4)) / 4; out[k] = clamp(128 + (g(x + 1, y) - g(x - 1, y)) * 700, 0, 255); out[k + 1] = clamp(128 + (g(x, y + 1) - g(x, y - 1)) * 700, 0, 255); out[k + 2] = clamp(c * 255, 0, 255); out[k + 3] = clamp(150 + (c - av) * 900, 0, 255); }
-  });
-  const t = new THREE.DataArrayTexture(out, N, N, 7); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
-})();
+// ---- what spells have done to the ground, kept for the whole run: one texel per 37 cm.
+// r = burnt (over .75 still glowing), g = frost, b = wet, a = crater depth (1 = 1.6 m)
+const MARK = { N: 256, R: 48, D: 1.6, data: new Uint8Array(256 * 256 * 4) };
+const markTex = new THREE.DataTexture(MARK.data, MARK.N, MARK.N, THREE.RGBAFormat); markTex.minFilter = markTex.magFilter = THREE.LinearFilter; markTex.needsUpdate = true;
+function markAt(x, z, ch) { // bilinear, matching what the graphics card reads
+  const N = MARK.N, u = (x / MARK.R * .5 + .5) * N - .5, v = (z / MARK.R * .5 + .5) * N - .5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > N - 2 || j > N - 2) return 0;
+  const f = u - i, g = v - j, k = (j * N + i) * 4 + ch, d = MARK.data; return ((d[k] * (1 - f) + d[k + 4] * f) * (1 - g) + (d[k + N * 4] * (1 - f) + d[k + N * 4 + 4] * f) * g) / 255;
+}
+function craterAt(x, z) { return markAt(x, z, 3) * MARK.D; }
+
+// ---- surfaces: scanned materials in two texture arrays (colour; normal + roughness). The order matches assets/t0..t15.
+const SURF = { stone: 0, bark: 1, skin: 2, cloth: 3, metal: 4, soil: 5, plain: 6, leather: 7, castle: 8, slate: 9, slab: 10, grass: 11, mud: 12, cliff: 13, wood: 14, tiles: 15 };
+const ROUGH = { stone: .85, bark: .92, skin: .55, cloth: .9, metal: .36, soil: .95, plain: .5, leather: .5, castle: .9, slate: .6, slab: .82, grass: .95, mud: .92, cliff: .9, wood: .5, tiles: .6 };
+const LAYER_SCALE = [.42, .6, 2, 2.2, .9, .4, 1.5, 1.8, .16, .2, .5, .3, .34, .16, 1.3, .2]; // repeats per metre
+function layerTex(kind, srgb) {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4 * LAYERS);
+  for (let i = 0; i < LAYERS; i++) { x.drawImage(ASSET.img['t' + i + kind], 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); }
+  const t = new THREE.DataArrayTexture(out, N, N, LAYERS); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+const albTex = layerTex('c', true), nraTex = layerTex('n', false), markU = { uMark: { value: markTex }, uTime: { value: 0 } };
 // Which surface a part has: said outright (m), or read from its colour, or the model's default.
 const GOLD = ['#d8a850', '#c9a04a', '#e0a848', '#ffcf6a', '#cfd6e2', '#9aa0a8'], WOOD = ['#4a3428', '#6a4a32', '#5a3e2a', '#8a5a34', '#5a4030', '#3e2c20', '#6b4a34'];
 
@@ -138,30 +134,74 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a
 
 // Physically based, plus: tri-planar surface detail, glowing vertices, rim light, status tint, hit flash and a burning dissolve.
 const rimColor = { value: new Col('#ffb27a') };
+const GLSL_MARK = `uniform sampler2D uMark;vec4 markAt(vec2 p){vec2 q=p/${(MARK.R*2).toFixed(1)}+.5;return any(greaterThan(abs(q-.5),vec2(.497)))?vec4(0.):texture2D(uMark,q);}\n`;
+// opt.world: shows the lasting marks. opt.ground: blends grass, mud and cliff by the three surf weights.
 function creatureMat(opt = {}) {
-  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uSurf: { value: surfTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 } };
+  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uTime: markU.uTime };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: opt.side || THREE.FrontSide, envMapIntensity: opt.env ?? 1.05 });
+  m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute float glow;attribute vec3 surf;varying float vGlow;varying vec3 vOP,vON,vSurf;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;vOP=position;vON=normal;vSurf=surf;');
-    s.fragmentShader = 'varying float vGlow;varying vec3 vOP,vON,vSurf;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uSurf;uniform mat3 normalMatrix;\n' + GLSL_NOISE + s.fragmentShader
+    s.vertexShader = 'attribute float glow;attribute vec3 surf;varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;\n' + GLSL_MARK + s.vertexShader
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        #ifdef GROUND
+        float cd=markAt(position.xz).a;{float e=.4;vec2 gd=vec2(markAt(position.xz+vec2(e,0.)).a-markAt(position.xz-vec2(e,0.)).a,markAt(position.xz+vec2(0.,e)).a-markAt(position.xz-vec2(0.,e)).a)*${(MARK.D/.8).toFixed(2)};objectNormal=normalize(objectNormal+vec3(gd.x,0.,gd.y));}
+        #endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGlow=glow;vOP=position;vON=normal;vSurf=surf;
+        #ifdef GROUND
+        transformed.y-=cd*${MARK.D.toFixed(2)};
+        #endif
+        vec4 wq=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+        wq=instanceMatrix*wq;vOP*=length(instanceMatrix[1].xyz);
+        #endif
+        vWP=(modelMatrix*wq).xyz;`);
+    s.fragmentShader = 'varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n'
+      + `const float LS[16]=float[16](${LAYER_SCALE.map(x => x.toFixed(3)).join()});\n` + GLSL_NOISE + GLSL_MARK + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.; if(uDis>0.&&dn<uDis)discard;
-        float lay=floor(vSurf.x+.5);vec3 tw=pow(abs(normalize(vON)),vec3(4.));tw/=tw.x+tw.y+tw.z;vec3 tp=vOP*uTile;
-        vec4 tx=texture(uSurf,vec3(tp.zy,lay)),ty=texture(uSurf,vec3(tp.xz,lay)),tz=texture(uSurf,vec3(tp.xy,lay));
-        vec4 dt=tx*tw.x+ty*tw.y+tz*tw.z;float cav=dt.a*1.7;
-        vec3 dN=vec3(0.,tx.g-.5,tx.r-.5)*tw.x+vec3(ty.r-.5,0.,ty.g-.5)*tw.y+vec3(tz.r-.5,tz.g-.5,0.)*tw.z;
-        float big=texture(uSurf,vec3(tp.xy*.17+tp.z*.13,0.)).b;
-        diffuseColor.rgb*=mix(1.,(.45+.55*cav)*(.72+.55*dt.b)*(.7+.62*big),1.-min(1.,vGlow));
+        vec3 alb,dN;float rgh,met=vSurf.z;
+        #ifdef GROUND
+        vec2 gp=vWP.xz;vec3 gw=vSurf;float far=smoothstep(14.,60.,length(vViewPosition));
+        vec3 a0=mix(texture(uAlb,vec3(gp*LS[11],11.)).rgb,texture(uAlb,vec3(gp*LS[11]*.23,11.)).rgb,.35+.4*far),a1=mix(texture(uAlb,vec3(gp*LS[12],12.)).rgb,texture(uAlb,vec3(gp*LS[12]*.27,12.)).rgb,.3+.4*far),a2=texture(uAlb,vec3(gp*LS[13],13.)).rgb;
+        gw=max(gw*(.35+3.*vec3(a0.g,a1.g,a2.g)),0.);gw=pow(gw,vec3(2.));gw/=gw.x+gw.y+gw.z+1e-4;
+        alb=a0*gw.x+a1*gw.y+a2*gw.z;alb=pow(alb*6.4,vec3(1.45))/6.4*mix(.7,1.25,fbm(gp*.35));vec3 gn=texture(uNra,vec3(gp*LS[11],11.)).rgb*gw.x+texture(uNra,vec3(gp*LS[12],12.)).rgb*gw.y+texture(uNra,vec3(gp*LS[13],13.)).rgb*gw.z;
+        dN=vec3(gn.r-.5,0.,.5-gn.g)*1.6;rgh=clamp(.62+gn.b*.4,.1,1.);met=0.;
+        #else
+        float lay=floor(vSurf.x+.5);vec3 tw=pow(abs(normalize(vON)),vec3(5.));tw/=tw.x+tw.y+tw.z;vec3 tp=vOP*uTile*LS[int(lay)];
+        alb=texture(uAlb,vec3(tp.zy,lay)).rgb*tw.x+texture(uAlb,vec3(tp.xz,lay)).rgb*tw.y+texture(uAlb,vec3(tp.xy,lay)).rgb*tw.z;
+        vec3 nx=texture(uNra,vec3(tp.zy,lay)).rgb,ny=texture(uNra,vec3(tp.xz,lay)).rgb,nz=texture(uNra,vec3(tp.xy,lay)).rgb;
+        dN=vec3(0.,nx.g-.5,nx.r-.5)*tw.x+vec3(ny.r-.5,0.,ny.g-.5)*tw.y+vec3(nz.r-.5,nz.g-.5,0.)*tw.z;
+        rgh=clamp(vSurf.y+(nx.b*tw.x+ny.b*tw.y+nz.b*tw.z-.6)*.55,.1,1.);
+        if(lay==2.||lay==3.||lay==7.){ // skin and cloth: blotches, grime and pores, so nothing reads as moulded plastic
+          float mo=fbm(vOP.xy*3.4+vOP.z*2.3+3.),fi=fbm(vOP.zy*11.+vOP.x*9.);alb=pow(alb*6.4,vec3(1.5))/6.4;
+          alb*=mix(.55,1.35,mo)*mix(.8,1.15,fi);if(lay==2.)alb*=mix(vec3(1.12,.92,.86),vec3(.94,1.04,1.02),mo);
+          dN*=1.9;rgh=clamp(rgh+(fi-.5)*.35+.06,.2,1.);}
+        #endif
+        diffuseColor.rgb*=mix(vec3(1.),alb*6.4,1.-min(1.,vGlow));
+        vec4 mk=vec4(0.);float ember=0.;
+        #ifdef WORLD
+        mk=markAt(vWP.xz);
+        if(mk.r+mk.g+mk.b>.004){
+          float nn=fbm(vWP.xz*2.3+vWP.y*1.7),upf=smoothstep(.2,.8,normalize(inverseTransformDirection(vNormal,viewMatrix)).y);
+          float bn=smoothstep(.12,.55,mk.r+(nn-.5)*.5),fr=smoothstep(.15,.6,mk.g+(nn-.5)*.55)*(.45+.55*upf),wt=smoothstep(.1,.6,mk.b+(.5-nn)*.4)*(1.-fr);
+          diffuseColor.rgb*=mix(1.,.09+.1*nn,bn);rgh=mix(rgh,.97,bn);
+          ember=smoothstep(.74,1.,mk.r)*smoothstep(.45,.75,vn(vWP.xz*9.+vWP.y*7.)*.6+nn*.5)*(.7+.3*sin(uTime*3.+nn*20.));
+          float pud=wt*smoothstep(.42,.6,1.-nn)*upf;diffuseColor.rgb*=1.-.5*wt;rgh=mix(rgh,.35,wt*.7);rgh=mix(rgh,.05,pud);dN*=1.-pud*.95;
+          float ck=smoothstep(.06,.0,abs(fbm(vWP.xz*1.4+7.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.76,.86),vec3(.9,.96,1.),nn)*(1.-.3*ck),fr*.88);rgh=mix(rgh,.22+.3*nn,fr);dN*=1.-.55*fr;met*=1.-fr;
+        }
+        #endif
         diffuseColor.rgb=mix(diffuseColor.rgb,uTint,uTintA);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vSurf.y+(.5-dt.b)*.35,.12,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.z*(1.-uTintA);')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal-normalMatrix*dN*1.5*uBump);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met*(1.-uTintA);')
+      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+normalMatrix*dN*1.7*uBump);')
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
-        totalEmissiveRadiance+=vColor*(vGlow*uGlow+.04)*(1.-uTintA)+uRim*rim*uRimK*.5+vec3(uFlash);
+        totalEmissiveRadiance+=vColor*(vGlow*uGlow+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember;
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };
+  m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0);
   m.u = u;
   return m;
 }

@@ -33,7 +33,7 @@ function setTarget(e) { if (target === e) return; target = e; pulled = 0; if (e)
 let pulled = 0; const hitFrom = [];
 const fwd = () => v3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
 function moveDir() { const m = moveVec(); if (Math.hypot(m[0], m[1]) < .25) return null; return v3(m[0] * Math.cos(yaw) + m[1] * Math.sin(yaw), 0, -m[0] * Math.sin(yaw) + m[1] * Math.cos(yaw)).normalize(); }
-function aimNow(t) { const o = staffTip(); return { o, d: (t && !t.dead ? mid(t) : assist()).sub(o).normalize() }; }
+function aimNow(t) { const o = staffTip(); return { o, d: (t && !t.dead ? mid(t) : aimPt ? aimPt.clone() : assist()).sub(o).normalize() }; }
 function assist() { const f = fwd(); let best = null, b = .965; for (const e of foes) if (!e.dead) { const v = mid(e).sub(player.pos), L = v.length(), d = v.normalize().dot(f); if (L < 32 && d > b) { b = d; best = e; } } return best ? mid(best) : player.pos.clone().addScaledVector(f, 22); }
 function rayGround(d) { const p = player.pos.clone(); for (let i = 0; i < 70; i++) { p.addScaledVector(d, .5); if (p.y < groundH(p.x, p.z)) break; } const dx = p.x - player.pos.x, dz = p.z - player.pos.z, L = Math.hypot(dx, dz) || 1, D = clamp(L, 2, 22); p.x = player.pos.x + dx / L * D; p.z = player.pos.z + dz / L * D; if (d.y > -.02) { const q = assist(); p.x = q.x; p.z = q.z; const r = Math.hypot(p.x - player.pos.x, p.z - player.pos.z); if (r > 16) { p.x = lerp(player.pos.x, p.x, 16 / r); p.z = lerp(player.pos.z, p.z, 16 / r); } } p.y = groundH(p.x, p.z); return p; }
 function context(t, pt) {
@@ -45,9 +45,9 @@ function context(t, pt) {
     pickSome: n => t ? [t, ...near(foot(t), 3.5).filter(e => e !== t)].slice(0, Math.max(1, n - 1)) : inCone(24, .5).sort((p, q) => Math.hypot(p.x - feet.x, p.z - feet.z) - Math.hypot(q.x - feet.x, q.z - feet.z)).slice(0, n),
   };
 }
-let lastDir = [0, -1];
+let lastDir = [0, -1], aimPt = null;
 function cast(g, pt) {
-  if (game.mode !== 'play' || castT > 0) return;
+  if (game.mode !== 'play' || castT > 0) return; if (held) { castT = .2; throwHeld(g); return; }
   const s = SPELLS[school][g], t = target && !target.dead && g !== 'G' ? target : null;
   if (player.mana < s[2]) { say('Not enough mana', 1); tone(140, 110, .15, 'square', .06); return; }
   player.mana -= s[2]; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; castSound[school](); say(s[4], 0, s[0]); guideT = 0;
@@ -76,6 +76,7 @@ function readStroke(path) {
   return ORDER[(Math.round(Math.atan2(y0 - y1, x1 - x0) / (Math.PI / 4)) + 8) % 8];
 }
 function castStroke(g) {
+  if (held) { cast(g); return; }
   if (g === 'T' && (!target || target.dead)) { // nothing locked: take the nearest foe you can see
     const f = foes.filter(e => { if (e.dead || e.born < .3) return false; const s = screenOf(mid(e)); return s.front && Math.abs(s.nx) < 1; }).sort((a, b) => mid(a).distanceTo(player.pos) - mid(b).distanceTo(player.pos))[0]; if (!f) { say('No foe in sight', 1); return; } setTarget(f);
   }
@@ -117,7 +118,10 @@ const screenOf = p => { const v = p.clone().project(camera); return { x: (v.x * 
 const pxAt = d => innerHeight * .5 / Math.tan(camera.fov * Math.PI / 360) / Math.max(1, d);
 function tap(x, y) {
   let best = null, b = 1; for (const e of foes) if (!e.dead && e.born > .3) { const m = mid(e), s = screenOf(m); if (!s.front) continue; const R = e.K.h * .5 * e.size * pxAt(m.distanceTo(camera.position)) + 24, d = Math.hypot(s.x - x, s.y - y) / R; if (d < b) { b = d; best = e; } }
-  if (best) { setTarget(best); cast('T'); } else cast('G', rayGround(v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize()));
+  if (best) { setTarget(best); cast('T'); return; } if (held) { cast('U'); return; }
+  const lb = pickAt(x, y); if (lb) { grab(lb); return; }
+  const dir = v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(), hp = propAtScreen(dir); if (hp) { setTarget(null); aimPt = hp; cast('T'); aimPt = null; return; }
+  cast('G', rayGround(v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize()));
 }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -188,7 +192,7 @@ function offerBoon() { const p = [...BOONS].sort(() => Math.random() - .5).slice
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; $('hud').classList.toggle('off', !!id); if (id) { touch.clear(); $('scrib').classList.remove('on'); stick.id = null; stick.x = stick.y = 0; placeStick(); } }
 function clearField() { for (const e of foes) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) scene.remove(e.frog.root); } foes.length = 0; for (const a of allies) scene.remove(a.m.root); allies.length = 0; for (const s of shots) killMesh(s.mesh); shots.length = 0; for (const z of zones) z.t = 999, z.end = null; for (const w of walls) w.t = 999; for (const f of live) f.dead = 1; for (const o of orbs) if (o.m) killMesh(o.m); orbs.length = 0; waiting.length = 0; target = null; }
 function begin(from) {
-  audio(); clearField(); Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
+  audio(); clearField(); restoreWorld(); Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
   if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(school); startWave(from ? from.wave : 1);
 }
 function pause() { if (game.mode !== 'play') return; game.mode = 'pause'; wheel(false); show('pause'); } function resume() { game.mode = 'play'; show(null); }
@@ -202,7 +206,7 @@ for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('clic
 const soundLabel = () => document.querySelectorAll('[data-do=sound]').forEach(b => { b.textContent = snd.on ? 'Sound on' : 'Sound off'; }); snd.on = store.get('sound', true); soundLabel();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.ctx?.suspend(); } else snd.ctx?.resume(); });
 
-const TIPS = [['Swipe up on the pad to throw a Fireball', () => game.casts > 0], ['Tap a foe to lock on to it', () => target || game.kills > 1], ['Draw a circle on the pad for an area spell', () => [...known].some(k => k.endsWith('G')) || tipT > 9], ['Drag anywhere else to look around', () => tipT > 5], ['Change school with the round button', () => school !== 'fire' || tipT > 9]]; let tips = 99, tipT = 0;
+const TIPS = [['Swipe up on the pad to throw a Fireball', () => game.casts > 0], ['Tap a foe to lock on to it', () => target || game.kills > 1], ['Draw a circle on the pad for an area spell', () => [...known].some(k => k.endsWith('G')) || tipT > 9], ['Tap a loose rock to lift it, then swipe to throw', () => game.lifts > 0 || tipT > 9], ['Drag anywhere else to look around', () => tipT > 5], ['Change school with the round button', () => school !== 'fire' || tipT > 9]]; let tips = 99, tipT = 0;
 
 // ---- frame
 let last = performance.now(), slowN = 0, fastN = 0, avg = 16;
@@ -213,7 +217,7 @@ function frame(t) {
 }
 function tick(raw) {
   const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow); time.value += frozen ? raw * .3 : dt;
-  setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = .4 + .15 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
+  setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = (hourTo === 1 ? .12 : .08) + .04 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
   for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].t <= time.value && !frozen) { const w = waiting.splice(i, 1)[0]; w.f(); }
   const p = player;
   if (playing) {
@@ -229,7 +233,7 @@ function tick(raw) {
     if (!game.queue.length && !foes.length && game.next < 0) { game.rest += dt; if (game.rest > 1.4) offerBoon(); }
     if (tips < TIPS.length) { tipT += raw; $('tip').textContent = foes.length ? TIPS[tips][0] : ''; if (foes.length && TIPS[tips][1]()) { tips++; tipT = 0; } } else $('tip').textContent = '';
   }
-  if (!frozen) { const fdt = dt * (p.fx.slowtime ? .22 : 1); stepFoes(fdt); stepAllies(dt); stepShots(dt); stepZones(dt); stepWalls(dt); stepOrbs(dt); stepFx(dt); }
+  if (!frozen) { const fdt = dt * (p.fx.slowtime ? .22 : 1); stepFoes(fdt); stepAllies(dt); stepShots(dt); stepZones(dt); stepWalls(dt); stepOrbs(dt); stepFx(dt); stepWorld(dt, raw); }
   stepLamps(raw); if (target?.dead) setTarget(null);
   // air: fireflies, petals, embers
   for (let i = 0; i < 2; i++) if (Math.random() < raw * 22 && !frozen) { const a = rand(TAU), r = rand(3, 20), q = v3(p.pos.x + Math.cos(a) * r, 0, p.pos.z + Math.sin(a) * r), y = groundH(q.x, q.z); i ? P(q.setY(y + rand(2, 6)), v3(rand(.4, 1.2), -.5, rand(.1, .6)), { type: 5, mode: 1, b: .9, col: pick(['#ffb48c', '#e8843c', '#ffd8c0']), size: .13, end: 1, life: 6, turb: 1.4 }) : P(q.setY(y + rand(.3, 2.4)), rndDir(.25), { col: pick(['#ffe08a', '#9fffd0']), size: .13, end: .6, life: 4, turb: 1.1, b: 2.6 }); }
@@ -239,7 +243,10 @@ function tick(raw) {
   const kick = camera.userData.kick || 0; camera.userData.kick = kick * Math.exp(-raw * 7); const fov = (camera.aspect > 1 ? 62 : 80) + kick; if (Math.abs(fov - camera.fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu'; staff.position.set((por ? .1 : .2) + lx * s * .07 + Math.sin(bob) * .006 * walk, (por ? -.13 : -.125) - ly * s * .06 + Math.abs(Math.cos(bob)) * .008 * walk, -.42 - s * .08); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1), 0, .3 - lx * s * .55);
   gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
-  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); key.position.copy(key.target.position).add(v3(sd.x * 60 + 26, 44, sd.z * 60)); grassU.uFeet.value.copy(p.pos); fill.target.position.copy(key.target.position); fill.position.copy(p.pos).add(v3(Math.sin(yaw) * 10 - Math.cos(yaw) * 7, 9, Math.cos(yaw) * 10 + Math.sin(yaw) * 7)); 
+  { // rack focus: your target first, else the nearest foe in view, else the middle distance
+    let e = target && !target.dead ? target : null; if (!e) { let b = 26; const f = fwd(); for (const o of foes) if (!o.dead && o.born > .3) { const v = mid(o).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .8) { b = L; e = o; } } }
+    lens.to = game.mode === 'menu' ? 40 : e ? clamp(mid(e).distanceTo(player.pos), 1.6, 40) : 14; lens.f = 1 / lerp(1 / lens.f, 1 / lens.to, 1 - Math.exp(-raw * 5)); }
+  sky.position.copy(camera.position); const sd = skyU.uSunD.value; key.target.position.set(p.pos.x, 0, p.pos.z - 4); { const T = 40 / 2048; key.target.position.x = Math.round(key.target.position.x / T) * T; key.target.position.z = Math.round(key.target.position.z / T) * T; } key.position.copy(key.target.position).add(v3(sd.x, Math.max(sd.y, .36), sd.z).normalize().multiplyScalar(66)); grassU.uFeet.value.copy(p.pos); fill.target.position.copy(key.target.position); fill.position.copy(p.pos).add(v3(Math.sin(yaw) * 10 - Math.cos(yaw) * 7, 9, Math.cos(yaw) * 10 + Math.sin(yaw) * 7)); 
   hurtK = Math.max(0, hurtK - raw * 1.8); washC.multiplyScalar(Math.exp(-raw * 4)); const O = pOut.uniforms; O.hurt.value = hurtK; O.low.value = game.mode !== 'menu' && p.hp < 30 ? .25 + .1 * Math.sin(time.value * 5) : 0; O.wash.value.copy(washC);
   flushParticles(); overlay(raw); hud(raw);
 }

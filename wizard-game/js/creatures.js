@@ -79,20 +79,25 @@ const MODELS = {
 };
 function tri(p) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2)); g.computeVertexNormals(); return g; }
 const modelCache = {};
-function makeModel(name, shadow = true) {
+function makeModel(name, shadow = true, raw = false) {
+  if (!raw && ACTORS[name]) return makeActor(name);
   let c = modelCache[name];
   if (!c) { const d = MODELS[name](); c = modelCache[name] = { at: d.at || {}, hover: d.hover || 0, side: d.side || 0, geo: {} }; for (const k of ['body', 'armR', 'armL', 'legR', 'legL', 'wingR', 'wingL']) if (d[k]) c.geo[k] = typeof d[k] === 'string' ? c.geo[d[k]] : mergeParts(d[k], ['golem', 'totem'].includes(name) ? 'stone' : name === 'treant' ? 'bark' : 'skin'); }
-  const root = new THREE.Group(), mat = creatureMat({ side: c.side, tile: 1.6, bump: .8, rim: .5 }), parts = { root }; mat.userData.own = true;
-  for (const k in c.geo) { const m = new THREE.Mesh(c.geo[k], mat); m.castShadow = shadow; if (c.at[k]) m.position.set(...c.at[k]); if (k === 'wingL') m.scale.x = -1; root.add(m); parts[k] = m; }
+  const root = new THREE.Group(), mat = PATRONUS[name] ? patronusMat(PATRONUS[name]) : creatureMat({ side: c.side, tile: 1.6, bump: .8, rim: .5 }), parts = { root }; mat.userData.own = true;
+  for (const k in c.geo) { const m = new THREE.Mesh(c.geo[k], mat); m.castShadow = shadow && !PATRONUS[name]; if (c.at[k]) m.position.set(...c.at[k]); if (k === 'wingL') m.scale.x = -1; root.add(m); parts[k] = m; }
   return { root, mat, parts, hover: c.hover, ph: rand(TAU) };
 }
 // One walk cycle for everything: arms, legs and wings swing if the model has them.
-function pose(m, t, speed, strike = 0) {
+function pose(m, t, speed, strike = 0, e) {
+  if (m.actor) { poseActor(m, t, speed, strike, e?.kind, e?.size); return; }
   const p = m.parts, s = Math.sin(t * 9 + m.ph) * clamp(speed / 3, 0, 1);
   if (p.legR) { p.legR.rotation.x = s * .8; p.legL.rotation.x = -s * .8; }
   if (p.armR) { p.armR.rotation.x = -s * .6 - strike * 2.4; p.armL.rotation.x = s * .6 - strike * 1.6; p.armR.rotation.z = .12; p.armL.rotation.z = -.12; }
   if (p.wingR) { const w = Math.sin(t * (p.body.geometry.boundingSphere?.radius > 2 ? 5 : 13) + m.ph) * .75; p.wingR.rotation.z = w; p.wingL.rotation.z = -w; }
-  p.body.rotation.x = strike * .25; p.body.position.y = Math.abs(s) * .06;
+  // a fighter's stance: weight forward, arms ready, always breathing
+  const br = Math.sin(t * 1.9 + m.ph), idle = 1 - clamp(speed / 3, 0, 1);
+  if (p.legR && p.armR) { p.legR.rotation.x += .16 * idle; p.legL.rotation.x -= .2 * idle; p.armR.rotation.x -= .5 + br * .05; p.armL.rotation.x -= .28 - br * .06; p.armR.rotation.z += .06; }
+  p.body.rotation.x = strike * .25 + (p.legR && p.armR ? .1 : .03) + br * .012; p.body.rotation.y = Math.sin(t * .7 + m.ph) * .07 * idle - strike * .3; p.body.rotation.z = Math.sin(t * .9 + m.ph) * .025; p.body.position.y = Math.abs(s) * .06 + br * .008;
 }
 
 const KINDS = {
@@ -137,7 +142,7 @@ function hurt(e, d, sch, o = {}) {
   if (o.st) for (let i = 0; i < o.st.length; i += 2) give(e, o.st[i], o.st[i + 1]);
   if (o.from && o.push) { const dx = e.x - o.from.x, dz = e.z - o.from.z, L = Math.hypot(dx, dz) || 1, k = o.push / (e.K.boss ? 6 : e.K.r > 1 ? 2.2 : 1); e.kx += dx / L * k; e.kz += dz / L * k; }
   if (o.lift && !e.K.boss) e.vy = Math.max(e.vy, o.lift / (e.K.r > 1 ? 1.6 : 1));
-  e.hp -= d; if (!o.dot) { e.m.mat.u.uFlash.value = .7; }
+  e.hp -= d; if (!o.dot) { e.m.mat.u.uFlash.value = e.m.actor ? .35 : .7; if (e.m.actor && e.m.hitT > .7 && d > 5) { e.m.hitT = 0; e.m.act.hit.time = .08; } }
   if (tag) { float(tag, mid(e).add(v3(0, .7, 0)), '#fff', 20); game.combos++; }
   float(Math.max(1, Math.round(d)), mid(e).add(v3(rand(-.3, .3), .4, 0)), SCHOOL[sch].c2, clamp(13 + d * .22, 14, 30));
   if (e.hp <= 0) slay(e, sch);
@@ -157,7 +162,7 @@ function quarry(e) {
   for (const a of allies) if (!a.fly && a.hp > 0) { const d = Math.hypot(e.x - a.x, e.z - a.z) * (a.taunt ? .25 : .9); if (d < bd && d < 16) { bd = d; best = { x: a.x, z: a.z, ally: a }; } }
   return best;
 }
-function strike(e, q) {
+function foeHit(e, q) {
   const K = e.K, dmg = K.dmg * (1 + .05 * (game.wave - 1)) * (e.st.shrink ? .4 : 1), from = mid(e);
   if (K.ranged || e.volley) {
     const aim = q.me ? player.pos.clone().add(v3(0, -.35, 0)) : q.foe ? mid(q.foe) : v3(q.x, groundH(q.x, q.z) + 1, q.z); from.y += K.h * .2;
@@ -165,7 +170,7 @@ function strike(e, q) {
     e.volley = 0; tone(300, 120, .3, 'sawtooth', .07); return;
   }
   const d = Math.hypot(q.x - e.x, q.z - e.z);
-  if (K.slam) { const p = foot(e).add(v3(Math.sin(e.face) * 1.6, 0, Math.cos(e.face) * 1.6)); shock(p, K.reach + 1, 'earth'); smoke(p, 7, '#8a7a68', 1.4, 3); puff('earth', p, 16, 6); boom(.4); shake(.35); }
+  if (K.slam) { const p = foot(e).add(v3(Math.sin(e.face) * 1.6, 0, Math.cos(e.face) * 1.6)); shock(p, K.reach + 1, 'earth'); smoke(p, 7, '#8a7a68', 1.4, 3); puff('earth', p, 16, 6); boom(.4); shake(.35); strike(p, K.boss ? 3 : 2, 'earth', K.boss ? 45 : 26); }
   if (d > K.reach + .9) return;
   if (q.me) hurtPlayer(dmg, e); else if (q.ally) q.ally.hp -= dmg; else if (q.foe) hurt(q.foe, dmg * 2, 'alter', { dot: 1 });
 }
@@ -173,7 +178,7 @@ function stepFoes(dt) {
   const t = time.value;
   for (let i = foes.length - 1; i >= 0; i--) {
     const e = foes[i], K = e.K, s = e.st, u = e.m.mat.u;
-    if (e.dead) { e.dead += dt; u.uDis.value = clamp(e.dead / .9, .01, 1); if (Math.random() < .4) puff('fire', mid(e), 1, 1, { size: .2, type: 0, grav: -2 }); if (e.dead > .9) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) { scene.remove(e.frog.root); e.frog.mat.dispose(); } foes.splice(i, 1); } continue; }
+    if (e.dead) { e.dead += dt; const fall = e.m.actor ? 1.25 : 0; if (e.m.actor) { poseActor(e.m, t, 0, 0, e.kind, e.size, 1); u.uFlash.value *= .8; e.y = Math.max(0, e.y - dt * 7); e.m.root.position.set(e.x, groundH(e.x, e.z) + e.y + e.m.hover * Math.max(0, 1 - e.dead * 2), e.z); } u.uDis.value = e.dead < fall ? 0 : clamp((e.dead - fall) / .9, .01, 1); if (e.dead > fall && Math.random() < .4) puff('fire', mid(e), 1, 1, { size: .2, type: 0, grav: -2 }); if (e.dead > .9 + fall) { scene.remove(e.m.root); e.m.mat.dispose(); if (e.frog) { scene.remove(e.frog.root); e.frog.mat.dispose(); } foes.splice(i, 1); } continue; }
     e.born += dt; u.uDis.value = Math.max(0, 1 - e.born / .8);
     for (const k in s) if ((s[k] -= dt) <= 0) delete s[k];
     if (s.burn || s.hex) { e.dot = (e.dot || 0) + dt; if (e.dot > .5) { e.dot = 0; if (s.burn) { hurt(e, 3, 'fire', { dot: 1 }); puff('fire', mid(e), 3, 1.5, { spread: .4 }); } if (s.hex) { hurt(e, 2.5, 'shadow', { dot: 1 }); puff('shadow', mid(e), 2, 1); } if (e.dead) continue; } }
@@ -183,7 +188,7 @@ function stepFoes(dt) {
     if (e.born < .7) { } else if (e.wind > 0) {
       e.wind -= dt; if (q) e.face += angDiff(Math.atan2(q.x - e.x, q.z - e.z), e.face) * Math.min(1, dt * 4);
       if (K.ranged && Math.random() < .5) puff('shadow', mid(e).add(v3(Math.sin(e.face) * .4, .6, Math.cos(e.face) * .4)), 1, 1, { size: .3 });
-      if (e.wind <= 0) { if (q) strike(e, q); e.cd = K.cd * rand(.8, 1.3); e.lunge = .25; }
+      if (e.wind <= 0) { if (q) foeHit(e, q); e.cd = K.cd * rand(.8, 1.3); e.lunge = .25; }
     } else if (!stuck) {
       e.cd -= dt; const away = s.fear || s.frog;
       if (q && !away) {
@@ -209,7 +214,7 @@ function stepFoes(dt) {
     e.scale = lerp(e.scale || 1, (s.shrink ? .45 : 1) * e.size, Math.min(1, dt * 8)); e.lunge = Math.max(0, (e.lunge || 0) - dt);
     const r = e.m.root, y = groundH(e.x, e.z) + e.y; r.scale.setScalar(e.scale); r.position.set(e.x, y + e.m.hover * (1 + .25 * Math.sin(t * 2.2 + e.m.ph)), e.z); r.rotation.set(0, e.face, 0);
     if (s.float || s.bubble) r.rotation.set(Math.sin(t + e.m.ph) * .5, e.face + t, Math.cos(t * .8 + e.m.ph) * .5);
-    if (!stuck) pose(e.m, t, sp, e.wind > 0 ? 1 - e.wind / K.wind : e.lunge * -2);
+    if (!stuck) { const mv = Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)) / Math.max(dt, .001); e.gait = lerp(e.gait || 0, Math.min(mv, 9), .2); pose(e.m, t, e.m.actor ? e.gait : sp, e.wind > 0 ? 1 - e.wind / K.wind : e.lunge * -2, e); } e.px = e.x; e.pz = e.z;
     if (s.frog && !e.frog) { e.frog = makeModel('frog'); scene.add(e.frog.root); } if (e.frog) { e.frog.root.visible = !!s.frog; e.frog.root.position.set(e.x, y + Math.abs(Math.sin(t * 6 + e.m.ph)) * .5, e.z); e.frog.root.rotation.y = e.face; e.frog.root.scale.setScalar(1.5); } r.visible = !s.frog;
     if (s.bubble) { if (!e.bub) { e.bub = fxMesh('dome', fxGeo.dome, '#2a9aff', '#bff2ff'); fx(e.bub, 60, () => { e.bub.position.copy(mid(e)); e.bub.scale.setScalar(e.K.h * .62 * e.size + .2); if (!e.st.bubble || e.dead) { e.bubF.dead = 1; e.bub = null; } }); e.bubF = live.at(-1); } }
   }
@@ -220,13 +225,10 @@ function keepOut(e, r, R) { for (const s of solids) { const dx = e.x - s.x, dz =
 const staff = new THREE.Group(), staffMat = creatureMat({ rim: .25, tile: 9, bump: .7, side: THREE.DoubleSide });
 const staffBody = new THREE.Mesh(mergeParts([
   [new THREE.CylinderGeometry(.0042, .0105, .33, 10), '#6e4326', { p: [0, .165, 0], m: 'bark', rough: .5 }], [new THREE.CylinderGeometry(.0125, .0155, .15, 10), '#3a2014', { p: [0, -.07, 0], m: 'bark', rough: .4 }],
-  ...[[.004, .0165], [-.012, .014], [-.03, .0175], [.022, .013]].map(([y, r]) => [geo.ball, '#7a4a2a', { p: [0, y, 0], s: [r, .007, r] }]), [geo.ball, '#3a2014', { p: [0, -.15, 0], s: [.019, .017, .019] }], [geo.torus, '#c9a04a', { p: [0, .012, 0], r: [1.57, 0, 0], s: [.0145, .0145, .02], g: .15 }],
-  // hand: palm, four curled fingers, thumb along the wood; then cuff and robe sleeve
-  [loft([[.008, -.062, .012, .016, .03], [.02, -.082, .02, .027, .037], [.034, -.1, .036, .026, .032], [.046, -.12, .055, .022, .024], [.06, -.142, .076, .022, .024]], 28, 22), '#d6a07c', { m: 'plain', rough: .55 }], ...[0, 1, 2, 3].map(i => [geo.ball, '#dba684', { p: [.03 - i * .001, -.05 - i * .0185, .004], s: [.0105, .0095, .0115], m: 'plain', rough: .55 }]), ...[0, 1, 2, 3].flatMap(i => [[geo.limb, '#d8a17e', { p: [.018, -.05 - i * .0195, -.008], r: [1.9, 0, 1.35], s: [.0195, .038, .0195], m: 'plain' }], [geo.limb, '#dba684', { p: [-.016, -.0535 - i * .0195, -.0], r: [-1.1, .3, .4], s: [.018, .03, .0185], m: 'plain' }], [geo.ball, '#e8bfa4', { p: [-.0215, -.0565 - i * .0195, .013], s: [.0052, .0062, .008], rough: .3, m: 'plain' }]]),
-  [geo.limb, '#dba684', { p: [.03, -.078, -.004], r: [2.75, 0, -.42], s: [.022, .062, .021], m: 'plain' }], [geo.ball, '#e8bfa4', { p: [.0065, -.02, -.0195], s: [.0065, .01, .005], rough: .3, m: 'plain' }],
-  [geo.cyl, '#d9d3c6', { p: [.05, -.128, .062], r: [.95, 0, .5], s: [.031, .03, .031], m: 'plain', rough: .8 }], [new THREE.CylinderGeometry(.044, .1, .36, 40, 10, true), '#1b1c26', { p: [.108, -.206, .158], r: [.95, 0, .5], m: 'cloth' }], [new THREE.TorusGeometry(1, .09, 10, 40), '#8a2430', { p: [.055, -.139, .073], r: [.95 + 1.57, .3, 0], s: [.0445, .0445, .06], m: 'cloth' }],
+  ...[[.004, .0165], [-.012, .014], [-.03, .0175], [.022, .013]].map(([y, r]) => [geo.ball, '#4a2c1a', { p: [0, y, 0], s: [r, .007, r], m: 'wood', rough: .35 }]), [geo.ball, '#3a2014', { p: [0, -.15, 0], s: [.019, .017, .019] }], [geo.torus, '#c9a04a', { p: [0, .012, 0], r: [1.57, 0, 0], s: [.0145, .0145, .02], g: .15 }],
 ]), staffMat);
 const gemMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a', fog: false }), gem = new THREE.Mesh(new THREE.OctahedronGeometry(.0065), gemMat); gem.position.y = .332;
 const halo = fxMesh('orb', fxGeo.orb, '#ff4d0d', '#ffc23a'); halo.position.y = .332; halo.scale.setScalar(.014);
-staffBody.receiveShadow = false; staff.add(staffBody, gem, halo); camera.add(staff);
+staffBody.receiveShadow = false; { const h = new THREE.Mesh(skinGeo('hand', false), actorMat(texOf(ASSET.img.hand_c, 1), texOf(ASSET.img.hand_n), { rim: .25 })); h.frustumCulled = false; h.receiveShadow = true; staff.add(h); staff.userData.cloth = h.material.u; }
+staff.add(staffBody, gem, halo); camera.add(staff);
 const staffTip = () => gem.getWorldPosition(v3());
