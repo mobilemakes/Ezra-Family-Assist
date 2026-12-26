@@ -52,18 +52,45 @@ Marketing URL: https://mobilemakes.github.io/christians-world-of-magic/
 Copyright: ask me whose name to use, then write 2026 and that name
 Sign-in required for review: No
 Screenshots: store/iphone folder for iPhone 6.9-inch, store/ipad folder for iPad 13-inch, in number order
+App preview (iPhone 6.9-inch only): the file App-Store-preview-iPhone.mp4 from my Downloads folder (886 x 1920, 29.5 seconds). Put it first, before the screenshots. Poster frame: about 5 seconds in. If I have not given you the file, skip this box and tell me.
+App icon: comes with the build. store/icon-1024.png is only a spare.
 
-IN-APP PURCHASES (both Non-Consumable)
+AGE RATING, IN FULL
+Cartoon or fantasy violence: Frequent or intense
+Realistic violence, prolonged graphic violence, profanity, mature themes, horror, alcohol or drugs, medical information, sexual content, nudity, gambling, contests: None
+In-app controls (parental controls, age assurance): No
+Capabilities (unrestricted web access, user-generated content, messaging or chat, advertising): No
+Made for Kids: No. Leave the Kids category off.
+Tell me the rating Apple works out before you save.
+
+EXPORT COMPLIANCE: the app uses no encryption of its own (this is already set inside the build). If asked, answer None of the algorithms mentioned above.
+
+AVAILABILITY: all countries and regions. Tax category: leave Apple's choice for games.
+
+APP REVIEW INFORMATION
+Contact: ask me for first name, last name, phone and email. Never guess them.
+Notes for the reviewer:
+This is a single-player game. There is no account, no sign-in, no ads and no data collection.
+How to play: tap Roam on the title screen. The left side of the screen moves you, dragging on the right looks around, and the round buttons cast spells. Learn on the title screen teaches the basics.
+In-app purchases: tap Spellbook on the title screen and choose the Legendary or Builder set; the Unlock button and Restore purchase are there. Both are one-time, non-consumable purchases that add ten spells each. Everything else in the game is free.
+The game plays offline. When it is online it may fetch newer copies of its own game files (JavaScript, pictures and sound run inside the web view) and a short news line from https://mobilemakes.github.io/christians-world-of-magic/. This does not change what the app is for and adds no new purchases.
+Music is used under free licenses and credited on the Credits screen. Sound effects and the storyteller's voice were made for this game.
+
+RELEASE: Manually release this version. Never choose automatic release.
+
+IN-APP PURCHASES (both Non-Consumable, Family Sharing on, available in all countries)
 1) Reference name: Legendary
    Product ID: com.mobilemakes.christiansworldofmagic.legendary
    Price: $2.99
    Display name: Legendary Spells
    Description: Craters, floods, volcanoes: ten huge spells
    Review screenshot: store/purchases/legendary.png
+   Review notes: Tap Spellbook on the title screen, pick Legendary, tap Unlock. Ten large spells become usable at once.
 2) Reference name: Builder
    Product ID: com.mobilemakes.christiansworldofmagic.builder
    Price: $1.99
    Display name: Builder Spells
    Description: Raise towers, dig, plant and throw things
    Review screenshot: store/purchases/builder.png
+   Review notes: Tap Spellbook on the title screen, pick Builder, tap Unlock. Ten building spells become usable at once.
 Product IDs can never be changed, so read them back to me before saving.
