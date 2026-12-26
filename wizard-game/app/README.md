@@ -24,7 +24,7 @@ In App Store Connect:
 1. Under **Business**, accept the Paid Apps agreement and fill in the bank and tax forms.
 2. In the app, open **In-App Purchases** and add two **Non-Consumable** items, with these product IDs. Give each a name, a price and a picture. The app shows the prices Apple gives it.
    - `com.mobilemakes.christiansworldofmagic.legendary` ($2.99)
-   - `com.mobilemakes.christiansworldofmagic.builder`
+   - `com.mobilemakes.christiansworldofmagic.builder` ($1.99)
 
 Until an item exists, the button in the app says "Not on sale yet". Purchases made in TestFlight are not charged.
 
