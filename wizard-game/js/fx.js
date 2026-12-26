@@ -7,14 +7,14 @@ const pointsMat = new THREE.ShaderMaterial({
   uniforms: { uTime: time, uScale: { value: 500 } }, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   // info: birth, life, size, shape · tint: rgb, opacity mode · phys: gravity, drag, end size, turbulence
-  vertexShader: `attribute vec3 vel;attribute vec4 info,tint,phys;uniform float uTime,uScale;varying vec4 vC;varying float vK,vS,vR;
+  vertexShader: `attribute vec3 vel;attribute vec4 info,tint,phys;uniform float uTime,uScale;varying vec4 vC;varying float vK,vS,vR;varying vec2 vD;
   void main(){float t=uTime-info.x,k=t/info.y;vC=tint;vK=k;vS=info.w;vR=fract(info.x*77.7+position.x*13.);
     if(k<0.||k>=1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
     float d=phys.y;vec3 p=position+vel*(d>.01?(1.-exp(-d*t))/d:t);p.y-=.5*phys.x*t*t;
     p+=phys.w*k*vec3(sin(t*4.+vR*40.),.4*sin(t*5.+vR*17.),cos(t*4.3+vR*29.));
     vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
-    gl_PointSize=min(uScale*info.z*mix(1.,phys.z,k)/max(-mv.z,.25),340.);}`,
-  fragmentShader: `varying vec4 vC;varying float vK,vS,vR;uniform float uTime;${GLSL_NOISE}
+    vec3 w=mat3(viewMatrix)*(vel*exp(-d*t)-vec3(0.,phys.x*t,0.));vD=normalize(w.xy+vec2(1e-3))*min(1.,length(w.xy)*.16);gl_PointSize=(info.w>5.5?2.2:1.)*min(uScale*info.z*mix(1.,phys.z,k)/max(-mv.z,.25),340.);}`,
+  fragmentShader: `varying vec4 vC;varying float vK,vS,vR;varying vec2 vD;uniform float uTime;${GLSL_NOISE}
   void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p),a=0.;float fade=smoothstep(1.,.55,vK)*smoothstep(0.,.06,vK);
     if(vS<.5)a=exp(-r*r*4.5)*smoothstep(1.,.8,r);
     else if(vS<1.5){float n=vn(p*2.2+vec2(vR*50.,uTime*3.+vR*9.));a=smoothstep(1.,.25,r+n*.75-.2+vK*.35);}
@@ -22,10 +22,10 @@ const pointsMat = new THREE.ShaderMaterial({
     else if(vS<3.5){a=max(0.,1.-r)*(.02/(abs(p.x)*abs(p.y)+.02))+exp(-r*r*18.);}
     else if(vS<4.5){float c=cos(vR*6.+vK*3.),s=sin(vR*6.+vK*3.);p=mat2(c,s,-s,c)*p;a=smoothstep(.75,.6,abs(p.x)*2.2+abs(p.y))*(.6+.6*p.y);}
     else if(vS<5.5){float an=vR*6.+vK*9.;p=mat2(cos(an),sin(an),-sin(an),cos(an))*p;a=smoothstep(.12,0.,abs(p.y)-.42*(1.-p.x*p.x));}
-    else a=smoothstep(1.,.92,r)*(smoothstep(.62,.95,r)+.12)+.9*exp(-dot(p-vec2(-.35,-.4),p-vec2(-.35,-.4))*40.);
+    else{vec2 d=normalize(vec2(vD.x,-vD.y)+1e-4);float l=length(vD);vec2 q=vec2(dot(p,d),dot(p,vec2(-d.y,d.x)))*vec2(mix(2.2,1.05,l),mix(2.2,6.,l));float e=dot(q,q);a=vS<6.5?smoothstep(1.,.1,e)*.55+.9*exp(-dot(q+vec2(.1,.2),q+vec2(.1,.2))*9.):exp(-e*3.5)*smoothstep(1.,.8,r);}
     a*=fade;if(a<.004)discard;gl_FragColor=vec4(vC.rgb*a,a*vC.a);}`,
 });
-const points = new THREE.Points(pg, pointsMat); points.frustumCulled = false; points.renderOrder = 20; scene.add(points);
+const points = new THREE.Points(pg, pointsMat); points.frustumCulled = false; points.renderOrder = 20; points.layers.set(1); scene.add(points);
 let pHead = 0, pFrom = 0, pCount = 0;
 const _c = new Col();
 function P(p, v, o = {}) {
@@ -63,11 +63,13 @@ const SCHOOL = {
 };
 const SCHOOLS = Object.keys(SCHOOL);
 // A burst of the school's own kind of particle.
+const ELEM = {}, BLAST = {}; // elements.js fills these in for fire, water and ice
 function puff(sch, pos, n = 8, speed = 3, o = {}) {
+  if (ELEM[sch]) return ELEM[sch](pos, n, speed, o);
   const S = SCHOOL[sch];
   for (let i = 0; i < n; i++) P(at(pos, o.spread ?? .15), rndDir(speed * rand(.3, 1)).add(o.v || v3()), { ...S.p, col: pick([S.c1, S.c1, S.c2]), ...o, size: (o.size || S.p.size) * rand(.6, 1.3), life: (o.life || S.p.life) * rand(.6, 1.2) });
 }
-const smoke = (pos, n, col = '#6a6470', s = 1.4, v = 1.5) => { for (let i = 0; i < n; i++) P(at(pos, .4), rndDir(v), { type: 2, mode: 1, b: .6, col, size: s * rand(.6, 1.2), end: 2, life: rand(.7, 1.5), drag: 1.5, grav: -.7 }); };
+let smoke = (pos, n, col = '#6a6470', s = 1.4, v = 1.5) => { for (let i = 0; i < n; i++) P(at(pos, .4), rndDir(v), { type: 2, mode: 1, b: .6, col, size: s * rand(.6, 1.2), end: 2, life: rand(.7, 1.5), drag: 1.5, grav: -.7 }); };
 
 // ---- timed visual objects
 const live = [];
@@ -81,6 +83,7 @@ function stepFx(dt) {
 }
 const FXM = { orb: 0, ring: 1, beam: 2, dome: 3, wall: 4, pillar: 5, rune: 6, twist: 7, pool: 8, wave: 9, slash: 10 };
 function fxMat(mode, c1, c2, o = {}) {
+  if (mode.isMaterial) return mode;
   const m = new THREE.ShaderMaterial({
     uniforms: { uTime: time, uMap: { value: runeTex }, m: { value: FXM[mode] }, k: { value: 0 }, a: { value: 1 }, c1: { value: new Col(c1) }, c2: { value: new Col(c2) }, solid: { value: o.solid || 0 } },
     transparent: true, depthWrite: false, side: o.side ?? THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -110,7 +113,7 @@ const fxGeo = {
   dome: new THREE.SphereGeometry(1, 28, 16), pillar: new THREE.CylinderGeometry(.75, 1, 1, 20, 1, true).translate(0, .5, 0),
   twist: new THREE.CylinderGeometry(1, .16, 1, 24, 6, true).translate(0, .5, 0),
 };
-const fxMesh = (mode, g, c1, c2, o) => { const m = new THREE.Mesh(g, fxMat(mode, c1, c2, o)); m.renderOrder = 10; return m; };
+const fxMesh = (mode, g, c1, c2, o) => { const m = new THREE.Mesh(g, fxMat(mode, c1, c2, o)); m.renderOrder = 10; m.layers.set(1); return m; };
 // A disc that hugs the ground instead of cutting through bumps.
 function decal(mode, p, r, c1, c2, o) {
   const pos = [], uv = [], idx = [], A = 28, R = 7;
@@ -121,8 +124,8 @@ function decal(mode, p, r, c1, c2, o) {
 const U = (m, k, a) => { m.material.uniforms.k.value = k; if (a !== undefined) m.material.uniforms.a.value = a; };
 const colors = s => [SCHOOL[s].c1, SCHOOL[s].c2];
 function rune(p, r, sch, life) { const m = decal('rune', p, r, ...colors(sch)); fx(m, life, k => U(m, k, smooth(0, .12, k) * smooth(1, .75, k))); }
-function shock(p, r, sch, life = .55) { const m = fxMesh('ring', fxGeo.flat, ...colors(sch)); m.position.copy(p); m.position.y += .25; fx(m, life, k => { const e = 1 - Math.pow(1 - k, 3); m.scale.set(.2 + r * e * 1.1, 1, .2 + r * e * 1.1); U(m, k); }); }
-function pillar(p, r, h, sch, life = .8) { const m = fxMesh('pillar', fxGeo.pillar, ...colors(sch)); m.position.copy(p); fx(m, life, k => { m.scale.set(r * (1 - k * .5), h * smooth(0, .2, k), r * (1 - k * .5)); U(m, k, 1 - k * k); }); }
+function shock(p, r, sch, life = .55) { if (BLAST[sch]) { pulse(p, r, life); if (r > 12) for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, d = v3(Math.cos(a), 0, Math.sin(a)); vapour(p.clone().add(d).setY(p.y + .3), 1, 1.4, .4, { v: d.multiplyScalar(r * .9), sp: .2, grav: 0, col: '#e2f0f8', life: 1.5 }); } return; } const m = fxMesh('ring', fxGeo.flat, ...colors(sch)); m.position.copy(p); m.position.y += .25; fx(m, life, k => { const e = 1 - Math.pow(1 - k, 3); m.scale.set(.2 + r * e * 1.1, 1, .2 + r * e * 1.1); U(m, k); }); }
+function pillar(p, r, h, sch, life = .8) { if (sch === 'water') for (let i = 0; i < 9; i++) later(() => { const q = p.clone().add(v3(rand(-.3, .3) * r, 0, rand(-.3, .3) * r)); spr('splash', q, { v: v3(rand(-.6, .6), rand(.8, 1.35) * h, rand(-.6, .6)), size: r * rand(.6, 1), life: rand(.6, .9), grav: 12, drag: .2, rot: rand(-.2, .2) }); ELEM.water(q, 7, 1.6, { size: .3, v: v3(0, h * rand(.9, 1.5), 0), spread: r * .3 }); if (i % 3 === 0) vapour(q.setY(q.y + h * .6), 1, r * .7, .3); }, i * life * 60); const m = fxMesh(sch === 'water' ? waterMat('column') : 'pillar', fxGeo.pillar, ...colors(sch)); m.position.copy(p); fx(m, life, k => { m.scale.set(r * (1 - k * .5), h * smooth(0, .2, k), r * (1 - k * .5)); U(m, k, 1 - k * k); }); }
 function flare(p, r, sch, life = .35) { const m = fxMesh('orb', fxGeo.orb, ...colors(sch)); m.position.copy(p); fx(m, life, k => { m.scale.setScalar(r * (.3 + .8 * Math.sqrt(k))); U(m, k, (1 - k) * (1 - k) * .55); }); }
 
 const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 24, 1.8); scene.add(l); return { l, t: 1, life: 1, I: 0 }; });
@@ -132,7 +135,7 @@ const stepLamps = dt => { for (const s of lamps) { s.t += dt; s.l.intensity = s.
 function lightning(a, b, sch = 'storm', w = .07, life = .28) {
   const [c1, c2] = colors(sch), g = new THREE.BufferGeometry(), N = 13;
   const mat = new THREE.MeshBasicMaterial({ color: new Col(c2).multiplyScalar(3.2).add(new Col(c1)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); mat.userData.own = true;
-  const m = new THREE.Mesh(g, mat); m.userData.own = true; m.frustumCulled = false; m.renderOrder = 11;
+  const m = new THREE.Mesh(g, mat); m.userData.own = true; m.frustumCulled = false; m.renderOrder = 11; m.layers.set(1);
   const build = () => {
     const pos = [], L = a.distanceTo(b), d = b.clone().sub(a).normalize(), up = Math.abs(d.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0), s = d.clone().cross(up).normalize(), t = d.clone().cross(s);
     const strand = (p0, p1, n, j, w) => { let q = p0.clone(); for (let i = 1; i <= n; i++) { const e = p0.clone().lerp(p1, i / n); if (i < n) e.addScaledVector(s, rand(-j, j)).addScaledVector(t, rand(-j, j)); for (const o of [s, t]) { const w0 = w * (.18 + .82 * (i - 1) / n), w1 = w * (.18 + .82 * i / n), A = q.clone().addScaledVector(o, w0), B = q.clone().addScaledVector(o, -w0), C = e.clone().addScaledVector(o, w1), D = e.clone().addScaledVector(o, -w1); for (const x of [A, B, C, C, B, D]) pos.push(x.x, x.y, x.z); } if (w > .03 && Math.random() < .3) strand(e, e.clone().addScaledVector(d, L * .12).addScaledVector(s, rand(-1, 1) * L * .12).addScaledVector(t, rand(-1, 1) * L * .12), 4, j * .5, w * .4); q = e; } };

@@ -121,13 +121,14 @@ const helpless = s => s.freeze || s.stun || s.stone || s.gold || s.float || s.bu
 const HARD = ['frog', 'gold', 'banish', 'confuse', 'float', 'bubble', 'shrink']; // tricks a boss shrugs off
 function give(e, s, t) {
   if (e.K.boss) { if (HARD.includes(s)) { hurt(e, 14, 'alter', { dot: 1 }); return; } t *= .35; }
+  if (e.K.duel && !(t = rivalGive(e, s, t))) return;
   e.st[s] = Math.max(e.st[s] || 0, t); if (helpless(e.st) || s === 'frog') e.wind = 0;
-  if (s === 'freeze') puff('ice', mid(e), 12, 2); if (s === 'frog') { smoke(mid(e), 6, '#ffb0e0', 1); puff('alter', mid(e), 14, 3); }
+  if (s === 'freeze') { puff('ice', mid(e), 12, 2); if (!e.ice && !e.dead) encase(e); } if (s === 'frog') { smoke(mid(e), 6, '#ffb0e0', 1); puff('alter', mid(e), 14, 3); }
 }
-const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#a8e8ff', .8], burn: ['#ff5a10', .35], chill: ['#7fc8ff', .45], bubble: ['#5ab8ff', .3], wet: ['#2a6ac8', .3], confuse: ['#ff6ad0', .4], fear: ['#5a20c0', .4], hex: ['#a020ff', .35], blind: ['#ffeeb0', .4], slow: ['#ff8ae0', .3] };
+const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea', .6], burn: ['#6a2208', .28], chill: ['#a8c4d4', .38], bubble: ['#8fb4c8', .1], wet: ['#16222c', .42], confuse: ['#ff6ad0', .4], fear: ['#5a20c0', .4], hex: ['#a020ff', .35], blind: ['#ffeeb0', .4], slow: ['#ff8ae0', .3] };
 function hurt(e, d, sch, o = {}) {
   if (e.dead || !d) return;
-  const s = e.st; let tag = '';
+  const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); tone(520, 420, .15, 'triangle', .1); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
   if (!o.dot) { // the schools react with one another
     if (sch === 'storm' && s.wet) { d *= 1.8; delete s.wet; give(e, 'stun', 1.3); tag = 'Conducted!'; }
@@ -185,7 +186,7 @@ function stepFoes(dt) {
     // motion
     if (K.blink && !helpless(s) && Math.hypot(e.x - player.pos.x, e.z - player.pos.z) < 7) player.fx.cold = { t: .3 }; // its chill slows your mana
     const stuck = helpless(s), q = stuck || s.blind ? null : quarry(e); let sp = 0, dx = 0, dz = 0;
-    if (e.born < .7) { } else if (e.wind > 0) {
+    if (e.born < .7) { } else if (K.duel) { if (stuck) e.wind = 0; else sp = duelist(e, dt, q); } else if (e.wind > 0) {
       e.wind -= dt; if (q) e.face += angDiff(Math.atan2(q.x - e.x, q.z - e.z), e.face) * Math.min(1, dt * 4);
       if (K.ranged && Math.random() < .5) puff('shadow', mid(e).add(v3(Math.sin(e.face) * .4, .6, Math.cos(e.face) * .4)), 1, 1, { size: .3 });
       if (e.wind <= 0) { if (q) foeHit(e, q); e.cd = K.cd * rand(.8, 1.3); e.lunge = .25; }
@@ -216,7 +217,7 @@ function stepFoes(dt) {
     if (s.float || s.bubble) r.rotation.set(Math.sin(t + e.m.ph) * .5, e.face + t, Math.cos(t * .8 + e.m.ph) * .5);
     if (!stuck) { const mv = Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)) / Math.max(dt, .001); e.gait = lerp(e.gait || 0, Math.min(mv, 9), .2); pose(e.m, t, e.m.actor ? e.gait : sp, e.wind > 0 ? 1 - e.wind / K.wind : e.lunge * -2, e); } e.px = e.x; e.pz = e.z;
     if (s.frog && !e.frog) { e.frog = makeModel('frog'); scene.add(e.frog.root); } if (e.frog) { e.frog.root.visible = !!s.frog; e.frog.root.position.set(e.x, y + Math.abs(Math.sin(t * 6 + e.m.ph)) * .5, e.z); e.frog.root.rotation.y = e.face; e.frog.root.scale.setScalar(1.5); } r.visible = !s.frog;
-    if (s.bubble) { if (!e.bub) { e.bub = fxMesh('dome', fxGeo.dome, '#2a9aff', '#bff2ff'); fx(e.bub, 60, () => { e.bub.position.copy(mid(e)); e.bub.scale.setScalar(e.K.h * .62 * e.size + .2); if (!e.st.bubble || e.dead) { e.bubF.dead = 1; e.bub = null; } }); e.bubF = live.at(-1); } }
+    if (s.bubble) { if (!e.bub) { e.bub = elemMesh(fxGeo.dome, waterMat('bubble'), 12); fx(e.bub, 60, () => { e.bub.position.copy(mid(e)); e.bub.scale.setScalar(e.K.h * .62 * e.size + .2); if (!e.st.bubble || e.dead) { e.bubF.dead = 1; e.bub = null; } }); e.bubF = live.at(-1); } }
   }
 }
 function keepOut(e, r, R) { for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }

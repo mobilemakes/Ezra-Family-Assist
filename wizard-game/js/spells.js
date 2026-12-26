@@ -2,15 +2,15 @@
 const shots = [], zones = [], walls = [], allies = [], orbs = [];
 
 // ---- projectiles, yours and theirs
-const solidGeo = { rock: geo.rock, shard: mergeParts([[geo.oct, '#a8e6ff', { s: [.3, .3, 1.5], g: .5, flat: 1 }]]), stone: mergeParts([[geo.rock, '#8a7458', { flat: 1 }]]), spikeI: mergeParts([[geo.spike, '#9fe2ff', { s: [.3, 1, .3], g: .45, flat: 1 }], [geo.spike, '#d8f6ff', { p: [.25, 0, .1], r: [0, 0, -.35], s: [.18, .6, .18], g: .5, flat: 1 }], [geo.spike, '#9fe2ff', { p: [-.22, 0, -.1], r: [.2, 0, .4], s: [.16, .55, .16], g: .45, flat: 1 }]]), spikeE: mergeParts([[geo.spike, '#86705a', { s: [.36, 1, .36], flat: 1 }], [geo.spike, '#a08a6c', { p: [.28, 0, .1], r: [0, 0, -.35], s: [.22, .6, .22], flat: 1 }], [geo.spike, '#6f5c4a', { p: [-.25, 0, -.1], r: [.2, 0, .4], s: [.2, .55, .2], flat: 1 }]]),
+const solidGeo = { rock: geo.rock, stone: mergeParts([[geo.rock, '#8a7458', { flat: 1 }]]), spikeE: mergeParts([[geo.spike, '#86705a', { s: [.36, 1, .36], flat: 1 }], [geo.spike, '#a08a6c', { p: [.28, 0, .1], r: [0, 0, -.35], s: [.22, .6, .22], flat: 1 }], [geo.spike, '#6f5c4a', { p: [-.25, 0, -.1], r: [.2, 0, .4], s: [.2, .55, .2], flat: 1 }]]),
   crow: mergeParts([[geo.blob, '#1c1030', { s: [.13, .13, .32] }], [tri([0, .05, .1, .6, .25, 0, 0, .05, -.2]), '#3a1f60', { g: .3 }], [tri([0, .05, .1, 0, .05, -.2, -.6, .25, 0]), '#3a1f60', { g: .3 }], [geo.ball, '#ff3f9a', { p: [0, .06, .28], s: .06, g: 5 }]]),
   phoenix: mergeParts([[geo.blob, '#ff8a2a', { s: [.24, .24, .6], g: 1.6 }], [geo.ball, '#ffe08a', { p: [0, .15, .55], s: .17, g: 2 }], [tri([0, .05, .35, 1.7, .6, -.3, 0, .05, -.4]), '#ff5a1a', { g: 1.8 }], [tri([0, .05, .35, 0, .05, -.4, -1.7, .6, -.3]), '#ff5a1a', { g: 1.8 }], [tri([.1, 0, -.4, .5, 0, -1.9, -.1, 0, -.4]), '#ffc23a', { g: 2 }], [tri([.1, 0, -.4, -.5, 0, -1.9, -.1, 0, -.4]), '#ffc23a', { g: 2 }]]) };
 const solidMat = creatureMat({ rim: .5, tile: .9, bump: 1.2, side: THREE.DoubleSide });
-const solid = (g, s = 1) => { const m = new THREE.Mesh(solidGeo[g], solidMat); m.scale.setScalar(s); m.castShadow = true; return m; };
+const solid = (g, s = 1) => { if (iceGeo[g]) { const m = iceMesh(g); m.scale.setScalar(s); return m; } const m = new THREE.Mesh(solidGeo[g], solidMat); m.scale.setScalar(s); m.castShadow = true; return m; };
 // {pos, dir, speed, dmg, sch, r, foe, life, home, pierce, aoe, st, push, lift, grav, body, onHit}
 function shoot(o) {
   const s = { life: 3, r: .25, t: 0, seen: new Set(), ...o }; s.vel = o.dir.clone().normalize().multiplyScalar(o.speed);
-  s.mesh = o.body ? solid(o.body, o.r * (o.bs || 1.4)) : fxMesh('orb', fxGeo.orb, ...colors(o.sch)); if (!o.body) s.mesh.scale.setScalar(s.r);
+  s.mesh = o.body ? solid(o.body, o.r * (o.bs || 1.4)) : boltMesh(s); if (!o.body) s.mesh.scale.setScalar(s.r * (s.mesh.userData.k || 1));
   s.mesh.position.copy(s.pos); scene.add(s.mesh); shots.push(s); return s;
 }
 const killMesh = m => { m.parent?.remove(m); if (m.material.userData.own) m.material.dispose(); };
@@ -27,9 +27,9 @@ function stepShots(dt) {
     if (s.foe) {
       const d = player.pos.clone().add(v3(0, -.5, 0)).distanceTo(s.pos);
       if (player.fx.dome && d < 3.2) { if (player.fx.dome.reflect && s.by && !s.by.dead) { s.foe = 0; s.vel = mid(s.by).sub(s.pos).setLength(s.speed * 1.5); s.dmg *= 2; s.t = 0; s.speed *= 1.5; s.home = 6; s.to = s.by; } else end = 1; puff('light', s.pos, 8, 3); }
-      else if (d < .75) { hurtPlayer(s.dmg, s.by); end = 1; }
+      else if (d < .75) { if (s.by?.K.duel) sting(s.sch, s.dmg, s.by); else hurtPlayer(s.dmg, s.by); end = 1; }
       else for (const a of allies) if (!a.fly && Math.hypot(a.x - s.pos.x, a.z - s.pos.z) < .9 && s.pos.y < g + 3) { a.hp -= s.dmg; end = 1; break; }
-      for (const w of walls) if (inWall(w, s.pos, .5)) end = 1;
+      for (const w of walls) if (inWall(w, s.pos, .5)) end = 1; if (!end && clash(s)) end = 1;
     } else for (const e of foes) if (!e.dead && !s.seen.has(e) && mid(e).distanceTo(s.pos) < e.K.h * .42 * e.size + s.r + .15) {
       s.seen.add(e); hurt(e, s.dmg, s.sch, { st: s.st, push: s.push, lift: s.lift, from: { x: e.x - s.vel.x, z: e.z - s.vel.z } }); puff(s.sch, s.pos, 8, 3.5); s.onHit && s.onHit(e, s);
       if (!s.pierce) { end = 1; break; }
@@ -42,26 +42,27 @@ function stepShots(dt) {
 // ---- area shapes
 function burst(p, o) {
   const y = groundH(p.x, p.z), q = v3(p.x, Math.max(p.y || y, y), p.z), S = SCHOOL[o.sch];
-  shock(q, o.r, o.sch); if (!o.quiet) flare(q.clone().add(v3(0, .5, 0)), o.r * .55, o.sch); puff(o.sch, q.clone().add(v3(0, .4, 0)), Math.min(46, 12 + o.r * 6 | 0), o.r * 2.2, { spread: .4 }); flash(q, S.c1, 60 + o.r * 25, .5);
-  if (o.sch === 'fire' || o.sch === 'earth') smoke(q, 5, o.sch === 'fire' ? '#4a3a40' : '#8a7a68', o.r * .5);
+  if (BLAST[o.sch]) BLAST[o.sch](q, o.r); else { shock(q, o.r, o.sch); if (!o.quiet) flare(q.clone().add(v3(0, .5, 0)), o.r * .55, o.sch); puff(o.sch, q.clone().add(v3(0, .4, 0)), Math.min(46, 12 + o.r * 6 | 0), o.r * 2.2, { spread: .4 }); } flash(q, S.c1, 60 + o.r * 25, .5);
+  if (o.sch === 'earth') smoke(q, 5, '#8a7a68', o.r * .5);
   strike(q.clone(), o.r, o.sch, o.dmg, { push: o.push, lift: o.lift }); if (o.r > 3) { boom(.35); shake(.2); }
   for (const e of near(q, o.r)) if (!o.skip || !o.skip.has(e)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, lift: o.lift, from: q });
 }
 // A patch of ground that keeps doing something.
 function zone(p, o) {
   const [c1, c2] = colors(o.sch), z = { x: p.x, z: p.z, t: 0, k: 0, every: .5, ...o };
-  z.m = decal('pool', p, o.r, c1, c2, { solid: o.dark || 0 }); z.m2 = decal('rune', p, o.r, c1, c2); scene.add(z.m, z.m2); zones.push(z);
-  if (o.twist) { z.tw = fxMesh('twist', fxGeo.twist, c1, c2, { solid: .25 }); z.tw2 = fxMesh('twist', fxGeo.twist, c1, c2, { solid: .25 }); scene.add(z.tw, z.tw2); }
+  const skin = { fire: () => skinMat('lava'), ice: () => skinMat('ice'), water: () => waterMat(o.twist ? 'whirl' : 'pool') }[o.sch]; z.m = decal(skin ? skin() : 'pool', p, o.r, c1, c2, { solid: o.dark || 0 }); z.m2 = decal('rune', p, o.r, c1, c2); scene.add(z.m, z.m2); zones.push(z);
+  if (skin) { z.skin = 1; if (o.sch === 'fire') for (let i = 0; i < 7; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 7) * o.r * .8, q = v3(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r); q.y = groundH(q.x, q.z) - .05; hearth(z, q, rand(.35, .75)); } }
+  if (o.twist) { const tm = () => o.sch === 'water' ? waterMat('twist') : 'twist'; z.tw = fxMesh(tm(), fxGeo.twist, c1, c2, { solid: .25 }); z.tw2 = fxMesh(tm(), fxGeo.twist, c1, c2, { solid: .25 }); scene.add(z.tw, z.tw2); }
   return z;
 }
 function stepZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]; z.t += dt; z.k += dt; const a = smooth(0, .3, z.t) * smooth(z.time, z.time - .6, z.t), here = near(z, z.r);
     if (z.vel) { z.x += z.vel.x * dt; z.z += z.vel.z * dt; const y = groundH(z.x, z.z); z.m.position.set(z.x, y, z.z); z.m2.position.set(z.x, y, z.z); if (Math.hypot(z.x, z.z) > 36) z.vel.multiplyScalar(-1); }
-    U(z.m, 0, a * .8); U(z.m2, 0, a * .8);
-    if (z.tw) [z.tw, z.tw2].forEach((m, j) => { m.position.set(z.x, groundH(z.x, z.z), z.z); m.scale.set(z.r * (j ? .6 : .9), z.twist * (j ? .85 : 1), z.r * (j ? .6 : .9)); m.rotation.y = z.t * (j ? -7 : 5); U(m, 0, a); });
+    U(z.m, 0, a * (z.skin ? 1 : .8)); U(z.m2, 0, a * (z.skin ? .16 * smooth(1.2, .3, z.t) : .8));
+    if (z.tw) [z.tw, z.tw2].forEach((m, j) => { m.position.set(z.x, groundH(z.x, z.z), z.z); const w = z.sch === 'water' ? .42 : 1; m.scale.set(z.r * w * (j ? .6 : .9), z.twist * (j ? .85 : 1) * (w < 1 ? 1.9 : 1), z.r * w * (j ? .6 : .9)); m.rotation.y = z.t * (j ? -7 : 5); U(m, 0, a); });
     if (z.pull) drag(z, z.pull, dt); if (z.pull) for (const e of near(z, z.r * 1.7)) if (!e.K.boss) { const dx = z.x - e.x, dz = z.z - e.z, L = Math.hypot(dx, dz) || 1; if (L > .5) { e.x += dx / L * z.pull * dt; e.z += dz / L * z.pull * dt; e.x += dz / L * z.pull * .5 * dt; e.z -= dx / L * z.pull * .5 * dt; } }
-    if (z.fxr) for (let n = z.fxr * dt; n > 0; n--) if (n > 1 || Math.random() < n) { const r = Math.sqrt(Math.random()) * z.r, an = rand(TAU), q = v3(z.x + Math.cos(an) * r, 0, z.z + Math.sin(an) * r); q.y = groundH(q.x, q.z) + .1; if (z.fall) { q.y += 7; P(q, v3(0, -13, 0), { ...SCHOOL[z.sch].p, grav: 4, life: .5, size: .16, col: SCHOOL[z.sch].c2, turb: 0 }); } else puff(z.sch, q, 1, .6, { v: v3(0, 1.6, 0), grav: -.6 }); }
+    if (z.fxr) for (let n = z.fxr * dt; n > 0; n--) if (n > 1 || Math.random() < n) { const r = Math.sqrt(Math.random()) * z.r, an = rand(TAU), q = v3(z.x + Math.cos(an) * r, 0, z.z + Math.sin(an) * r); q.y = groundH(q.x, q.z) + .1; if (z.fall) { q.y += 7; P(q, v3(.6, -15, 0), { type: 6, grav: 4, life: .44, size: .1, end: 1, b: .7, mode: .5, col: '#dcebf2' }); if (Math.random() < .22) { q.y -= 7; spr('splash', q, { size: rand(.14, .26), life: .4, a: .8 }); } } else if (z.sch === 'ice') { if (Math.random() < .5) vapour(q, 1, .5, .16); } else puff(z.sch, q, 1, .6, { v: v3(0, z.sch === 'water' ? 3 : 1.6, 0), grav: -.6 }); }
     if (z.k >= z.every) { z.k = 0; strike(v3(z.x, groundH(z.x, z.z), z.z), z.r * smooth(0, 1, z.t) * .95 + .2, z.sch, z.dmg && !z.calm ? z.dmg * .5 : 0, { k: .9 }); for (const e of here) hurt(e, z.dmg || 0, z.sch, { st: z.st, lift: z.lift, dot: z.calm }), !z.dmg && z.st && stList(e, z.st); if (z.tick) z.tick(z, here); if (z.heal && Math.hypot(player.pos.x - z.x, player.pos.z - z.z) < z.r) heal(z.heal); }
     if (z.t > z.time) { z.end && z.end(z); for (const m of [z.m, z.m2, z.tw, z.tw2]) if (m) { killMesh(m); if (m.userData.own) m.geometry.dispose(); } zones.splice(i, 1); }
   }
@@ -71,6 +72,7 @@ const stList = (e, st) => { for (let i = 0; i < st.length; i += 2) give(e, st[i]
 function wall(c, o) {
   const p = c.tgt ? foot(c.tgt).lerp(c.feet, .45) : c.feet.clone().addScaledVector(c.flat, 5.5), L = o.len || 9, yaw = Math.atan2(c.flat.x, c.flat.z), side = v3(Math.cos(yaw), 0, -Math.sin(yaw)), g = new THREE.Group(), w = { x: p.x, z: p.z, yaw, side, nx: Math.sin(yaw), nz: Math.cos(yaw), L, t: 0, k: 0, ...o, g };
   if (o.solid) for (let i = 0; i < 9; i++) for (const row of [0, 1]) { const u = (i / 8 - .5) * L, m = solid(o.solid, 1); const x = p.x + side.x * u + w.nx * row * .5, z = p.z + side.z * u + w.nz * row * .5; m.position.set(x, groundH(x, z) - .1, z); m.rotation.set(rand(-.12, .12), rand(TAU), rand(-.12, .12)); m.userData.h = rand(2, 3.1); g.add(m); }
+  else if (o.sch === 'fire') for (let i = 0; i < 17; i++) { const u = (i / 16 - .5) * L, f = (i % 2 - .5) * .7, q = v3(p.x + side.x * u + w.nx * f, 0, p.z + side.z * u + w.nz * f); q.y = groundH(q.x, q.z) - .15; hearth(w, q, rand(1.35, 1.95)); }
   else { const n = 24, pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) for (const j of [0, 1]) { const u = (i / n - .5) * L, x = p.x + side.x * u, z = p.z + side.z * u; pos.push(x, groundH(x, z) - .1 + j * 3.4, z); uv.push(i / n, j); if (i < n && !j) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = fxMesh('wall', ge, ...colors(o.sch)); m.userData.own = true; g.add(m); }
   scene.add(g); walls.push(w); for (let i = 0; i < 7; i++) strike(p.clone().addScaledVector(side, (i / 6 - .5) * L), 1.1, o.sch, o.dmg || 0); flash(p, SCHOOL[o.sch].c1, 90, .6); for (let i = 0; i < 9; i++) puff(o.sch, p.clone().addScaledVector(side, (i / 8 - .5) * L), 3, 3); if (o.solid) { boom(.3); shake(.2); }
@@ -93,18 +95,18 @@ function cone(c, o) {
   });
 }
 function beam(c, o) {
-  const m = fxMesh('beam', fxGeo.beam, ...colors(o.sch)), m2 = fxMesh('beam', fxGeo.beam, ...colors(o.sch)); m.frustumCulled = m2.frustumCulled = false; const g = new THREE.Group(); g.add(m, m2); let k = 0;
+  const m = fxMesh(o.sch === 'water' ? waterMat('jet') : 'beam', o.sch === 'water' ? jetGeo : fxGeo.beam, ...colors(o.sch)), m2 = fxMesh('beam', fxGeo.beam, ...colors(o.sch)); m.frustumCulled = m2.frustumCulled = false; const g = new THREE.Group(); g.add(m, m2); let k = 0;
   fx(g, o.time || .9, (t, dt) => {
     const a = aimNow(c.tgt), L = o.len || 30; let end = L; for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), u = v.dot(a.d); if (u > 0 && u < end && v.addScaledVector(a.d, -u).length() < e.K.h * .4 + (o.w || .2) && !o.pierce) end = u; }
     let prp = null; for (let u = .8; u < end; u += .45) { const q = a.o.clone().addScaledVector(a.d, u); if (q.y < groundH(q.x, q.z) || (prp = propAt(q, .05))) { end = u; break; } }
-    g.position.copy(a.o); g.lookAt(a.o.clone().add(a.d)); const w = (o.w || .2) * Math.sin(Math.PI * clamp(t * 1.1, .04, 1)); m.scale.set(w, w, end); m2.scale.set(w * 1.7, w * 1.7, end); U(m, 0, .8); U(m2, 0, .18); const tip = a.o.clone().addScaledVector(a.d, end); if (dt) puff(o.sch, tip, 2, 4);
+    g.position.copy(a.o); g.lookAt(a.o.clone().add(a.d)); const w = (o.w || .2) * (o.sch === 'water' ? 1.5 : 1) * Math.sin(Math.PI * clamp(t * 1.1, .04, 1)); m.scale.set(w, w, end); m2.scale.set(w * 1.7, w * 1.7, end); U(m, 0, o.sch === 'water' ? 1 : .8); U(m2, 0, o.sch === 'water' ? 0 : .18); const tip = a.o.clone().addScaledVector(a.d, end); if (dt) puff(o.sch, tip, 2, 4);
     if (dt && (k -= dt) <= 0) { k = .13; flash(tip, SCHOOL[o.sch].c1, 50, .25); strike(tip.clone(), .7, o.sch, o.dmg, { push: o.push }); for (const e of foes) if (!e.dead) { const v = mid(e).sub(a.o), u = v.dot(a.d); if (u > 0 && u < end + .6 && v.addScaledVector(a.d, -u).length() < e.K.h * .4 + (o.w || .2)) { hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, from: player.pos }); o.leech && heal(o.leech); } } }
   });
 }
 function sweep(c, o) { // one wide slash in front of you
   const N = 30, pos = [], uv = [], idx = [], R = o.r || 6, A = o.ang || 2.4; for (let i = 0; i <= N; i++) for (const j of [0, 1]) { const a = (i / N - .5) * A, r = R * (j ? 1 : .45); pos.push(Math.sin(a) * r, 0, -Math.cos(a) * r); uv.push(o.flip ? 1 - i / N : i / N, j); if (i < N && !j) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const m = fxMesh('slash', g, ...colors(o.sch)); m.userData.own = true; m.position.copy(c.feet).add(v3(0, 1.1, 0)); m.rotation.set(0, Math.atan2(-c.flat.x, -c.flat.z), rand(-.12, .12), 'YXZ'); fx(m, .42, k => U(m, k, 1)); flash(m.position.clone().addScaledVector(c.flat, 3), SCHOOL[o.sch].c1, 80);
+  const m = fxMesh('slash', g, ...colors(o.sch)); m.userData.own = true; m.position.copy(c.feet).add(v3(0, 1.1, 0)); m.rotation.set(0, Math.atan2(-c.flat.x, -c.flat.z), rand(-.12, .12), 'YXZ'); fx(m, .42, k => U(m, k, BLAST[o.sch] ? .3 : 1)); flash(m.position.clone().addScaledVector(c.flat, 3), SCHOOL[o.sch].c1, 80);
   for (let i = 0; i < 26; i++) { const a = (i / 25 - .5) * A, d = c.flat.clone().applyAxisAngle(v3(0, 1, 0), a); puff(o.sch, m.position.clone().addScaledVector(d, R * .85), 1, 1, { v: d.multiplyScalar(4) }); }
   for (let i = 0; i < 9; i++) for (const u of [.55, .95]) { const d = c.flat.clone().applyAxisAngle(v3(0, 1, 0), (i / 8 - .5) * A), q = c.feet.clone().addScaledVector(d, R * u); q.y = groundH(q.x, q.z) + .6; strike(q, R * .16, o.sch, o.dmg * .5, { push: o.push, lift: o.lift }); }
   for (const e of near(c.feet, R)) if (v3(e.x - c.feet.x, 0, e.z - c.feet.z).normalize().dot(c.flat) > Math.cos(A / 2)) hurt(e, o.dmg, o.sch, { st: o.st, push: o.push, lift: o.lift, from: c.feet });
@@ -307,7 +309,6 @@ function zap(c, e, d) { const end = e ? mid(e) : c.o.clone().addScaledVector(c.d
 function chain(c, n, d) { let from = c.o, seen = new Set(), e = c.tgt || c.pickSome(1)[0]; if (!e) return zap(c, null); (function hop() { if (!e || n-- <= 0) return; seen.add(e); const m = mid(e), at0 = foot(e); lightning(from, m, 'storm', .045, .35); puff('storm', m, 6, 4); flash(m, '#aab8ff', 26, .25); tone(1200, 200, .12, 'square', .05); hurt(e, d, 'storm', { st: ['stun', .4] }); from = m; e = near(at0, 9).filter(f => !seen.has(f))[0]; later(hop, 80); })(); }
 function orbZap(c) { const s = shoot({ pos: c.o.clone(), dir: c.dir.clone().setY(c.tgt ? c.dir.y : 0), speed: 5.5, sch: 'storm', dmg: 14, r: .5, pierce: 1, life: 5, aoe: 4 }); const go = () => { if (!shots.includes(s)) return; near(s.pos, 6.5).slice(0, 3).forEach(e => { lightning(s.pos.clone(), mid(e), 'storm', .04, .2); hurt(e, 6, 'storm'); }); later(go, 330); }; go(); }
 function tide(c) {
-  const g = new THREE.PlaneGeometry(13, 3.4, 24, 6).translate(0, 1.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i); p.setZ(i, y * y * .2 - Math.abs(x) ** 2 * .03); p.setY(i, y * (1 - Math.abs(x) * .03)); } g.computeVertexNormals();
-  const m = fxMesh('wave', g, ...colors('water'), { solid: .75 }); m.userData.own = true; m.rotation.y = Math.atan2(c.flat.x, c.flat.z); const seen = new Set(), o = c.feet.clone(), side = v3(c.flat.z, 0, -c.flat.x); hiss(300, 900, 1.4, .5);
-  fx(m, 2, (k, dt) => { const d = 1 + k * 25, q = o.clone().addScaledVector(c.flat, d); m.position.copy(q).y = groundH(q.x, q.z) - .3; m.scale.y = smooth(0, .12, k) * smooth(1, .8, k) + .01; U(m, k, smooth(1, .85, k)); if (!dt) return; for (const u of [-4, 0, 4]) { const w = q.clone().addScaledVector(side, u); w.y = groundH(w.x, w.z); strike(w, 2.3, 'water', seen.has(u + (k * 8 | 0)) ? 0 : (seen.add(u + (k * 8 | 0)), 10), { push: 14 }); } for (let i = 0; i < 3; i++) puff('water', q.clone().addScaledVector(side, rand(-6, 6)).setY(m.position.y + 2.6), 1, 2, { size: .35 }); for (const e of foes) if (!e.dead) { const dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * c.flat.x + dz * c.flat.z) < 1.4 && Math.abs(dx * side.x + dz * side.z) < 6.5) { if (!e.K.boss) { e.x += c.flat.x * 12 * dt; e.z += c.flat.z * 12 * dt; } if (!seen.has(e)) { seen.add(e); hurt(e, 22, 'water', { st: ['wet', 8], push: 7, from: o }); } } } });
+  const m = elemMesh(waveGeo(), waterMat('wave')); m.userData.own = true; m.rotation.y = Math.atan2(c.flat.x, c.flat.z); const seen = new Set(), o = c.feet.clone(), side = v3(c.flat.z, 0, -c.flat.x); hiss(300, 900, 1.4, .5);
+  fx(m, 2, (k, dt) => { const d = 1 + k * 25, q = o.clone().addScaledVector(c.flat, d); m.position.copy(q).y = groundH(q.x, q.z) - .3; m.scale.y = smooth(0, .12, k) * smooth(1, .8, k) + .01; U(m, k, smooth(1, .85, k)); if (!dt) return; for (const u of [-4, 0, 4]) { const w = q.clone().addScaledVector(side, u); w.y = groundH(w.x, w.z); strike(w, 2.3, 'water', seen.has(u + (k * 8 | 0)) ? 0 : (seen.add(u + (k * 8 | 0)), 10), { push: 14 }); } for (let i = 0; i < 3; i++) { const c0 = q.clone().addScaledVector(side, rand(-6, 6)).addScaledVector(c.flat, 1).setY(m.position.y + 3 * m.scale.y); puff('water', c0, 2, 2, { size: .35, v: c.flat.clone().multiplyScalar(7) }); if (Math.random() < .3) vapour(c0, 1, .6, .25, { v: c.flat.clone().multiplyScalar(9) }); if (Math.random() < .3) spr('splash', c0.setY(m.position.y + .2), { size: rand(.6, 1.1), life: .6, v: c.flat.clone().multiplyScalar(6) }); } for (const e of foes) if (!e.dead) { const dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * c.flat.x + dz * c.flat.z) < 1.4 && Math.abs(dx * side.x + dz * side.z) < 6.5) { if (!e.K.boss) { e.x += c.flat.x * 12 * dt; e.z += c.flat.z * 12 * dt; } if (!seen.has(e)) { seen.add(e); hurt(e, 22, 'water', { st: ['wet', 8], push: 7, from: o }); } } } });
 }

@@ -269,9 +269,11 @@ bakeEnv();
 // ---- post: bloom, sun shafts, filmic tone and grade
 const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
 const main = rt({ depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), aoT = rt({ type: THREE.UnsignedByteType }), blurs = [1, 2, 3].map(() => [rt(), rt()]), rays = rt();
+const sceneT = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sceneRes = { value: new THREE.Vector2(1, 1) }, keyI = { value: 5 }; // the solid world, for water and ice to look through
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qScene = new THREE.Scene(), qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 quad.frustumCulled = false; qScene.add(quad);
 const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;' + f });
+const pGrab = pass({ t: { value: null }, dz: { value: null } }, 'uniform sampler2D dz;void main(){gl_FragColor=vec4(min(texture2D(t,u).rgb,vec3(7.)),42./(700.-texture2D(dz,u).r*699.94));}');
 const pBright = pass({ t: { value: null } }, 'void main(){vec3 c=min(texture2D(t,u).rgb,vec3(3.5));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,1.9,l),1.);}');
 const pBlur = pass({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.316;c+=(texture2D(t,u+d*3.23).rgb+texture2D(t,u-d*3.23).rgb)*.0703;gl_FragColor=vec4(c,1.);}');
 const pRays = pass({ t: { value: null }, s: { value: new THREE.Vector2() }, k: { value: 0 } }, 'uniform vec2 s;uniform float k;void main(){vec3 c=vec3(0.);if(k>.01){vec2 d=(s-u)/20.;vec2 p=u;float w=1.;for(int i=0;i<18;i++){p+=d;c+=texture2D(t,p).rgb*w;w*=.93;}}gl_FragColor=vec4(min(c,vec3(16.))*k/18.,1.);}');
@@ -308,14 +310,15 @@ function resize() {
   renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   const W = Math.max(8, w * dpr | 0), H = Math.max(8, h * dpr | 0);
   if (grassGeo) grassGeo.instanceCount = BLADES * clamp(quality * 1.5 - .5, .35, 1) | 0;
-  main.setSize(W, H); dofA.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); dofT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); aoT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); blurs.forEach((b, i) => b.forEach(x => x.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2)))); rays.setSize(Math.max(2, W >> 3), Math.max(2, H >> 3));
+  main.setSize(W, H); sceneT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); sceneRes.value.set(W, H); dofA.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); dofT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); aoT.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); blurs.forEach((b, i) => b.forEach(x => x.setSize(Math.max(2, W >> i + 2), Math.max(2, H >> i + 2)))); rays.setSize(Math.max(2, W >> 3), Math.max(2, H >> 3));
   camera.aspect = w / h; camera.fov = w > h ? 62 : 80; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qScene, qCam); };
 function render() {
   renderer.setRenderTarget(main); renderer.render(scene, camera);
-  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.autoUpdate = false; keyI.value = now.keyI; pGrab.uniforms.t.value = main.texture; pGrab.uniforms.dz.value = main.depthTexture; draw(pGrab, sceneT);
+  camera.layers.set(1); renderer.autoClear = false; renderer.setRenderTarget(main); renderer.render(scene, camera); renderer.autoClear = true; camera.layers.set(0);
   let src = main.texture;
   blurs.forEach(([a, b], i) => {
     if (!i) { pBright.uniforms.t.value = src; draw(pBright, b); src = b.texture; }

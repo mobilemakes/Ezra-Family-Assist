@@ -15,6 +15,8 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Drag anywhere else | Look around (a long drag also drops the lock) |
 | Round button, keys 1 to 0, Q/E or mouse wheel | Change school |
 
+Two modes. **Swarm** is waves of creatures with a boss every fifth wave. **Duel** is one rival wizard at a time: eight rivals who strafe, dodge, ward, heal and cast from the same schools, each tougher than the last. Spells that meet in mid-air burst against each other.
+
 Ten schools with ten spells each. With a target locked, bolts focus on it; with no target they spread out.
 
 | File | Holds |
@@ -23,10 +25,12 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/assets.js` | Loads everything in `assets/`, then the scripts below in order |
 | `js/world.js` | Sky, lake, grass, trees, ruins, sun and contact-hardening shadows, ambient occlusion, lens blur (`lens`, `pDof`) and film grade |
 | `js/fx.js` | Particles, energy meshes, lightning, sound |
+| `js/elements.js` | Fire, water and ice: flipbook sprites from 3D fluid simulations (`burst.jpg`, `flame.jpg`, `splash.jpg`), and see-through water and ice that bend the scene behind them |
 | `js/actors.js` | Skinned characters, motion blending, moving cloth (`GLSL_CLOTH`, `swayCloth`), silver Patronus creatures |
 | `js/breakables.js` | Destruction, rubble, lasting marks, spreading fire, levitation |
 | `js/creatures.js` | Simple models, foe stats and behaviour, spell reactions |
 | `js/spells.js` | Spell building blocks and the `SPELLS` table |
+| `js/duel.js` | Duel mode: the rivals, their spells and how they think |
 | `js/main.js` | Input, camera, waves, HUD, menus |
 
 To add or change a spell, edit its row in `SPELLS`: name, description, mana cost, effect.
