@@ -10,7 +10,7 @@ function startDuel(n) {
   game.wave = n; game.rest = 0; hourTo = n - 1; game.queue = []; game.next = 1; const [name, title, schools, tint] = rivalOf(n);
   for (const z of zones) z.t = 999, z.end = null; for (const w of walls) w.t = 999; for (const s of shots) s.life = 0;
   player.pos.set(0, 1.7, 7); yaw = 0; pitch = 0; player.hp = player.maxHp; player.mana = player.maxMana; const e = spawnFoe('rival', 0, -4);
-  e.lv = n; e.size = 1.04; e.K = { ...KINDS.rival, n: name, sp: 3 + Math.min(1.6, n * .16), dmg: 8 + n * 1.4 }; e.hp = e.max = 250 + 60 * n; e.schools = schools; e.cd = 2.4; e.side = 1; e.turn = 1.5; e.guard = e.guardCd = e.immune = 0; e.heals = n > 2 ? 1 : 0; e.m.mat.color.set(tint);
+  e.lv = n; e.size = 1.04; e.K = { ...KINDS.rival, n: name, sp: 3 + Math.min(1.6, n * .16), dmg: 8 + n * 1.4 }; e.hp = e.max = 320 + 95 * n; e.schools = schools; e.cd = 2.4; e.side = 1; e.turn = 1.5; e.guard = e.guardCd = e.immune = 0; e.heals = n > 2 ? 1 : 0; e.m.mat.color.set(tint);
   setTarget(e); banner(name, title); tone(196, 196, 1.2, 'triangle', .2, .8); tone(294, 294, 1.4, 'triangle', .15, .8); tips = n === 1 && !known.size ? 0 : 99; guideT = 0;
 }
 // Tricks that would end a duel outright bite for a moment, then he is wise to them for a while.

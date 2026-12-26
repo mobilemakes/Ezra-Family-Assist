@@ -13,9 +13,11 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Tap a loose rock, then swipe | Lift it (Wingardium Leviosa) and throw it; swipe down to drop it |
 | Aim any damaging spell at stone, trees or paving | Break, burn, freeze or soak them; the marks stay until a new game |
 | Drag anywhere else | Look around (a long drag also drops the lock) |
-| Round button, keys 1 to 0, Q/E or mouse wheel | Change school |
+| Round button, keys 1 to 0, Q/E or mouse wheel | Change school (R returns to your palette) |
 
 Two modes. **Swarm** is waves of creatures with a boss every fifth wave. **Duel** is one rival wizard at a time: eight rivals who strafe, dodge, ward, heal and cast from the same schools, each tougher than the last. Spells that meet in mid-air burst against each other.
+
+Before a fight you pick a **palette**: ten slots, one per gesture, each holding any of the hundred spells. Make, rename, shuffle and delete palettes from the main menu or the pause screen (up to twelve). The palette is what you cast by default; the round button still opens all ten schools, with your palette in the middle.
 
 Ten schools with ten spells each. With a target locked, bolts focus on it; with no target they spread out.
 
@@ -31,9 +33,12 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/creatures.js` | Simple models, foe stats and behaviour, spell reactions |
 | `js/spells.js` | Spell building blocks and the `SPELLS` table |
 | `js/duel.js` | Duel mode: the rivals, their spells and how they think |
+| `js/palettes.js` | Spell palettes: slots, the editor, and saving |
 | `js/main.js` | Input, camera, waves, HUD, menus |
 
 To add or change a spell, edit its row in `SPELLS`: name, description, mana cost, effect.
+
+Palettes are saved in the browser, and on claude.ai also in the player's private space (`data/users/<id>/`), which needs the artifact to declare the `db` and `user` capabilities.
 
 All scripts share one global scope, so a function name may be used only once across `js/`.
 

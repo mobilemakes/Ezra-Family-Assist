@@ -205,3 +205,7 @@ function creatureMat(opt = {}) {
   m.u = u;
   return m;
 }
+
+// ---- page elements, and things remembered on this device
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('spellwake.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('spellwake.' + k, JSON.stringify(v)); } catch { } } };
