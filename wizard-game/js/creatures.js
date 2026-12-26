@@ -109,10 +109,12 @@ const KINDS = {
   king: { n: 'The Hollow King', hp: 900, sp: 2.1, dmg: 24, reach: 4.2, wind: .9, cd: 2.2, h: 4, r: 1.2, pts: 400, slam: 1, boss: 1 },
 };
 const foes = [];
+// How far up you are. Health grows by a seventh each wave without a ceiling, so it always outruns the gifts you pick; damage, speed and pace grow too. Roaming climbs with the towns saved, more gently.
+const level = () => game.roam ? 1 + (Math.max(1, game.wave * .7 + roam.free.size * .6) - 1) * .6 : game.wave;
 function spawnFoe(kind, x, z) {
-  const K = KINDS[kind], m = makeModel(kind), hp = K.hp * (1 + .11 * (game.wave - 1));
-  const e = { kind, K, m, hp, max: hp, x, z, y: 0, vy: 0, kx: 0, kz: 0, st: {}, cd: rand(.5, 1.6), wind: 0, face: 0, size: K.boss ? 1.25 : rand(.92, 1.12), born: 0, dead: 0, spin: 0, volley: 0 };
-  m.root.position.set(x, groundH(x, z), z); m.mat.u.uDis.value = 1; m.mat.u.uDisC.value.set('#a04aff'); scene.add(m.root); foes.push(e);
+  const n = level() - 1, champ = !game.roam && !game.learn && !KINDS[kind].boss && kind !== 'rival' && Math.random() < Math.min(.5, (n - 4) * .07), k0 = KINDS[kind], m = makeModel(kind), hp = k0.hp * Math.pow(1.145, n) * (champ ? 2.2 : 1), K = { ...k0, dmg: k0.dmg * (1 + .1 * n) * (champ ? 1.3 : 1), sp: k0.sp * Math.min(1.7, 1 + .03 * n), cd: k0.cd / (1 + .06 * n), wind: k0.wind / Math.min(1.8, 1 + .035 * n), ...(k0.ranged ? { ranged: { ...k0.ranged, sp: k0.ranged.sp * Math.min(1.8, 1 + .05 * n) } } : {}), ...(champ ? { n: 'Champion ' + k0.n, pts: k0.pts * 3 } : {}) };
+  const e = { kind, K, m, hp, max: hp, x, z, y: 0, vy: 0, kx: 0, kz: 0, st: {}, cd: rand(.5, 1.6), wind: 0, face: 0, size: K.boss ? 1.25 : champ ? 1.38 : rand(.92, 1.12), champ, born: 0, dead: 0, spin: 0, volley: 0 };
+  m.root.position.set(x, groundH(x, z), z); m.mat.u.uDis.value = 1; m.mat.u.uDisC.value.set(champ ? '#ff5a2a' : '#a04aff'); if (champ) m.mat.color.set('#ff9a7a'); scene.add(m.root); foes.push(e);
   rune({ x, z }, K.boss ? 5 : 1.8, 'shadow', 1.2); puff('shadow', v3(x, groundH(x, z) + .5, z), 14, 2.5); return e;
 }
 const mid = e => v3(e.x, groundH(e.x, e.z) + e.y + (e.st.frog ? .3 : e.K.h * .55 * e.size) + e.m.hover, e.z);
@@ -121,7 +123,7 @@ const helpless = s => s.freeze || s.stun || s.stone || s.gold || s.float || s.bu
 const HARD = ['frog', 'gold', 'banish', 'confuse', 'float', 'bubble', 'shrink']; // tricks a boss shrugs off
 function give(e, s, t) {
   if (e.K.boss) { if (HARD.includes(s)) { hurt(e, 14, 'alter', { dot: 1 }); return; } t *= .35; }
-  if (e.K.duel && !(t = rivalGive(e, s, t))) return;
+  if (e.K.duel && !(t = rivalGive(e, s, t))) return; if (school === 'god' && !game.roam && !game.learn) t /= 1 + .15 * game.wave;
   e.st[s] = Math.max(e.st[s] || 0, t); if (helpless(e.st) || s === 'frog') e.wind = 0;
   if (s === 'freeze') { puff('ice', mid(e), 12, 2); if (!e.ice && !e.dead) encase(e); } if (s === 'frog') { smoke(mid(e), 6, '#ffb0e0', 1); puff('alter', mid(e), 14, 3); }
 }
@@ -129,6 +131,7 @@ const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea
 function hurt(e, d, sch, o = {}) {
   if (e.dead || !d) return; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
   const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); tone(520, 420, .15, 'triangle', .1); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
+  if (school === 'god' && !game.roam && !game.learn) d *= .4 / (1 + .08 * (game.wave - 1)); // they learn to stand up to it
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
   if (!o.dot) { // the schools react with one another
     if (sch === 'storm' && s.wet) { d *= 1.8; delete s.wet; give(e, 'stun', 1.3); tag = 'Conducted!'; }
@@ -165,7 +168,7 @@ function quarry(e) {
   return best;
 }
 function foeHit(e, q) {
-  const K = e.K, dmg = K.dmg * (1 + .05 * (game.wave - 1)) * (e.st.shrink ? .4 : 1), from = mid(e);
+  const K = e.K, dmg = K.dmg * (e.st.shrink ? .4 : 1), from = mid(e);
   if (K.ranged || e.volley) {
     const aim = q.me ? player.pos.clone().add(v3(0, -.35, 0)) : q.foe ? mid(q.foe) : v3(q.x, groundH(q.x, q.z) + 1, q.z); from.y += K.h * .2;
     for (let i = 0; i < (e.volley || 1); i++) { const d = aim.clone().sub(from).normalize().applyAxisAngle(v3(0, 1, 0), e.volley ? (i - (e.volley - 1) / 2) * .22 : 0); shoot({ pos: from.clone(), dir: d, speed: (K.ranged || { sp: 14 }).sp, dmg, sch: e.volley ? 'fire' : 'shadow', r: .22, foe: 1, by: e, life: 4 }); }

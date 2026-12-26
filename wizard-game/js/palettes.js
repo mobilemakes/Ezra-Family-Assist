@@ -2,10 +2,10 @@
 // A spell's key is its school and its own gesture, e.g. 'fireUR'. Slots are gestures too, so {U: 'fireUR'} puts Phoenix on "swipe up".
 const spellPic = (s, g) => SPELLS[s][g][5] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SPELLS[s][g][5]}"/></svg>` : icon(s);
 const STARTERS = [
-  ['g1', 'God mode', Object.fromEntries(GEST.map(g => [g, 'god' + g]))],
   ['s1', 'All-rounder', { T: 'fireT', G: 'iceG', U: 'fireU', UR: 'summonUR', R: 'stormR', DR: 'waterDR', D: 'lightD', DL: 'lightDL', L: 'airL', UL: 'fireUL' }],
   ['s2', 'Duelist', { T: 'stormT', G: 'stormG', U: 'iceU', UR: 'fireUR', R: 'lightR', DR: 'airDR', D: 'earthD', DL: 'earthDL', L: 'airL', UL: 'summonUL' }],
   ['s3', 'Swarm breaker', { T: 'airT', G: 'fireG', U: 'waterU', UR: 'airUR', R: 'stormR', DR: 'shadowDR', D: 'lightDR', DL: 'shadowDL', L: 'iceL', UL: 'stormUL' }],
+  ['g1', 'God mode', Object.fromEntries(GEST.map(g => [g, 'god' + g]))], // a gift to choose, never the default
 ];
 const PAL_MAX = 12, keyOf = k => { const m = /^([a-z]+)([A-Z]+)$/.exec(k || ''); return m && SPELLS[m[1]]?.[m[2]] ? [m[1], m[2]] : null; };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -15,13 +15,13 @@ function cleanRec(id, r) {
   if (!r || typeof r !== 'object' || !/^[\w-]{1,40}$/.test(id) || !(r.at >= 0)) return null; const at = +r.at;
   if (id === 'choice') return { pick: String(r.pick), at }; if (r.gone) return { gone: true, at };
   const s = {}; for (const g of GEST) s[g] = keyOf(r.s?.[g]) ? r.s[g] : STARTERS[0][2][g];
-  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: id === 'g1' ? -1 : +r.made || 0 };
+  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: id === 'g1' ? .5 : +r.made || 0 };
 }
-STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: i - 1 }; });
+STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: id === 'g1' ? .5 : i }; });
 { const d = store.get('palettes', {}); for (const id in d) { const r = cleanRec(id, d[id]); if (r) recs[id] = r; } }
-// God mode is the palette in hand the first time, for people who were already playing too; after that your own choice stands.
-if (!store.get('godpal', 0)) { store.set('godpal', 1); recs.choice = { pick: 'g1', at: Date.now() }; store.set('palettes', Object.fromEntries(Object.entries(recs).filter(e => e[1].at))); }
-const pals = () => { const l = Object.keys(recs).filter(id => recs[id].s).sort((a, b) => recs[a].made - recs[b].made); if (!l.length) { recs.g1 = { name: STARTERS[0][1], s: { ...STARTERS[0][2] }, at: 0, made: -1 }; return ['g1']; } return l; };
+const pals = () => { const l = Object.keys(recs).filter(id => recs[id].s).sort((a, b) => recs[a].made - recs[b].made); if (!l.length) { recs.s1 = { name: STARTERS[0][1], s: { ...STARTERS[0][2] }, at: 0, made: 0 }; return ['s1']; } return l; };
+// God mode used to be in hand from the start. Once, put the All-rounder there instead; whatever is chosen after that stands.
+if (!store.get('allround', 0)) { store.set('allround', 1); if (recs.choice?.pick === 'g1') { recs.choice = { pick: pals()[0], at: Date.now() }; store.set('palettes', Object.fromEntries(Object.entries(recs).filter(e => e[1].at))); } }
 const palId = () => { const l = pals(), p = recs.choice?.pick; return l.includes(p) ? p : l[0]; }, pal = () => recs[palId()];
 // What a gesture casts right now: [school, the spell's own gesture].
 const spellAt = g => mine ? keyOf(pal().s[g]) : [school, g];
@@ -55,7 +55,7 @@ function openPal(from) { palFrom = from; $('palgo').hidden = from !== 'menu'; dr
 function drawPal() {
   const id = palId(), l = pals(), p = pal(); armed = 0;
   $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${k === 'g1' ? '★ ' : ''}${esc(recs[k].name)}</button>`).join('');
-  const gift = id === 'g1'; $('palsay').textContent = gift ? 'A gift for you: ten spells that change the world. Tap any spell to swap it, and your version is saved as your own.' : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
+  const gift = id === 'g1'; $('palsay').textContent = gift ? 'A gift for you: ten spells that change the world. Free to use in Roam. In Swarm and Duel they cost more. Swap any spell and it is saved as your own.' : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
   const cell = g => `<button data-g="${g}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Quick press', G: 'Hold' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
   $('taps').innerHTML = cell('T') + cell('G');
   $('rose').innerHTML = ['UL', 'U', 'UR', 'L', '', 'R', 'DL', 'D', 'DR'].map(g => g ? cell(g) : '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg>Slide</div>').join('');

@@ -3,7 +3,8 @@
 SCHOOL.god = { n: 'God mode', c1: '#c81e2e', c2: '#ffd873', p: { type: 3, grav: -1, life: .9, size: .45, drag: 1.4, b: 2 } };
 castSound.god = () => { tone(65, 40, 1.4, 'sawtooth', .22, .9); tone(262, 523, .9, 'triangle', .16, .9); hiss(200, 1600, .9, .35); sfx('god', .9); };
 const isGod = k => k === 'god', fields = [], airs = [], digs = [], sea = { on: 0, t: 0, to: WATER_Y }, quake = { t: 0, max: 1 };
-const divine = t => { if (!(player.fx.divine?.t > t)) player.fx.divine = { t, max: t }; };
+const divine = t => { if (game.duel || !game.roam && !game.learn) { if (t > 1.2 && time.value < (player.shy || 0)) return; if (t > 1.2) player.shy = time.value + 9; t = Math.min(t, 1.5); } // in a contest you are only safe for a breath
+  if (!(player.fx.divine?.t > t)) player.fx.divine = { t, max: t }; };
 const calmOver = () => game.mode === 'menu';
 
 // ---- the shape of the land: craters and mountains, on the same height map everything else stands on
@@ -77,13 +78,18 @@ function stepAirs(dt) {
 function rootsBack() { airs.length = 0; for (const g of props) if (g.air) { g.x = g.air.x0; g.z = g.air.z0; g.y = g.air.y0; g.air = null; for (const b of g.parts) if (b.home1) { b.home = b.home1; b.home1 = null; } } }
 function folkAir(f) { let y = 0; for (const l of fields) if (l.kind !== 'hole' && inField(l, f)) y = Math.max(y, l.h * (f.lv ||= rand(.3, .7)) + Math.sin(time.value * 1.6 + f.lv * 20) * .3); if (sea.on) y = Math.max(y, seaY - groundH(f.x, f.z) - 1.15); return y; }
 
+// In Swarm and Duel nobody can be held up in the air for ever: a foe tears loose, sooner the higher you climb, and then stands firm a while.
+function slips(e, dt) {
+  if (game.roam || game.learn) return false; if ((e.firm || 0) > time.value) return true;
+  if ((e.aloft = (e.aloft || 0) + dt) > (e.K.duel ? 1.6 : 4) / (1 + .1 * game.wave)) { e.aloft = 0; e.firm = time.value + 5 + Math.min(6, game.wave * .4); delete e.st.float; if (e.K.duel) float('Broke free', mid(e).add(v3(0, .7, 0)), '#fff', 18); return true; } return false;
+}
 // ---- every frame
 function stepGod(dt, raw) {
   for (let i = fields.length - 1; i >= 0; i--) {
     const f = fields[i]; f.t -= dt; f.k = (f.k || 0) - dt; if (f.follow) { f.x = f.follow.x; f.z = f.follow.z; } const go = f.k < 0; if (go) f.k = .25; f.step?.(dt, go);
     if (go) for (const b of bodies) if (!b.fixed && !b.awake && b !== held && !b.gone && inField(f, b.p)) wake(b, 0, 1, 0);
     for (const e of foes) if (!e.dead && inField(f, e)) {
-      e.st.float = Math.max(e.st.float || 0, .3); e.loft = f.kind === 'hole' ? Math.max(1, f.y - groundH(e.x, e.z) - 1) : f.h * (e.lv3 ||= rand(.45, 1)); const dx = f.x - e.x, dz = f.z - e.z, L = Math.hypot(dx, dz) || 1, sp = f.kind === 'hole' ? 3 + 26 / (L + 2) : f.kind === 'spin' ? 5 : 0; if (L > .7 && sp) { e.x += (dx / L * sp + dz / L * sp * .8) * dt; e.z += (dz / L * sp - dx / L * sp * .8) * dt; } if (go && f.dmg) hurt(e, f.kind === 'hole' && L < 2.5 ? f.dmg * 3 : f.dmg, f.sch, { dot: 1 });
+      if (slips(e, dt)) { if (go && f.dmg) hurt(e, f.dmg, f.sch, { dot: 1 }); continue; } e.st.float = Math.max(e.st.float || 0, .3); e.loft = f.kind === 'hole' ? Math.max(1, f.y - groundH(e.x, e.z) - 1) : f.h * (e.lv3 ||= rand(.45, 1)); const dx = f.x - e.x, dz = f.z - e.z, L = Math.hypot(dx, dz) || 1, sp = f.kind === 'hole' ? 3 + 26 / (L + 2) : f.kind === 'spin' ? 5 : 0; if (L > .7 && sp) { e.x += (dx / L * sp + dz / L * sp * .8) * dt; e.z += (dz / L * sp - dx / L * sp * .8) * dt; } if (go && f.dmg) hurt(e, f.kind === 'hole' && L < 2.5 ? f.dmg * 3 : f.dmg, f.sch, { dot: 1 });
     }
     if (f.t <= 0) { fields.splice(i, 1); f.end?.(); }
   }
@@ -97,7 +103,7 @@ function stepGod(dt, raw) {
       for (const e of foes) if (!e.dead && !e.K.fly && groundH(e.x, e.z) < seaY - .8) { e.st.wet = 4; hurt(e, 9, 'water', { dot: 1 }); }
       if (sea.t < 9 && LAND.on) { const a = rand(TAU), r = rand(6, 30), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; hitBlocks(v3(x, groundH(x, z) + rand(.5, 3), z), 2.6, 'water', 26); for (const b of bodies) if (b.wood && !b.fixed && !b.awake && b.p.y < seaY) wake(b, sea.x * 2, 1, sea.z * 2); }
     }
-    for (const e of foes) if (!e.dead && !e.K.fly) { const d = seaY - groundH(e.x, e.z); if (d > .8) { e.st.float = Math.max(e.st.float || 0, .3); e.loft = Math.max(e.loft || 0, d - .5); e.x += sea.x * dt * 1.4; e.z += sea.z * dt * 1.4; } }
+    for (const e of foes) if (!e.dead && !e.K.fly) { const d = seaY - groundH(e.x, e.z); if (d > .8 && !slips(e, dt)) { e.st.float = Math.max(e.st.float || 0, .3); e.loft = Math.max(e.loft || 0, d - .5); e.x += sea.x * dt * 1.4; e.z += sea.z * dt * 1.4; } }
     for (const b of bodies) if (b.awake && b.wood && b.p.y < seaY + .3) { b.v.x += sea.x * dt * 1.2; b.v.z += sea.z * dt * 1.2; }
     if (sea.t > 28) { sea.on = 0; seaY = WATER_Y; lake.position.y = seaY; stamp(P.x, P.z, 40, (d, i, a) => up8(d, i + 2, Math.min(1, a * 2) * 215)); }
   }
