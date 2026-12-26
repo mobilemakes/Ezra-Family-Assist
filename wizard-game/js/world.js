@@ -259,9 +259,23 @@ let castleMat = null;
   p.push(...[0, 1, 2, 3].map(i => [geo.box, wall[i % 3], { p: [27 + i * 4.5, -3.500, 3], s: [.9, 7, 1.6], ...W }]), [geo.box, wall[0], { p: [33, .3, 3], s: [19, .9, 2], ...W }]);
   const m = new THREE.Mesh(mergeParts(p), castleMat = creatureMat({ rim: 0, tile: 1, bump: 2.2, env: .8 })); m.position.set(-34, 5, -88); m.rotation.y = .28; m.frustumCulled = false; scene.add(m);
 }
-// ---- candles that hang in the air over the plaza
-const candles = [0, 1, 2].map(k => {
-  const p = []; for (let i = 0; i < 14; i++) { const a = hash2(i, k) * TAU, r = 3 + hash2(k, i) * 12, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 3.7 + hash2(i + 9, k) * 3; p.push([geo.cyl, '#f3e8cf', { p: [x, y, z], s: [.034, .3, .034], g: .06, m: 'plain' }], [geo.oct, '#ffb347', { p: [x, y + .22, z], s: [.02, .07, .02], g: 7 }]); }
+// ---- little iron lanterns, and a few glowing pumpkins, adrift over the plaza
+const lanterns = [0, 1, 2].map(k => {
+  const p = [], IR = '#34383f', orb = new THREE.SphereGeometry(1, 12, 9), bar = new THREE.CylinderGeometry(1, 1, 1, 6), roof = new THREE.ConeGeometry(1, 1, 6), ring = new THREE.TorusGeometry(1, .16, 6, 14), tri = new THREE.ConeGeometry(1, 1, 3);
+  for (let i = 0; i < 9; i++) {
+    const a = (i + hash2(i, k) * .8) / 9 * TAU + k * .5, r = 4.5 + hash2(k, i) * 10, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 3.6 + hash2(i + 9, k) * 2.8, f = Math.atan2(-x, 9 - z), M = { m: 'metal' };
+    if (i % 4 === 1) { // a pumpkin: seven ribs, a stalk, and a grin turned toward where you start
+      const q = .2 + hash2(i, k + 5) * .06, at = (u, v, w) => [x + Math.cos(f) * u * q + Math.sin(f) * w * q, y + v * q, z - Math.sin(f) * u * q + Math.cos(f) * w * q];
+      for (let n = 0; n < 7; n++) { const b = n / 7 * TAU; p.push([orb, n & 1 ? '#d9691c' : '#e67a24', { p: [x + Math.sin(b) * q * .5, y, z + Math.cos(b) * q * .5], s: [q * .62, q * .82, q * .62], g: .35, m: 'plain' }]); }
+      p.push([bar, '#4c5a2c', { p: [x, y + q * .92, z], s: [q * .1, q * .4, q * .1], r: [.2, 0, .15], m: 'plain' }]);
+      for (const e of [-1, 1]) p.push([tri, '#ffd25a', { p: at(e * .36, .22, 1.02), r: [0, f, 0], s: [q * .2, q * .3, q * .1], g: 6 }]);
+      for (let n = -2; n <= 2; n++) p.push([geo.box, '#ffc84a', { p: at(n * .17, -.3 + n * n * .035, 1.06 - n * n * .03), r: [0, f + n * .12, 0], s: [q * .15, q * .16, q * .1], g: 6 }]); continue;
+    }
+    for (const v of [-.17, .13]) p.push([bar, IR, { p: [x, y + v, z], s: [.115, .025, .115], ...M }]);
+    for (let n = 0; n < 6; n++) { const b = n / 6 * TAU; p.push([bar, IR, { p: [x + Math.sin(b) * .1, y - .02, z + Math.cos(b) * .1], s: [.008, .3, .008], ...M }]); }
+    p.push([roof, IR, { p: [x, y + .205, z], s: [.14, .13, .14], ...M }], [ring, IR, { p: [x, y + .31, z], r: [0, a, 0], s: .045, ...M }]);
+    p.push([bar, '#efe2c4', { p: [x, y - .1, z], s: [.04, .12, .04], g: .5, m: 'plain' }], [orb, '#ffb347', { p: [x, y + .01, z], s: [.026, .055, .026], g: 8 }]);
+  }
   const m = new THREE.Mesh(mergeParts(p), propMat); scene.add(m); return m;
 });
 

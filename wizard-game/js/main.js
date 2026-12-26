@@ -287,7 +287,7 @@ function frame(t) {
 }
 function tick(raw) {
   const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow); time.value += frozen ? raw * .3 : dt;
-  setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = (hourTo === 1 ? .12 : .08) + .04 * Math.sin(time.value * 1.5); candles.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
+  setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = (hourTo === 1 ? .12 : .08) + .04 * Math.sin(time.value * 1.5); lanterns.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
   for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].t <= time.value && !frozen) { const w = waiting.splice(i, 1)[0]; w.f(); }
   const p = player;
   if (story.on) stepStory(raw);
