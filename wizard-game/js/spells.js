@@ -165,7 +165,7 @@ function stepAllies(dt) {
 // ---- the hundred. Ten schools, ten gestures each.
 // Gesture keys: T tap a foe · G tap the ground · eight swipe directions.
 const GEST = ['T', 'G', 'U', 'UR', 'R', 'DR', 'D', 'DL', 'L', 'UL'];
-const GNAME = { T: 'Tap a foe or the pad', G: 'Tap the ground or draw a circle', U: 'Swipe up', UR: 'Swipe up-right', R: 'Swipe right', DR: 'Swipe down-right', D: 'Swipe down', DL: 'Swipe down-left', L: 'Swipe left', UL: 'Swipe up-left' };
+const GNAME = { T: 'Quick press', G: 'Press and hold', U: 'Slide up', UR: 'Slide up-right', R: 'Slide right', DR: 'Slide down-right', D: 'Slide down', DL: 'Slide down-left', L: 'Slide left', UL: 'Slide up-left' };
 // Focused on a target it is one strong hit; with no target it fans out and each hit is weaker.
 const fire = (c, o) => { const n = (o.n || 1) * (c.tgt ? 1 : o.wide || 3), sp = o.spread || .13; for (let i = 0; i < n; i++) { const d = c.dir.clone().applyAxisAngle(v3(0, 1, 0), (i - (n - 1) / 2) * sp); shoot({ pos: c.o.clone(), dir: d, speed: 26, sch: c.s, r: .22, ...o, n: 0, dmg: o.dmg * (c.tgt || o.wide === 1 ? 1 : .55), home: o.home ?? (c.tgt ? 5 : 0), to: c.tgt }); } };
 const B = c => c.tgt ? 1 : 1.3; // broad casts cover more ground

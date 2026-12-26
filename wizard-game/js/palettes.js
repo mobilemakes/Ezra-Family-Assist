@@ -1,6 +1,8 @@
 // Spell palettes: ten slots, one per gesture, each holding any of the hundred spells.
 // A spell's key is its school and its own gesture, e.g. 'fireUR'. Slots are gestures too, so {U: 'fireUR'} puts Phoenix on "swipe up".
+const spellPic = (s, g) => SPELLS[s][g][5] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SPELLS[s][g][5]}"/></svg>` : icon(s);
 const STARTERS = [
+  ['g1', 'God mode', Object.fromEntries(GEST.map(g => [g, 'god' + g]))],
   ['s1', 'All-rounder', { T: 'fireT', G: 'iceG', U: 'fireU', UR: 'summonUR', R: 'stormR', DR: 'waterDR', D: 'lightD', DL: 'lightDL', L: 'airL', UL: 'fireUL' }],
   ['s2', 'Duelist', { T: 'stormT', G: 'stormG', U: 'iceU', UR: 'fireUR', R: 'lightR', DR: 'airDR', D: 'earthD', DL: 'earthDL', L: 'airL', UL: 'summonUL' }],
   ['s3', 'Swarm breaker', { T: 'airT', G: 'fireG', U: 'waterU', UR: 'airUR', R: 'stormR', DR: 'shadowDR', D: 'lightDR', DL: 'shadowDL', L: 'iceL', UL: 'stormUL' }],
@@ -13,11 +15,13 @@ function cleanRec(id, r) {
   if (!r || typeof r !== 'object' || !/^[\w-]{1,40}$/.test(id) || !(r.at >= 0)) return null; const at = +r.at;
   if (id === 'choice') return { pick: String(r.pick), at }; if (r.gone) return { gone: true, at };
   const s = {}; for (const g of GEST) s[g] = keyOf(r.s?.[g]) ? r.s[g] : STARTERS[0][2][g];
-  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: +r.made || 0 };
+  return { name: String(r.name || 'Palette').slice(0, 18), s, at, made: id === 'g1' ? -1 : +r.made || 0 };
 }
-STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: i }; });
+STARTERS.forEach(([id, name, s], i) => { recs[id] = { name, s: { ...s }, at: 0, made: i - 1 }; });
 { const d = store.get('palettes', {}); for (const id in d) { const r = cleanRec(id, d[id]); if (r) recs[id] = r; } }
-const pals = () => { const l = Object.keys(recs).filter(id => recs[id].s).sort((a, b) => recs[a].made - recs[b].made); if (!l.length) { recs.s1 = { name: STARTERS[0][1], s: { ...STARTERS[0][2] }, at: 0, made: 0 }; return ['s1']; } return l; };
+// God mode is the palette in hand the first time, for people who were already playing too; after that your own choice stands.
+if (!store.get('godpal', 0)) { store.set('godpal', 1); recs.choice = { pick: 'g1', at: Date.now() }; store.set('palettes', Object.fromEntries(Object.entries(recs).filter(e => e[1].at))); }
+const pals = () => { const l = Object.keys(recs).filter(id => recs[id].s).sort((a, b) => recs[a].made - recs[b].made); if (!l.length) { recs.g1 = { name: STARTERS[0][1], s: { ...STARTERS[0][2] }, at: 0, made: -1 }; return ['g1']; } return l; };
 const palId = () => { const l = pals(), p = recs.choice?.pick; return l.includes(p) ? p : l[0]; }, pal = () => recs[palId()];
 // What a gesture casts right now: [school, the spell's own gesture].
 const spellAt = g => mine ? keyOf(pal().s[g]) : [school, g];
@@ -45,20 +49,21 @@ async function linkCloud() {
 function refreshPal() { menuPal(); if (mine) setSchool('mine', false); if (!$('pal').hidden && document.activeElement !== $('palname')) drawPal(); }
 
 // ---- the palette screen
-const spellIcon = k => { const [s] = keyOf(k); return `<i style="--k:${SCHOOL[s].c2}">${icon(s)}</i>`; }, spellOf = k => { const [s, g] = keyOf(k); return SPELLS[s][g]; };
-function menuPal() { const p = pal(); $('mypal').innerHTML = `<span><small>Your palette</small><b>${esc(p.name)}</b><u>Edit</u></span><span class="dots">${GEST.map(g => spellIcon(p.s[g])).join('')}</span>`; }
+const spellIcon = k => { const [s, g] = keyOf(k); return `<i style="--k:${SPELLS[s][g][6] || SCHOOL[s].c2}">${spellPic(s, g)}</i>`; }, spellOf = k => { const [s, g] = keyOf(k); return SPELLS[s][g]; };
+function menuPal() {}
 function openPal(from) { palFrom = from; $('palgo').hidden = from !== 'menu'; drawPal(); show('pal'); $('chips').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 function drawPal() {
   const id = palId(), l = pals(), p = pal(); armed = 0;
-  $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${esc(recs[k].name)}</button>`).join('');
-  const cell = g => `<button data-g="${g}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Tap', G: 'Circle' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
+  $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${k === 'g1' ? '★ ' : ''}${esc(recs[k].name)}</button>`).join('');
+  const gift = id === 'g1'; $('palsay').textContent = gift ? 'A gift for you: ten spells that change the world. Tap any spell to swap it, and your version is saved as your own.' : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
+  const cell = g => `<button data-g="${g}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Quick press', G: 'Hold' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
   $('taps').innerHTML = cell('T') + cell('G');
-  $('rose').innerHTML = ['UL', 'U', 'UR', 'L', '', 'R', 'DL', 'D', 'DR'].map(g => g ? cell(g) : '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg>Swipe</div>').join('');
+  $('rose').innerHTML = ['UL', 'U', 'UR', 'L', '', 'R', 'DL', 'D', 'DR'].map(g => g ? cell(g) : '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg>Slide</div>').join('');
   $('palname').value = p.name; $('paldel').textContent = 'Delete'; $('paldel').disabled = l.length < 2; $('palnew').disabled = l.length >= PAL_MAX;
 }
 function choosePal(id) { keep('choice', { pick: id }); drawPal(); menuPal(); }
 function saveName() { const v = $('palname').value.trim().slice(0, 18), p = pal(); if (v && v !== p.name) { keep(palId(), { ...p, name: v }); drawPal(); menuPal(); } else $('palname').value = p.name; }
-function newPal() { const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), names = pals().map(k => recs[k].name); let n = 1; while (names.includes('Palette ' + n)) n++; keep(id, { name: 'Palette ' + n, s: { ...pal().s }, made: Date.now() }); choosePal(id); $('chips').scrollLeft = 1e5; }
+function newPal() { const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), names = pals().map(k => recs[k].name); let n = 1; while (names.includes('My magic' + (n > 1 ? ' ' + n : ''))) n++; keep(id, { name: 'My magic' + (n > 1 ? ' ' + n : ''), s: { ...pal().s }, made: Date.now() }); choosePal(id); $('chips').scrollLeft = 1e5; }
 function shufflePal() { const bag = SCHOOLS.flatMap(s => GEST.map(g => s + g)), s = {}; for (const g of GEST) s[g] = bag.splice(Math.random() * bag.length | 0, 1)[0]; const p = pal(); keep(palId(), { ...p, s }); drawPal(); menuPal(); }
 function deletePal() { if (!armed) { armed = 1; $('paldel').textContent = 'Tap again to delete'; return; } const id = palId(), l = pals(), i = l.indexOf(id); keep(id, { gone: true }); choosePal(l[i + 1] || l[i - 1]); }
 $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; choosePal(b.dataset.id); };
@@ -67,9 +72,9 @@ $('palname').addEventListener('change', saveName); $('palname').addEventListener
 
 // ---- choosing a spell for one slot
 function drawPick() {
-  const s = pal().s; $('pickname').textContent = slot === 'T' ? 'Tap' : slot === 'G' ? 'Circle' : GNAME[slot];
-  $('ptabs').innerHTML = SCHOOLS.map(k => `<button data-k="${k}" aria-pressed="${k === pickS}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join('');
-  $('plist').innerHTML = GEST.map(g => { const k = pickS + g, p = SPELLS[pickS][g], at = GEST.find(x => s[x] === k); return `<li class="${at === slot ? 'got' : ''}" style="--k:${SCHOOL[pickS].c2}"><button data-p="${k}"><i>${at ? gestIcon(at) : icon(pickS)}</i><div><b>${p[0]}</b><p>${p[1]}</p><small>${p[2]} mana${at === slot ? '. Here now' : at ? `. On “${GNAME[at].toLowerCase()}”, they will swap` : ''}</small></div></button></li>`; }).join(''); $('plist').scrollTop = 0;
+  const s = pal().s; $('pickname').textContent = GNAME[slot];
+  $('ptabs').innerHTML = [...SCHOOLS, 'god'].map(k => `<button data-k="${k}" aria-pressed="${k === pickS}" style="--k:${SCHOOL[k].c2}">${icon(k)}<span>${SCHOOL[k].n}</span></button>`).join('');
+  $('plist').innerHTML = GEST.map(g => { const k = pickS + g, p = SPELLS[pickS][g], at = GEST.find(x => s[x] === k); return `<li class="${at === slot ? 'got' : ''}" style="--k:${SCHOOL[pickS].c2}"><button data-p="${k}"><i>${at ? gestIcon(at) : spellPic(pickS, g)}</i><div><b>${p[0]}</b><p>${p[1]}</p><small>${p[2]} mana${at === slot ? '. Here now' : at ? `. On “${GNAME[at].toLowerCase()}”, they will swap` : ''}</small></div></button></li>`; }).join(''); $('plist').scrollTop = 0;
 }
 $('ptabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pickS = b.dataset.k; drawPick(); } };
-$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };
+$('plist').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === pal().s[slot]) { show('pal'); return; } if (palId() === 'g1' && pals().length < PAL_MAX) newPal(); const p = pal(), s = { ...p.s }, k = b.dataset.p, was = GEST.find(g => s[g] === k); if (was) s[was] = s[slot]; s[slot] = k; keep(palId(), { ...p, s }); drawPal(); menuPal(); show('pal'); };

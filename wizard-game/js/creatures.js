@@ -127,7 +127,7 @@ function give(e, s, t) {
 }
 const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea', .6], burn: ['#6a2208', .28], chill: ['#a8c4d4', .38], bubble: ['#8fb4c8', .1], wet: ['#16222c', .42], confuse: ['#ff6ad0', .4], fear: ['#5a20c0', .4], hex: ['#a020ff', .35], blind: ['#ffeeb0', .4], slow: ['#ff8ae0', .3] };
 function hurt(e, d, sch, o = {}) {
-  if (e.dead || !d) return;
+  if (e.dead || !d) return; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
   const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); tone(520, 420, .15, 'triangle', .1); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
   if (!o.dot) { // the schools react with one another
@@ -149,7 +149,7 @@ function hurt(e, d, sch, o = {}) {
   if (e.hp <= 0) slay(e, sch);
 }
 function slay(e, sch) {
-  e.dead = .001; e.hp = 0; if (target === e) setTarget(null); game.score += Math.round(e.K.pts * (1 + game.wave * .1)); game.kills++; player.mana = Math.min(player.maxMana, player.mana + 7);
+  sfx('die', .55, e); e.dead = .001; e.hp = 0; if (target === e) setTarget(null); game.score += Math.round(e.K.pts * (1 + game.wave * .1)); game.kills++; player.mana = Math.min(player.maxMana, player.mana + 7);
   e.m.mat.u.uDisC.value.set(SCHOOL[sch].c1); puff(sch, mid(e), 22, 5); tone(220, 60, .4, 'triangle', .15); hiss(900, 200, .4, .15);
   if (Math.random() < .3 || e.K.r > 1) orbs.push({ p: mid(e), v: v3(rand(-2, 2), 4, rand(-2, 2)), t: 0, hp: e.K.boss ? 50 : 10 });
   if (e.st.gold) for (let i = 0; i < 4; i++) orbs.push({ p: mid(e), v: v3(rand(-3, 3), 5, rand(-3, 3)), t: 0, gold: 1 });
@@ -211,7 +211,7 @@ function stepFoes(dt) {
       e.x += dx * sp * dt; e.z += dz * sp * dt; sp = m;
     }
     e.x += e.kx * dt; e.z += e.kz * dt; const f = Math.exp(-3.4 * dt); e.kx *= f; e.kz *= f;
-    if (s.float || s.bubble) { e.y += (2.1 + Math.sin(t * 2 + e.m.ph) * .25 - e.y) * dt * 3; e.vy = 0; } else if (e.y > 0 || e.vy > 0) { e.y += e.vy * dt; e.vy -= 17 * dt; if (e.y <= 0) { const v = -e.vy; e.y = 0; e.vy = 0; if (v > 8) { hurt(e, v * 1.1, 'earth', { dot: 1 }); smoke(foot(e), 4, '#8a7a68', 1); } } }
+    if (s.float || s.bubble) { e.y += ((e.loft || 2.1) + Math.sin(t * 2 + e.m.ph) * .25 - e.y) * dt * 3; e.vy = 0; } else if (e.y > 0 || e.vy > 0) { e.y += e.vy * dt; e.vy -= 17 * dt; if (e.y <= 0) { const v = -e.vy; e.y = 0; e.vy = 0; if (v > 8) { hurt(e, v * 1.1, 'earth', { dot: 1 }); smoke(foot(e), 4, '#8a7a68', 1); } } }
     { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || .1, R = K.r + 1.5; if (L < R && game.mode === 'play') { e.x += ax / L * (R - L); e.z += az / L * (R - L); } } // never inside the camera
     keepOut(e, K.r * .7, 40);
     for (const w of walls) blockAt(w, e);

@@ -71,10 +71,10 @@ function wake(b, x, y, z) { unsolid(b); if (b.pile) unpile(b); b.awake = 1; b.st
   // a ring of hearthstones with a fire that never goes out until you drown it
   const hx = -9.6, hz = -6.4, pit = pool(one(ASSET.geo.pit, '#8c867c', 'stone'), stoneMat, 1); prop('pit', hx, hz, { r: .9, block: 1.1, h: .6, hp: 120, lit: 1, parts: [body(pit, { x: hx, z: hz, y: groundH(hx, hz), r: .9 })] });
   // trees and stumps
-  const kS = pool(one(ASSET.geo.stump, '#6b5a45', 'bark'), stoneMat, 40);
+  let gi = 0; const kG = pool(...KIT.glow, 26, false), kS = pool(one(ASSET.geo.stump, '#6b5a45', 'bark'), stoneMat, 40);
   for (const [T, list, h, r, dead] of [[KIT.oak, KIT.oaks, 5.6, .42], [KIT.pine, KIT.pines, 7, .26]]) {
     const a = pool(T[0], stoneMat, list.length), b = pool(T[1], T[2], list.length);
-    for (const t of list) { const y = groundH(t.x, t.z), o = { x: t.x, y, z: t.z, ry: t.a, s: t.s, r: r * t.s }, near = Math.hypot(t.x, t.z) < 41; prop('tree', t.x, t.z, { r: r * t.s + .25, block: near ? r * t.s + .3 : 0, h: h * t.s, hp: 40 + t.s * 14, stump: kS, sr: r * t.s, crown: T[1] === KIT.oak[1] ? 2.4 * t.s : 1.4 * t.s, parts: [body(a, { ...o, wood: 1 }), body(b, { ...o, c: t.c })] }); }
+    for (const t of list) { const y = groundH(t.x, t.z), o = { x: t.x, y, z: t.z, ry: t.a, s: t.s, r: r * t.s }, near = Math.hypot(t.x, t.z) < 41; prop('tree', t.x, t.z, { r: r * t.s + .25, block: near ? r * t.s + .3 : 0, h: h * t.s, hp: 40 + t.s * 14, stump: kS, sr: r * t.s, crown: T[1] === KIT.oak[1] ? 2.4 * t.s : 1.4 * t.s, parts: [body(a, { ...o, wood: 1 }), body(b, { ...o, c: t.c }), ...(T === KIT.pine && t.s < 2.2 && gi++ % 3 === 0 && gi < 70 ? [body(kG, o)] : [])] }); }
   }
 }
 for (const g of props) for (const b of g.parts) b.fixed = 1;
@@ -140,7 +140,7 @@ const canLift = b => !b.gone && b.r < 1.15 && (!b.fixed || (b.prop && b.prop.typ
 function pickAt(x, y) { let best = null, m = 1; for (const b of bodies) if (canLift(b)) { const D = b.p.distanceTo(camera.position); if (D > 24) continue; const s = screenOf(b.p); if (!s.front) continue; const d = Math.hypot(s.x - x, s.y - y) / (b.r * pxAt(D) + 16) + D * .006; if (d < m) { m = d; best = b; } } return best; }
 function propAtScreen(d) { const p = camera.position.clone(); for (let i = 0; i < 90; i++) { p.addScaledVector(d, .4); if (p.y < groundH(p.x, p.z)) return null; const g = propAt(p, .05); if (g) return p; } return null; }
 function grab(b) {
-  if (b.prop && !b.prop.dead && b.fixed) { const g = b.prop; g.dead = 1; if (g.solid) { const i = solids.indexOf(g.solid); if (i >= 0) solids.splice(i, 1); } } b.fixed = 0; unsolid(b); b.awake = 0; b.v.set(0, 0, 0); held = b; heldT = 0; swing = 1; guideT = 0; say('Wingardium Leviosa', 0, 'Swipe the pad to throw it'); sayT = 2.6; tone(330, 660, .5, 'sine', .14); puff('alter', b.p, 16, 2, { spread: b.r }); game.lifts = (game.lifts || 0) + 1;
+  if (b.prop && !b.prop.dead && b.fixed) { const g = b.prop; g.dead = 1; if (g.solid) { const i = solids.indexOf(g.solid); if (i >= 0) solids.splice(i, 1); } } b.fixed = 0; unsolid(b); b.awake = 0; b.v.set(0, 0, 0); held = b; heldT = 0; swing = 1; say('Wingardium Leviosa', 0, 'Now throw it with the spell button'); sayT = 2.6; tone(330, 660, .5, 'sine', .14); puff('alter', b.p, 16, 2, { spread: b.r }); game.lifts = (game.lifts || 0) + 1;
 }
 function throwHeld(g) {
   const b = held; if (!b) return; held = null; swing = 1; b.awake = 1; b.still = 0; if (g === 'D') { say('Finite', 1); return; }
@@ -157,7 +157,7 @@ function stepWorld(dt, raw) {
     heldT += raw; const b = held, f = fwd(), t = player.pos.clone().addScaledVector(f, 2.6 + b.r * 1.5).add(v3(-Math.cos(yaw) * .25, .25 + Math.sin(time.value * 2) * .08, Math.sin(yaw) * .25)); t.y = Math.max(t.y, floorAt(t.x, t.z) + b.r); b.p.lerp(t, 1 - Math.exp(-raw * 6)); b.q.multiply(tmpQ.setFromEuler(new THREE.Euler(raw * .5, raw * .8, 0))); show3(b); if (Math.random() < raw * 40) puff('alter', b.p, 1, .6, { spread: b.r, size: .1 });
   }
   for (let i = bodies.length - 1; i >= 0; i--) {
-    const b = bodies[i]; if (!b.awake || b === held) continue; b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > .01) b.q.premultiply(tmpQ.setFromAxisAngle(tmpS.copy(b.w).multiplyScalar(1 / wl), wl * dt)); const sp = b.v.length(), f = floorAt(b.p.x, b.p.z) + (b.box ? boxH(b) : b.r * .72); if (b.box && sp > 3 && ramBlocks(b, sp, dt)) continue;
+    const b = bodies[i]; if (!b.awake || b === held || b.gone) continue; const ff = bodyForce(b, dt); if (ff === 2) continue; if (!ff) b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > .01) b.q.premultiply(tmpQ.setFromAxisAngle(tmpS.copy(b.w).multiplyScalar(1 / wl), wl * dt)); const sp = b.v.length(), f = floorAt(b.p.x, b.p.z) + (b.box ? boxH(b) : b.r * .72); if (b.box && sp > 3 && ramBlocks(b, sp, dt)) continue;
     if (b.thrown > 0) { b.thrown -= dt; if (Math.random() < dt * 50) puff('alter', b.p, 1, .5, { size: .12, spread: b.r * .5 }); const g = propAt(b.p, b.r * .4); if (g && g !== b.prop && sp > 6) { b.thrown = 0; strike(b.p.clone(), .8 + b.r, 'earth', 24 + b.r * 26, { clean: 1 }); b.v.multiplyScalar(-.25); boom(.25); } }
     if (sp > 5 && b.r > .16) for (const e of near(b.p, b.r + .3)) if (!(b.hit ||= new Set()).has(e) && Math.abs(mid(e).y - b.p.y) < e.K.h * .6 + b.r) { b.hit.add(e); hurt(e, Math.min(70, (b.thrown > 0 ? 14 : 5) + b.r * sp * 2), 'earth', { push: 4 + b.r * 6, st: b.r > .4 ? ['stun', .8] : undefined, from: { x: e.x - b.v.x, z: e.z - b.v.z } }); if (b.thrown > 0) { b.v.multiplyScalar(.45); chunks(b.p, 2, .14); } }
     if (b.p.y < f) {
@@ -193,6 +193,7 @@ function stepWorld(dt, raw) {
 function drag(z, k, dt) { for (const b of bodies) if (!b.fixed && b !== held && b.r < 1.3) { const dx = z.x - b.p.x, dz = z.z - b.p.z, L = Math.hypot(dx, dz) || 1; if (L < z.r * 1.7) { b.awake = 1; b.still = 0; unsolid(b); const m = k * 3.2 * dt / Math.max(.5, b.r); b.v.x += (dx / L + dz / L * .8) * m; b.v.z += (dz / L - dx / L * .8) * m; b.v.y += (z.twist > 4 ? 30 : 12) * dt * (b.p.y < groundH(b.p.x, b.p.z) + (z.twist || 1) ? 1 : 0); b.w.set(rand(-3, 3), 4, rand(-3, 3)); } } }
 // Put everything back for a new run.
 function restoreWorld() {
+  if (airs.length || props.some(g => g.air)) rootsBack();
   held = null; MARK.data.fill(0); markN = 0; markTex.needsUpdate = true; embers.length = fires.length = 0;
   for (let i = bodies.length - 1; i >= 0; i--) { const b = bodies[i]; unsolid(b); if (b.chip) { b.gone = 1; show3(b); bodies.splice(i, 1); } } for (const k of [...CH.stone, ...CH.wood, props.find(g => g.stump).stump]) { k.n = 0; k.use.length = 0; }
   const put = b => { b.gone = 0; b.awake = 0; b.thrown = 0; b.hit = null; b.v.set(0, 0, 0); b.p.copy(b.home.p); b.q.copy(b.home.q); if (!bodies.includes(b)) bodies.push(b); show3(b); };

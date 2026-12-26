@@ -17,10 +17,11 @@ function noise2(x, y) {
 }
 
 const ARENA = 36, WATER_Y = -1.6;
+let seaY = WATER_Y; // where the water stands right now: a flood lifts it
 // One height function drives the ground mesh, everything standing on it, and ground decals.
 // The open world (js/land.js) swaps in its own height map; everything below reads whichever is on.
 const LAND = { on: 0, N: 769, S: 2, R: 768, h: null, heap: null };
-const landU = { uHgt: { value: null }, uLnd: { value: null } };
+const landU = { uHgt: { value: null }, uLnd: { value: null }, uWarm: { value: null }, uWarmK: { value: 0 } }; // uWarm: lamplight and window light lying on the world
 function landH(x, z) { const N = LAND.N, u = clamp((x + LAND.R) / LAND.S, 0, N - 1.001), v = clamp((z + LAND.R) / LAND.S, 0, N - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, h = LAND.h; return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + N] * (1 - f) + h[k + N + 1] * f) * g; }
 // Rubble piles up: how deep it lies on each square metre.
 function heapAt(x, z) { const W = LAND.R * 2, u = clamp(x + LAND.R - .5, 0, W - 1.001), v = clamp(z + LAND.R - .5, 0, W - 1.001), i = u | 0, j = v | 0, k = j * W + i, H = LAND.heap, a = H[k], b = H[k + 1], c = H[k + W], d = H[k + W + 1]; if (!(a | b | c | d)) return 0; const f = u - i, g = v - j; return ((a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + d * f) * g) * .005; }
@@ -53,7 +54,7 @@ function layerTex(kind, srgb) {
   for (let i = 0; i < LAYERS; i++) { x.drawImage(ASSET.img['t' + i + kind], 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); }
   const t = new THREE.DataArrayTexture(out, N, N, LAYERS); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-const albTex = layerTex('c', true), nraTex = layerTex('n', false), markU = { uMark: { value: markTex }, uMarkC: { value: new THREE.Vector2() }, uTime: { value: 0 } };
+const albTex = layerTex('c', true), nraTex = layerTex('n', false), markU = { uMark: { value: markTex }, uMarkC: { value: new THREE.Vector2() }, uQuake: { value: new THREE.Vector4() }, uTime: { value: 0 } };
 // Which surface a part has: said outright (m), or read from its colour, or the model's default.
 const GOLD = ['#d8a850', '#c9a04a', '#e0a848', '#ffcf6a', '#cfd6e2', '#9aa0a8'], WOOD = ['#4a3428', '#6a4a32', '#5a3e2a', '#8a5a34', '#5a4030', '#3e2c20', '#6b4a34'];
 
@@ -141,12 +142,12 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a
 
 // Physically based, plus: tri-planar surface detail, glowing vertices, rim light, status tint, hit flash and a burning dissolve.
 const rimColor = { value: new Col('#ffb27a') };
-const GLSL_MARK = `uniform sampler2D uMark;uniform vec2 uMarkC;vec4 markAt(vec2 p){return any(greaterThan(abs(p-uMarkC),vec2(47.7)))?vec4(0.):texture2D(uMark,p/${(MARK.R*2).toFixed(1)}+.5);}\n`;
+const GLSL_MARK = `uniform vec4 uQuake;float quakeY(vec2 p){float d=length(p-uQuake.xy);return uQuake.z*sin(d*.5-uQuake.w*8.)*smoothstep(75.,20.,d);}uniform sampler2D uMark;uniform vec2 uMarkC;vec4 markAt(vec2 p){return any(greaterThan(abs(p-uMarkC),vec2(47.7)))?vec4(0.):texture2D(uMark,p/${(MARK.R*2).toFixed(1)}+.5);}\n`;
 // the open world's height and surface maps: r height; r,g slope, b bare earth, a woodland
 const GLSL_LAND = `uniform sampler2D uHgt,uLnd;vec2 landUV(vec2 p){return ((p+${LAND.R.toFixed(1)})/${LAND.S.toFixed(1)}+.5)/${LAND.N.toFixed(1)};}\n`;
 // opt.world: shows the lasting marks. opt.ground: blends grass, mud and cliff by the three surf weights.
 function creatureMat(opt = {}) {
-  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uMarkC: markU.uMarkC, uTime: markU.uTime, ...landU, uRing: { value: new THREE.Vector4() } };
+  const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uTime: markU.uTime, ...landU, uRing: { value: new THREE.Vector4() } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: !opt.block && !opt.roam, side: opt.side || THREE.FrontSide, envMapIntensity: opt.env ?? 1.05 });
   m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}), ...(opt.roam ? { ROAM: 1 } : {}), ...(opt.block ? { BLOCK: 1 } : {}) };
   m.onBeforeCompile = s => {
@@ -180,7 +181,7 @@ function creatureMat(opt = {}) {
         vGlow=glow;vOP=position;vON=normal;vSurf=surf;
         #endif
         #ifdef GROUND
-        transformed.y-=cd*${MARK.D.toFixed(2)};
+        transformed.y-=cd*${MARK.D.toFixed(2)};transformed.y+=quakeY(GP);
         #endif
         vec4 wq=vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -190,7 +191,7 @@ function creatureMat(opt = {}) {
         #endif
         #endif
         vWP=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = 'varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n#ifdef BLOCK\nvarying vec3 vBp,vBs;\n#endif\nfloat glz=1.;\n#ifdef ROAM\nuniform vec4 uRing;vec3 rn;\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_INSTANCING_COLOR)\n#define vColor diffuseColor.rgb*.3\n#endif\n' + GLSL_LAND
+    s.fragmentShader = 'uniform sampler2D uWarm;uniform float uWarmK;varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;uniform float uFlash,uTintA,uDis,uRimK,uGlow,uTile,uBump,uTime;uniform vec3 uTint,uDisC,uRim;uniform highp sampler2DArray uAlb,uNra;uniform mat3 normalMatrix;\n#ifdef BLOCK\nvarying vec3 vBp,vBs;\n#endif\nfloat glz=1.;\n#ifdef ROAM\nuniform vec4 uRing;vec3 rn;\n#endif\n#if !defined(USE_COLOR)&&!defined(USE_INSTANCING_COLOR)\n#define vColor diffuseColor.rgb*.3\n#endif\n' + GLSL_LAND
       + `const float LS[16]=float[16](${LAYER_SCALE.map(x => x.toFixed(3)).join()});\n` + GLSL_NOISE + GLSL_MARK + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dn=uDis>0.?fbm(vOP.xy*5.+vOP.z*4.):1.; if(uDis>0.&&dn<uDis)discard;
@@ -241,13 +242,35 @@ function creatureMat(opt = {}) {
           float ck=smoothstep(.06,.0,abs(fbm(vWP.xz*1.4+7.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.76,.86),vec3(.9,.96,1.),nn)*(1.-.3*ck),fr*.88);rgh=mix(rgh,.22+.3*nn,fr);dN*=1.-.55*fr;met*=1.-fr;
         }
         #endif
+        #ifdef WORLD
+        {float su=normalize(inverseTransformDirection(vNormal,viewMatrix)).y,sn=fbm(vWP.xz*.7+3.),sc=1.;
+        #ifdef ROAM
+        su=rn.y;sc=(1.-.52*smoothstep(.35,.85,texture2D(uLnd,landUV(vWP.xz)).b+(sn-.5)*.5))*smoothstep(-1.5,-1.,vWP.y);
+        #endif
+        #ifdef BLOCK
+        if(lay==14.)sc=0.;
+        #endif
+        #ifdef GROUND
+        sc*=smoothstep(.02,.2,.25-mk.a)*mix(.82,1.,smoothstep(.3,.5,sn));
+        #endif
+        sc*=smoothstep(.5,.74,su+(sn-.5)*.3)*(1.-smoothstep(.1,.35,mk.r))*(1.-.75*smoothstep(.2,.6,mk.b));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.85)*(.84+.3*fbm(vWP.xz*3.1)),sc*.93);rgh=mix(rgh,.72,sc);dN*=1.-.7*sc;met*=1.-sc;}
+        #endif
+        vec3 fairy=vec3(0.);
+        #ifdef BLOCK
+        if(lay==1.&&vBs.y<.45&&max(vBs.x,vBs.z)>1.8&&vColor.r>.02){ // fairy lights strung along the timber
+          float al=vBs.x>vBs.z?vBp.x*vBs.x:vBp.z*vBs.z,ac=floor(al/.42);vec2 q=vec2((fract(al/.42)-.5)*.42,vBp.y*vBs.y+.03*sin(ac*2.));
+          float bu=smoothstep(.075,.045,length(q)),k=mod(ac,5.);vec3 fc=k<1.?vec3(1.,.09,.06):k<2.?vec3(.08,.9,.2):k<3.?vec3(1.,.66,.18):k<4.?vec3(.15,.4,1.):vec3(1.,.85,.6);
+          fairy=fc*bu*(4.2+2.2*sin(uTime*2.2+ac*2.4+floor(vOP.y)));diffuseColor.rgb*=1.-bu;}
+        #endif
         diffuseColor.rgb=mix(diffuseColor.rgb,uTint,uTintA);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rgh;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met*(1.-uTintA);')
       .replace('#include <normal_fragment_maps>', '\n#ifdef ROAM\nif(uRing.z>1.)normal=normalize(normalMatrix*rn);\n#endif\nnormal=normalize(normal+normalMatrix*dN*1.7*uBump);')
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
-        totalEmissiveRadiance+=vColor*(vGlow*uGlow*glz+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember;
+        totalEmissiveRadiance+=vColor*(vGlow*uGlow*glz+.03)*(1.-uTintA)+uRim*rim*uRimK*.4+vec3(uFlash)+vec3(3.4,.75,.08)*ember+fairy;
+        if(uWarmK>0.){float wm=texture2D(uWarm,vWP.xz/${(LAND.R*2).toFixed(1)}+.5).r;if(wm>.004)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.24)*wm*uWarmK*exp(-max(0.,vWP.y-texture2D(uHgt,landUV(vWP.xz)).r)*.2)*(.75+.25*dot(normal,normalize(vViewPosition)));}
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };
   m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0) + (opt.roam ? 1 : 0) + (opt.block ? 1 : 0);
