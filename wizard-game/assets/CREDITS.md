@@ -11,3 +11,5 @@ Sound effects are CC0 (public domain) from https://opengameart.org, trimmed for 
 - 80 CC0 RPG SFX, 100 CC0 SFX #2, 40 CC0 water / splash / slime SFX
 - Magic Spell SFX, Ice Spells, Earth Element Magic Spell, Chunky Explosion
 - Walking on snow sound, Mild wind background noise, 25 sounds from Avalanche minigame
+
+The storyteller in `assets/voice/` is a synthetic voice designed for this game with ElevenLabs. It is not based on a real person.

@@ -16,7 +16,7 @@ A first-person wizard game for phones and computers: a wand, a castle over a lak
 | Drag anywhere else | Look around (a long drag also drops the lock) |
 | Wand button at the top right, keys 1 to 0, Q/E or mouse wheel | Change school (R returns to your palette) |
 
-Three modes. **Roam** is an open world about 1.5 km across with five towns and nine strongholds, on foot or by broom (the broom button, or F). It is always a snowy winter night there, with stars, northern lights, lamplit streets and a Christmas tree in every town. Every building, wall, bridge and tree is made of blocks that break, burn and fall when what holds them up is gone. Beat everyone in a stronghold to free it and pick a boon. About forty people fill each town (stallholders, chatting groups, sword-carrying guards), families keep the farms, travellers walk the roads, and people settle again in strongholds you free. Monsters stay outside the towns, but every few minutes a band may raid the town you are in. Anyone knocked down gets up once the raid is over. Pause for the map, fast travel and "Rebuild the land". Progress, felled trees and broken blocks are saved in the browser.
+Three modes. **Roam** is an open world about 1.5 km across with five towns and nine strongholds, on foot or by broom (the broom button, or F). It is always a snowy winter night there, with stars, northern lights, lamplit streets and a Christmas tree in every town. Every building, wall, bridge and tree is made of blocks that break, burn and fall when what holds them up is gone. The goal is to save nine towns and strongholds: defeat every enemy in one to save it and pick a boon. The badge at the top right counts them. The first time Roam starts, an old storyteller explains this over a flight across the land (`js/story.js`); Skip, Esc or Enter ends it, and Settings has "Watch the story". Saving all nine plays a short ending with fireworks. About forty people fill each town (stallholders, chatting groups, sword-carrying guards), families keep the farms, travellers walk the roads, and people settle again in strongholds you free. Monsters stay outside the towns, but every few minutes a band may raid the town you are in. Anyone knocked down gets up once the raid is over. Pause for the map, fast travel and "Rebuild the land". Progress, felled trees and broken blocks are saved in the browser.
 
 **Swarm** is waves of creatures with a boss every fifth wave. **Duel** is one rival wizard at a time: eight rivals who strafe, dodge, ward, heal and cast from the same schools, each tougher than the last. Spells that meet in mid-air burst against each other.
 
@@ -42,6 +42,7 @@ Ten schools with ten spells each. With a target locked, bolts focus on it; with 
 | `js/folk.js` | Townsfolk, raids, and monsters that keep outside the towns |
 | `js/roam.js` | Open world: walking, swimming, the broom, strongholds, compass, map, saving |
 | `js/god.js` | God mode spells, craters and mountains in the open world, floods, earthquakes, force fields, mending |
+| `js/story.js` | The narrated flight and the ending: camera shots and captions timed to `assets/voice/*.mp3` |
 | `js/duel.js` | Duel mode: the rivals, their spells and how they think |
 | `js/palettes.js` | Spell palettes: slots, the editor, and saving |
 | `js/main.js` | Input, camera, waves, HUD, menus |
