@@ -256,9 +256,9 @@ function drakeMind(e, dt) {
   e.kx = e.kz = 0; e.y = 0; return v;
 }
 function drakeDone() { const v = saga.v; v.dragon = 1; v.mode = ''; game.score += 5000; heal(300); player.mana = player.maxMana; saveRoam(); banner('The storm is broken', 'The dragon is free'); for (let i = 0; i < 90; i++) P(v3(PEAK.x + rand(-9, 9), PEAK.y + rand(1, 12), PEAK.z + rand(-9, 9)), v3(rand(-3, 3), rand(2, 9), rand(-3, 3)), { type: 3, col: '#ffd873', b: 3, size: .8, life: rand(1, 2.6), drag: .8 }); chime(523, 659, 784, 1047, 1319); if (snd.ctx) loadStory('skyend'); later(() => { if (game.roam && game.mode === 'play') startStory('skyend'); }, 2600); }
-// freed, it keeps you company whenever you fly
+// freed, it keeps you company in the air, but only if you ask for it on the pause screen
 function stepPal(raw) {
-  const on = saga.v.dragon && LAND.on && (story.on === 'skyend' && LAND.sky || !story.on && roam.fly); let D = saga.pal; if (!on && !D?.root.visible) return; if (!D) { D = saga.pal = makeModel('drake'); D.mat.color.set('#ffe0a0'); D.pos = player.pos.clone().add(v3(30, 14, 30)); D.vel = v3(); scene.add(D.root); }
+  const on = saga.v.dragon && LAND.on && (story.on === 'skyend' && LAND.sky || !story.on && roam.fly && saga.escort); let D = saga.pal; if (!on && !D?.root.visible) return; if (!D) { D = saga.pal = makeModel('drake'); D.mat.color.set('#ffe0a0'); D.pos = player.pos.clone().add(v3(30, 14, 30)); D.vel = v3(); scene.add(D.root); }
   D.root.visible = !!on; if (!on) return; D.t = (D.t || 0) + raw; const P = player.pos, f = v3(-Math.sin(yaw), 0, -Math.cos(yaw)), s = v3(-f.z, 0, f.x), a = D.t * .45, V = Math.hypot(player.vx || 0, player.vz || 0), to = story.on ? v3(PEAK.x + Math.sin(a) * 40, PEAK.y + 20 + 4 * Math.sin(a * 2), PEAK.z + Math.cos(a) * 40) : V > 6 ? P.clone().addScaledVector(f, 30).addScaledVector(s, 7 + 5 * Math.sin(a)).setY(P.y + 5 + 2.5 * Math.sin(a * 1.7)) : P.clone().add(v3(Math.sin(a) * 30, 7, Math.cos(a) * 30)); if (D.pos.distanceTo(P) > 160 && !story.on) D.pos.copy(P).addScaledVector(f, -40).setY(P.y + 20);
   const w = to.sub(D.pos), L = w.length(); D.vel.lerp(w.setLength(Math.min(58, L * 1.5 + 3)), 1 - Math.exp(-raw * 2)); D.pos.addScaledVector(D.vel, raw); const lo = (LAND.sky ? skyFloor(D.pos.x, D.pos.z, 4) ?? -99 : landH(D.pos.x, D.pos.z)) + 7; D.pos.y = Math.max(D.pos.y, lo); const h = Math.hypot(D.vel.x, D.vel.z), f0 = D.face ?? 0; D.face = f0 + angDiff(Math.atan2(D.vel.x, D.vel.z), f0) * Math.min(1, raw * 2.6); D.bank = lerp(D.bank || 0, clamp(-angDiff(D.face, f0) / Math.max(raw, .001) * .6, -.8, .8), raw * 3); D.root.position.copy(D.pos); D.root.rotation.set(-Math.atan2(D.vel.y, Math.max(h, 6)) * .7, D.face, D.bank, 'YXZ'); D.root.scale.setScalar(1.7); pose(D, time.value, 0); if (Math.random() < raw * 8) P3(D.pos.clone().add(v3(rand(-3, 3), rand(-1, 1), rand(-3, 3))));
 }
@@ -307,7 +307,7 @@ function sagaAfter(k) {
   if (k === 'dawn') { saga.offered = 0; saga.wait = 14; saga.sun = 1; again('The long night is over!', 'Every fire is burning, and the sun is up'); }
   if (k === 'sky') { saga.last = null; roam.tips = ['Tap your broom, then fly through the golden rings.']; banner('Follow the golden rings', 'They climb above the clouds'); bannerT = 4.5; }
   if (k === 'dragon') { banner('The Dragon’s Crown', 'Fly to the highest island'); bannerT = 4.5; }
-  if (k === 'skyend') again('The sky is free!', 'The dragon will fly with you now');
+  if (k === 'skyend') again('The sky is free!', 'Want the dragon to fly with you? Pause to call it');
   roam.here = roam.last = PLACES.find(p => !p.wild && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < p.r) || null; if (LAND.sky && !roam.fly && player.up > 4) mount(true); saveRoam();
 }
 
