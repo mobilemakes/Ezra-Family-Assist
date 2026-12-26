@@ -6,6 +6,7 @@
   (async () => {
     while (document.getElementById('load') || typeof song !== 'function') await wait(300);
     try { audio(); await wait(600); say(`mixer ${snd.ctx.state}, app ${shop.on}`); song('menu'); await wait(6000); say(`new way: ${await loud(snd.ctx, snd.mus)}`); } catch (e) { say('new way failed: ' + e); }
+    try { await wait(500); const n = SFX.filter(k => snd.buf[k]).length; sfx('boom', 1); rumble(2, .8); say(`effects: ${n} of ${SFX.length} ready, ${await loud(snd.ctx, snd.out)}`); } catch (e) { say('effects failed: ' + e); }
     try {
       const e = new Audio(), g = snd.ctx.createGain(); snd.ctx.createMediaElementSource(e).connect(g); g.connect(snd.ctx.destination);
       const b = await (await fetch('assets/music/magistar.mp3')).blob(); e.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }));
