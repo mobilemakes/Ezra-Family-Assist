@@ -44,7 +44,7 @@ const deepMat = arm => new THREE.ShaderMaterial({ uniforms: { ...elemU, a: { val
   vertexShader: `varying vec2 vU;varying vec3 vN,vW,vO;uniform float uTime,arm;
     #include <skinning_pars_vertex>
     void main(){vU=uv;vec3 p=position,objectNormal=normal;float t=uTime;
-    if(arm>.5){float s=1.+.09*sin(p.y*19.-t*15.+p.x*3.)+.06*sin(p.y*33.-t*23.+p.z*5.);p.xz*=s*(.74+.3*pow(p.y,3.)+.9*pow(1.-p.y,7.));}else p+=normal*(.04*sin(p.y*7.-t*8.+p.x*4.)+.028*sin(p.y*13.-t*13.+p.z*6.)+.02*sin(p.x*9.+t*5.));
+    if(arm>.5){float s=1.+.09*sin(p.y*19.-t*15.+p.x*3.)+.06*sin(p.y*33.-t*23.+p.z*5.);p.xz*=s*(.74+.3*pow(p.y,3.)+.9*pow(1.-p.y,7.));}else p+=normal*(.026*sin(p.y*7.-t*8.+p.x*4.)+.018*sin(p.y*13.-t*13.+p.z*6.)+.012*sin(p.x*9.+t*5.));
     vO=p;vec3 transformed=p;
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
@@ -80,11 +80,11 @@ function waterHand() {
 }
 const geoY = g => g;
 function curlHand(H, k, open = 0) { // k: 0 a wide open hand with spread fingers, 1 closed round what it holds. The fingers close one after another, little finger first and thumb last, as a real hand does.
-  const now = time.value, live = 1 - k;
+  const now = time.value, ant = Math.max(0, -k), live = 1 - Math.max(k, 0);
   H.fing.forEach((F, n) => { const th = F.th, d = th ? .28 : (3 - n) * .07, kk = smooth(d, d + .7, k) * (1 - smooth(d * .5, d * .5 + .6, open));
-    F.b.forEach((b, i) => { const flat = th ? [-.1, 0, .05][i] : [-.1, .06, .04][i], shut = th ? [.5, .45, .75][i] : [1.0, 1.2, .75][i], a = lerp(flat, shut, kk) - open * .15 + (.02 + .07 * live) * Math.sin(now * (2.6 + n * .35) + n * 1.7 + i * .9);
+    F.b.forEach((b, i) => { const flat = th ? [-.1, 0, .05][i] : [-.1, .06, .04][i], shut = th ? [.5, .45, .75][i] : [1.0, 1.2, .75][i], a = lerp(flat, shut, kk) - open * .15 - ant * (i ? .1 : .22) + (.02 + .07 * live) * Math.sin(now * (2.6 + n * .35) + n * 1.7 + i * .9);
       b.quaternion.copy(F.q0[i]).multiply(HQ.setFromAxisAngle(F.ax[i], a));
-      if (!i && !th) b.quaternion.multiply(HQ.setFromAxisAngle(F.sp, -F.xn * (.2 * (1 - kk) + .03 * live * Math.sin(now * 1.9 + n * 2.3)))); }); });
+      if (!i && !th) b.quaternion.multiply(HQ.setFromAxisAngle(F.sp, -F.xn * (.2 * (1 - kk) * (1 + ant * 1.3) + .03 * live * Math.sin(now * 1.9 + n * 2.3)))); }); });
 }
 function splashDown(p, r, dmg, e, from) { // where something heavy and wet hits the ground: a ring of water thrown out, a hollow, spray
   const y = groundH(p.x, p.z), q = v3(p.x, y, p.z); BLAST.water(q, r * 1.25); pulse(q, r * 2.4, .8); pillar(q, r * .5, r * 2.2, 'water', .8); vapour(q.clone().setY(y + 1), 6, r * .9, .35, { v: v3(0, 3, 0) }); crater(p.x, p.z, r * .75, .5); mark('water', p.x, p.z, r * 1.3);
@@ -94,9 +94,9 @@ function splashDown(p, r, dmg, e, from) { // where something heavy and wet hits 
 }
 function tideHand(c) {
   if (!WH) return;
-  const e = pickFoe(c, 6), G = e ? foot(e) : c.pt.clone(), held = gripOk(e) ? e : null, slam = Math.random() < .5 || !held, way = Math.random() < .5 ? 1 : -1, S = clamp((e ? e.K.h * e.size : 2) * .85, 1.6, 2.6), top = 3.2 + S * .6, hold = v3(), wp = v3();
+  const e = pickFoe(c, 6), G = e ? foot(e) : c.pt.clone(), held = gripOk(e) ? e : null, slam = true, way = Math.random() < .5 ? 1 : -1, S = clamp((e ? e.K.h * e.size : 2) * .85, 1.6, 2.6), top = 3.2 + S * .6, hold = v3(), wp = v3();
   const dir = slam ? sideOf(c.flat).multiplyScalar(way).addScaledVector(c.flat, .25).normalize() : c.flat.clone().multiplyScalar(.75).addScaledVector(sideOf(c.flat), way * .7).normalize(), H = once('hand', waterHand), g = H.g; G.y = groundH(G.x, G.z);
-  elems.find(s => s.hand)?.quit(); scene.add(g); const me = H.own = {}; g.position.copy(G); g.rotation.y = Math.atan2(dir.x, dir.z); H.hand.scale.setScalar(S * 1.3); H.col.scale.set(S * .8, .01, S * .62); H.hand.position.z = H.col.position.z = -.75 * S; let turn = Math.atan2(player.pos.x - G.x, player.pos.z - G.z) - g.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * .6; H.col.rotation.y = turn; H.tilt.rotation.x = 0; H.arm.uniforms.a.value = 1; H.mat.uniforms.a.value = 1;
+  elems.find(s => s.hand)?.quit(); scene.add(g); const me = H.own = {}; g.position.copy(G); g.rotation.y = Math.atan2(dir.x, dir.z); H.hand.scale.setScalar(S * 1.3); H.col.scale.set(S * 1.25, .01, S * 1.1); H.hand.position.z = H.col.position.z = -.75 * S; let turn = Math.atan2(player.pos.x - G.x, player.pos.z - G.z) - g.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * .92; H.col.rotation.y = turn; H.tilt.rotation.x = 0; H.arm.uniforms.a.value = 1; H.mat.uniforms.a.value = 1;
   const pool = decal(waterMat('pool'), G, 3.4 * S, '#fff', '#fff'); pool.renderOrder = 7; fx(pool, 4.6, k => U(pool, k, smooth(0, .08, k) * smooth(1, .7, k)));
   BLAST.water(G, 3 * S); pillar(G, 1.5 * S, 7, 'water', .7); pulse(G, 7 * S, .7); crater(G.x, G.z, 2.2 * S, .35); mark('water', G.x, G.z, 4 * S); rumble(1.2, .5); sfx('water', 1, G, .02); sfx('splash', .9, G, .02); shake(.45); chunks(G.clone().setY(G.y + .2), 7, .4, 'stone', ['#6b5a4a', '#5a4a3c'], null, 9);
   for (const f of near(G, 3.4 * S)) if (f !== held) hurt(f, 28, 'water', { push: 9, lift: 7, st: ['wet', 7], from: G });
@@ -104,16 +104,16 @@ function tideHand(c) {
   const palm = () => { H.hand.updateWorldMatrix(true, false); return hold.set(0, 1.25, .6).applyMatrix4(H.hand.matrixWorld); };
   const burstAll = () => { for (let i = 0; i < 7; i++) { wp.set(0, L * i / 6, 0).applyMatrix4(H.tilt.matrixWorld); spr('splash', wp, { v: v3(rand(-2, 2), rand(1, 4), rand(-2, 2)), size: S * rand(1, 1.6), life: rand(.6, .95), grav: 8, rot: rand(-.4, .4) }); ELEM.water(wp, 9, 5, { size: .3 }); } vapour(palm(), 5, 2 * S, .3); };
   elemPlay({ hand: 1, quit() { done = 1; }, step(dt, t) {
-    if (done) return false; const up = smooth(0, .45, t), lift = smooth(.45, 1.45, t);
-    L = lerp(-3.2 * S, .12, up) + (top - .12) * lift + (t > 1.2 ? Math.sin((t - 1.2) * 5) * .12 : 0); let th = 0, shut = smooth(.72, 1.3, t) + .1 * smooth(1.3, 1.45, t) * Math.sin((t - 1.3) * 16) * (t < 1.7), open = 0;
-    if (slam) { th = -.5 * smooth(1.7, 2.02, t) + 1.98 * Math.pow(clamp((t - 2.02) / .27, 0, 1), 2.2); }
+    if (done) return false; const up = smooth(0, .4, t), lift = smooth(.3, 1.08, t), reach = smooth(.75, 1.02, t) * (1 - smooth(1.02, 1.12, t));
+    L = lerp(-3.2 * S, .12, up) + (top - .12) * lift + (t > 1.2 ? Math.sin((t - 1.2) * 5) * .12 : 0); let th = 0, shut = smooth(1.05, 1.32, t) - .7 * reach + .06 * smooth(1.32, 1.4, t) * Math.sin((t - 1.32) * 18) * (t < 1.7), open = 0;
+    if (slam) { const pull = Math.pow(clamp((t - 1.8) / .34, 0, 1), 2.2); L = L + .22 * S * smooth(1.55, 1.8, t) * (1 - pull) - (L + 3.6 * S) * pull; } // a breath, then it drags what it holds straight down into the water
     else { th = -.72 * smooth(1.7, 2, t) + 1.35 * Math.pow(clamp((t - 2) / .17, 0, 1), 1.6); open = smooth(2.1, 2.17, t); shut -= open; if (t > 2.3) { const f = smooth(2.3, 3, t); L *= 1 - f * 1.1; H.mat.uniforms.a.value = H.arm.uniforms.a.value = 1 - smooth(2.5, 3, t); th *= 1 - f * .6; } }
-    H.tilt.rotation.x = th; H.col.scale.set(S * .8, Math.max(.01, L), S * .62); H.hand.position.y = Math.max(-3.2 * S, L); H.hand.rotation.x = (slam ? 0 : -.25 * smooth(1.7, 2, t) * (1 - open)) + .1 * Math.sin(t * 2.4) * (1 - smooth(1.5, 1.7, t)); H.hand.rotation.z = .12 * Math.sin(t * 1.7 + 1) * (1 - smooth(1.5, 1.7, t)); H.hand.rotation.y = turn * (1 - smooth(1.75, 2, t)) + .35 * (1 - smooth(.2, 1.1, t)); curlHand(H, shut, open);
+    H.tilt.rotation.x = th; H.col.scale.set(S * 1.25, clamp(L + 3 * S, .01, 1.5 * S), S * 1.1); H.hand.position.y = Math.max(-3.7 * S, L); H.hand.rotation.x = (slam ? 0 : -.25 * smooth(1.7, 2, t) * (1 - open)) + .03 * Math.sin(t * 2.4); H.hand.rotation.z = .03 * Math.sin(t * 1.7 + 1); H.tilt.rotation.z = (.16 - .1 * smooth(.4, 1.1, t)) * way * (1 - smooth(1.7, 2, t)); H.hand.rotation.y = turn * (1 - .55 * smooth(1.02, 1.35, t)) * (1 - smooth(1.75, 2, t)) + .35 * (1 - smooth(.2, 1.1, t)); curlHand(H, shut, open);
     if (!took && t > .44 && held) { took = 1; if (gripOk(held)) { seize(held, 3); sfx('gulp', .8, G, .02); float('Caught!', mid(held).add(v3(0, 1, 0)), '#bfeaff', 20); } }
     if (took === 1 && held.dead) took = 2; if (took === 1) { palm(); carry(held, hold.setY(hold.y - .1 * S), th * .8); if (t > 1.15 && t < 1.7 && (sq -= dt) < 0) { sq = .2; hurt(held, 9, 'water', { dot: 1, st: ['wet', 8] }); ELEM.water(mid(held), 6, 3, { size: .2 }); } }
     if (Math.random() < dt * 22 && t < 2.3) { palm(); ELEM.water(wp.copy(hold).add(EV[0].set(rand(-1, 1) * S, rand(-.6, .2), rand(-1, 1) * S)), 2, 1.2, { size: .1, v: v3(0, -1, 0) }); if (Math.random() < .3) vapour(wp, 1, .9, .16); }
     if (hitT) { H.mat.uniforms.a.value = H.arm.uniforms.a.value = 1 - smooth(hitT + .1, hitT + .5, t); return t < hitT + .5; } // it lies where it fell for a breath, and runs away as water
-    if (slam && t >= 2.29) { // the fist meets the ground
+    if (slam && t > 1.8 && palm().y <= G.y + .9 * S) { // the fist goes under
       palm(); const hit = inArena(hold.clone()); if (took === 1) { letLoose(held); held.x = hit.x; held.z = hit.z; held.y = 0; } splashDown(hit, 3.6 * S, 150, took === 1 ? held : null, G); if (!took) for (const f of near(hit, 3.4 * S)) hurt(f, 120, 'water', { st: ['wet', 8, 'stun', 1.2], dot: 1 }); burstAll(); took = 2; hitT = t; }
     if (!slam && took === 1 && t >= 2.15) { took = 2; const far = LAND.on ? rand(22, 30) : 60, to = inArena(v3(G.x + dir.x * far, 0, G.z + dir.z * far)); sfx('air', .9, G, .02); float('Away!', mid(held).add(v3(0, 1, 0)), '#bfeaff', 20); hurlFoe(held, to, 5 + Math.hypot(to.x - G.x, to.z - G.z) * .16, 1.25, (f, q) => splashDown(q, 3.2, 150, f, G)); }
     if (!slam && t > 2.45 && !fell) { fell = 1; burstAll(); BLAST.water(G, 2.6 * S); }
