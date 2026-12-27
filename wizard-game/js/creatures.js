@@ -124,7 +124,7 @@ const helpless = s => s.freeze || s.stun || s.stone || s.gold || s.float || s.bu
 const HARD = ['frog', 'gold', 'banish', 'confuse', 'float', 'bubble', 'shrink']; // tricks a boss shrugs off
 function give(e, s, t) {
   if (e.K.boss) { if (HARD.includes(s)) { hurt(e, 14, 'alter', { dot: 1 }); return; } t *= .35; }
-  if (e.K.duel && !(t = rivalGive(e, s, t))) return; if (school === 'god' && !game.roam && !game.learn) t /= 1 + .15 * game.wave;
+  if (e.K.duel && !(t = rivalGive(e, s, t))) return; if (isGod(school) && !game.roam && !game.learn) t /= 1 + .15 * game.wave;
   e.st[s] = Math.max(e.st[s] || 0, t); if (helpless(e.st) || s === 'frog') e.wind = 0;
   if (s === 'freeze') { puff('ice', mid(e), 12, 2); if (!e.ice && !e.dead) encase(e); } if (s === 'frog') { smoke(mid(e), 6, '#ffb0e0', 1); puff('alter', mid(e), 14, 3); }
 }
@@ -132,7 +132,7 @@ const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea
 function hurt(e, d, sch, o = {}) {
   if (e.dead || !d) return; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
   const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); sfx('shield', .5, e, .12); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
-  if (school === 'god' && !game.roam && !game.learn) d *= .4 / (1 + .08 * (game.wave - 1)); // they learn to stand up to it
+  if (isGod(school) && !game.roam && !game.learn) d *= .4 / (1 + .08 * (game.wave - 1)); // they learn to stand up to it
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
   if (!o.dot) { // the schools react with one another
     if (sch === 'storm' && s.wet) { d *= 1.8; delete s.wet; give(e, 'stun', 1.3); tag = 'Conducted!'; }

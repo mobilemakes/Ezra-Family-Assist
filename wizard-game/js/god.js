@@ -2,7 +2,7 @@
 // Each entry is [name, what it does, mana, cast, incantation, icon path, colour].
 SCHOOL.god = { n: 'Legendary', c1: '#c81e2e', c2: '#ffd873', p: { type: 3, grav: -1, life: .9, size: .45, drag: 1.4, b: 2 } };
 
-const isGod = k => k === 'god', fields = [], airs = [], digs = [], sea = { on: 0, t: 0, to: WATER_Y }, quake = { t: 0, max: 1 };
+const isGod = k => k === 'god' || k === 'elem', fields = [], airs = [], digs = [], sea = { on: 0, t: 0, to: WATER_Y }, quake = { t: 0, max: 1 };
 const divine = t => { if (game.duel || !game.roam && !game.learn) { if (t > 1.2 && time.value < (player.shy || 0)) return; if (t > 1.2) player.shy = time.value + 9; t = Math.min(t, 1.5); } // in a contest you are only safe for a breath
   if (!(player.fx.divine?.t > t)) player.fx.divine = { t, max: t }; };
 const calmOver = () => game.mode === 'menu';
@@ -111,7 +111,7 @@ function stepGod(dt, raw) {
   // the ground rolls while an earthquake lasts
   const Q = markU.uQuake.value; if (quake.t > 0) { quake.t -= dt; Q.z = .42 * smooth(0, .8, quake.t) * smooth(quake.max, quake.max - .6, quake.t); Q.w += dt; if (Q.z > .05) shake(raw * 2.6); quake.step?.(dt); } else Q.z = 0;
 }
-function calmGod() { fields.length = 0; airs.length = 0; for (const g of props) if (g.air) g.parts.forEach(vanish); sea.on = 0; seaY = WATER_Y; lake.position.y = WATER_Y; quake.t = 0; markU.uQuake.value.z = 0; }
+function calmGod() { calmElem(); fields.length = 0; airs.length = 0; for (const g of props) if (g.air) g.parts.forEach(vanish); sea.on = 0; seaY = WATER_Y; lake.position.y = WATER_Y; quake.t = 0; markU.uQuake.value.z = 0; }
 
 // ---- helpers for the big shows
 const skyAim = (c, d) => { if (c.tgt) return foot(c.tgt); const a = c.dir, p = v3(c.feet.x + c.flat.x * d, 0, c.feet.z + c.flat.z * d); if (a.y < -.02) { const q = c.o.clone(); for (let i = 0; i < 90 && q.y > groundH(q.x, q.z); i++) q.addScaledVector(a, .7); if (Math.hypot(q.x - c.feet.x, q.z - c.feet.z) > 12) p.copy(q); } if (!LAND.on) { const R = Math.hypot(p.x, p.z), m = 30; if (R > m) { p.x *= m / R; p.z *= m / R; } } else { p.x = clamp(p.x, -690, 690); p.z = clamp(p.z, -690, 690); } p.y = groundH(p.x, p.z); return p; };

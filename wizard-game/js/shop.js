@@ -1,7 +1,8 @@
-// Legendary and Builder: two spell sets. On the website both are free. In the iPhone app each is bought once, through Apple,
+// Legendary, Elementals and Builder: three spell sets. On the website all are free. In the iPhone app each is bought once, through Apple,
 // by the Shop plugin in app/ios/App/App/Shop.swift. Apple keeps the record of who owns them; the copy here only saves a wait at the start.
 const WARES = { // palette: the school it opens, its name at Apple, what the shop says
   g1: { sch: 'god', id: 'legendary', ask: 'Lift whole crowds, open craters, flood the land, wake a volcano. Ten Legendary spells, yours to keep.' },
+  e1: { sch: 'elem', id: 'elementals', ask: 'Call a hand of water, a phoenix, a serpent of lightning and a legion of ghosts. Ten Elemental spells, yours to keep.' },
   b1: { sch: 'build', id: 'builder', ask: 'Raise towers and cottages, dig, plant, and throw almost anything. Ten Builder spells, yours to keep.' },
 };
 const shop = { on: !!window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === 'ios', owned: {}, prices: {}, busy: '', note: '' };
@@ -21,7 +22,7 @@ async function useShop(what) { // 'buy' or 'restore'
   shop.busy = ''; drawPal();
 }
 function drawShop() { // on the palette screen, in place of the words about the palette
-  const p = palId(), w = WARES[p], on = shut(p), b = $('buy'); $('shop').hidden = !on; $('palgo').hidden = palFrom !== 'menu' || on; $('palnew').hidden = on; if (!on) { if (shop.on && p === 'g1') $('palsay').textContent = 'Yours to keep. In Swarm and Duel these spells cost more mana. Swap any spell and it is saved as your own.'; return; }
+  const p = palId(), w = WARES[p], on = shut(p), b = $('buy'); $('shop').hidden = !on; $('palgo').hidden = palFrom !== 'menu' || on; $('palnew').hidden = on; if (!on) { if (shop.on && (p === 'g1' || p === 'e1')) $('palsay').textContent = 'Yours to keep. In Swarm and Duel these spells cost more mana. Swap any spell and it is saved as your own.'; return; }
   const price = shop.prices[w.id]; $('palsay').textContent = w.ask;
   b.textContent = shop.busy === 'buy' ? 'One moment…' : price ? `Unlock for ${price}` : 'Not on sale yet'; b.disabled = !price || !!shop.busy; $('restore').disabled = !!shop.busy; $('restore').textContent = shop.busy === 'restore' ? 'Checking…' : 'Restore purchase'; $('shopnote').textContent = shop.note; $('shopnote').hidden = !shop.note;
 }
