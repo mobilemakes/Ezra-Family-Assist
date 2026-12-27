@@ -132,17 +132,21 @@ const lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 24
 function flash(p, col, I = 60, life = .4) { if (col === SCHOOL.air.c1) { col = '#dfeaf0'; I *= .14; } const s = lamps.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b)); s.l.position.copy(p); s.l.position.y += .4; s.l.color.set(col); s.I = Math.min(I, 90) * .6; s.t = 0; s.life = life; }
 const stepLamps = dt => { for (const s of lamps) { s.t += dt; s.l.intensity = s.I * Math.max(0, 1 - s.t / s.life) ** 2; } };
 
+// Lightning is a channel of plasma, not a line: a thread of white heat inside a sheath of violet-blue glow. It finds its way down in big wandering steps with small kinks on them,
+// throws off thinner forks that die in the air, strikes twice along the same channel, and leaves the glow hanging for a moment after the heat has gone.
+const boltProg = { vertexShader: 'attribute vec2 ab;varying vec2 vA;void main(){vA=ab;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec2 vA;uniform vec3 c1,c2;uniform float uI,uG;void main(){float x=abs(vA.x),e=smoothstep(1.,.55,x);vec3 c=c2*(exp(-x*x*260.)*5.+exp(-x*x*40.)*.9)*uI+(mix(c1,vec3(.62,.34,1.),.4)*exp(-x*6.5)*1.5+c1*exp(-x*2.6)*.4)*uG*e;gl_FragColor=vec4(c*vA.y,1.);}' };
 function lightning(a, b, sch = 'storm', w = .07, life = .28) {
-  const [c1, c2] = colors(sch), g = new THREE.BufferGeometry(), N = 13;
-  const mat = new THREE.MeshBasicMaterial({ color: new Col(c2).multiplyScalar(3.2).add(new Col(c1)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); mat.userData.own = true;
+  const [c1, c2] = colors(sch), g = new THREE.BufferGeometry(), L = a.distanceTo(b), d = b.clone().sub(a).normalize(), up = Math.abs(d.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0), s = d.clone().cross(up).normalize(), t = d.clone().cross(s), pos = [], ab = [];
+  const mat = new THREE.ShaderMaterial({ ...boltProg, uniforms: { c1: { value: new Col(c1) }, c2: { value: new Col(c2) }, uI: { value: 1 }, uG: { value: 1 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); mat.userData.own = true;
   const m = new THREE.Mesh(g, mat); m.userData.own = true; m.frustumCulled = false; m.renderOrder = 11; m.layers.set(1);
-  const build = () => {
-    const pos = [], L = a.distanceTo(b), d = b.clone().sub(a).normalize(), up = Math.abs(d.y) > .9 ? v3(1, 0, 0) : v3(0, 1, 0), s = d.clone().cross(up).normalize(), t = d.clone().cross(s);
-    const strand = (p0, p1, n, j, w) => { let q = p0.clone(); for (let i = 1; i <= n; i++) { const e = p0.clone().lerp(p1, i / n); if (i < n) e.addScaledVector(s, rand(-j, j)).addScaledVector(t, rand(-j, j)); for (const o of [s, t]) { const w0 = w * (.18 + .82 * (i - 1) / n), w1 = w * (.18 + .82 * i / n), A = q.clone().addScaledVector(o, w0), B = q.clone().addScaledVector(o, -w0), C = e.clone().addScaledVector(o, w1), D = e.clone().addScaledVector(o, -w1); for (const x of [A, B, C, C, B, D]) pos.push(x.x, x.y, x.z); } if (w > .03 && Math.random() < .3) strand(e, e.clone().addScaledVector(d, L * .12).addScaledVector(s, rand(-1, 1) * L * .12).addScaledVector(t, rand(-1, 1) * L * .12), 4, j * .5, w * .4); q = e; } };
-    strand(a, b, N, Math.min(.7, L * .05 + .06), w); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  };
-  build(); let n = 0;
-  fx(m, life, k => { if (k > .3 && n < 1) { n++; build(); } mat.opacity = 1 - k; });
+  const way = (p0, p1, disp, depth) => { let pts = [p0, p1]; for (let l = 0; l < depth; l++) { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) o.push(pts[i - 1].clone().lerp(pts[i], .5 + rand(-.14, .14)).addScaledVector(s, rand(-disp, disp)).addScaledVector(t, rand(-disp, disp)), pts[i]); pts = o; disp *= .5; } return pts; };
+  const strand = (p0, p1, w, br, depth, fork) => { const pts = way(p0, p1, Math.min(5, p0.distanceTo(p1) * .16 + .03), depth), n = pts.length - 1;
+    for (let i = 1; i <= n; i++) { const q = pts[i - 1], e = pts[i], k0 = fork ? 1 - (i - 1) / n : 1, k1 = fork ? 1 - i / n : 1, h0 = (w * 3.4 + .05) * (.35 + .65 * k0), h1 = (w * 3.4 + .05) * (.35 + .65 * k1), b0 = br * (.25 + .75 * k0), b1 = br * (.25 + .75 * k1);
+      for (const o of [s, t]) for (const [P, h, x, bb] of [[q, h0, 1, b0], [q, h0, -1, b0], [e, h1, 1, b1], [e, h1, 1, b1], [q, h0, -1, b0], [e, h1, -1, b1]]) { pos.push(P.x + o.x * h * x, P.y + o.y * h * x, P.z + o.z * h * x); ab.push(x, bb); }
+      if (depth > 2 && i < n && Math.random() < (fork ? .1 : .16)) { const len = p0.distanceTo(p1) * rand(.1, .3), dir = e.clone().sub(q).normalize().addScaledVector(s, rand(-.9, .9)).addScaledVector(t, rand(-.9, .9)).normalize(); strand(e, e.clone().addScaledVector(dir, len), w * .5, br * .5, depth - 1, 1); } } };
+  strand(a, b, w, 1, L > 22 ? 5 : L > 5 ? 4 : 3, 0); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('ab', new THREE.Float32BufferAttribute(ab, 2));
+  fx(m, life * 1.35, k => { const I = k < .1 ? 1 : k < .2 ? .18 : k < .34 ? .85 : Math.max(0, 1 - (k - .34) / .3) * .6; mat.uniforms.uI.value = I; mat.uniforms.uG.value = Math.max(I * .9, Math.pow(1 - k, 1.4) * .75); });
 }
 
 // ---- sound: every effect is a recording (made with ElevenLabs), and music. Credits are on the settings screen and in assets/CREDITS.md
