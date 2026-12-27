@@ -129,8 +129,9 @@ function give(e, s, t) {
   if (s === 'freeze') { puff('ice', mid(e), 12, 2); if (!e.ice && !e.dead) encase(e); } if (s === 'frog') { smoke(mid(e), 6, '#ffb0e0', 1); puff('alter', mid(e), 14, 3); }
 }
 const TINT = { gold: ['#ffc02a', .9], stone: ['#8a867c', .92], freeze: ['#b8dcea', .6], burn: ['#6a2208', .28], chill: ['#a8c4d4', .38], bubble: ['#8fb4c8', .1], wet: ['#16222c', .42], confuse: ['#ff6ad0', .4], fear: ['#5a20c0', .4], hex: ['#a020ff', .35], blind: ['#ffeeb0', .4], slow: ['#ff8ae0', .3] };
+const impact = { t: 0, T: 1, e: null, p: null, next: 0 };
 function hurt(e, d, sch, o = {}) {
-  if (e.dead || !d) return; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
+  if (e.dead || !d) return; const d0 = d; if (e.practice) { d = Math.min(d, (e.hp - 5) / 3); }  if (!o.dot) sfx('hurt', .4, e, .25);
   const s = e.st; let tag = ''; if (e.guard > 0 && !o.dot) { puff('light', mid(e), 6, 3); sfx('shield', .5, e, .12); if (!e.warded || e.warded < time.value) { e.warded = time.value + .6; float('Blocked', mid(e).add(v3(0, .8, 0)), '#ffe9a8', 20); } d *= .12; o = {}; }
   if (isGod(school) && !game.roam && !game.learn) d *= .4 / (1 + .08 * (game.wave - 1)); // they learn to stand up to it
   d *= game.power * (game.mastery[sch] || 1) * (s.shrink ? 1.35 : 1) * (s.hex ? 1.25 : 1);
@@ -148,7 +149,8 @@ function hurt(e, d, sch, o = {}) {
   if (o.st) for (let i = 0; i < o.st.length; i += 2) give(e, o.st[i], o.st[i + 1]);
   if (o.from && o.push) { const dx = e.x - o.from.x, dz = e.z - o.from.z, L = Math.hypot(dx, dz) || 1, k = o.push / (e.K.boss ? 6 : e.K.r > 1 ? 2.2 : 1); e.kx += dx / L * k; e.kz += dz / L * k; }
   if (o.lift && !e.K.boss) e.vy = Math.max(e.vy, o.lift / (e.K.r > 1 ? 1.6 : 1));
-  e.hp -= d; if (!o.dot) { e.m.mat.u.uFlash.value = e.m.actor ? .35 : .7; if (e.m.actor && e.m.hitT > .7 && d > 5) { e.m.hitT = 0; e.m.act.hit.time = .08; } }
+  e.hp -= d; if (!o.dot && !e.practice && (d0 >= 75 || d >= e.max * .34 && d >= 28) && time.value > impact.next) { const big = d0 >= 150 || e.K.duel && e.hp <= 0 || e.K.boss && e.hp <= 0; impact.t = impact.T = big ? 1.5 : 1.05; impact.e = e; impact.p = mid(e); impact.next = time.value + 2.2; sfx('low', .9); sfx('thud', .8); } // a blow heavy enough stops the world for a breath: by what the spell meant to do, not by what the foe's wards let through
+  if (!o.dot) { e.m.mat.u.uFlash.value = e.m.actor ? .35 : .7; if (e.m.actor && e.m.hitT > .7 && d > 5) { e.m.hitT = 0; e.m.act.hit.time = .08; } }
   if (tag) { float(tag, mid(e).add(v3(0, .7, 0)), '#fff', 20); game.combos++; }
   float(Math.max(1, Math.round(d)), mid(e).add(v3(rand(-.3, .3), .4, 0)), SCHOOL[sch].c2, clamp(13 + d * .22, 14, 30));
   if (e.hp <= 0) slay(e, sch);
@@ -244,3 +246,12 @@ const halo = fxMesh('orb', fxGeo.orb, '#ff4d0d', '#ffc23a'); halo.position.y = .
 staffBody.receiveShadow = false; { const h = new THREE.Mesh(skinGeo('hand', false), actorMat(texOf(ASSET.img.hand_c, 1), texOf(ASSET.img.hand_n), { rim: .12, fine: 9 })); h.frustumCulled = false; h.material.normalScale.set(2.1, 2.1); h.receiveShadow = true; staff.add(h); staff.userData.cloth = h.material.u; }
 staff.add(staffBody, gem, halo); camera.add(staff);
 const staffTip = () => gem.getWorldPosition(v3());
+// The other hand has joints, and comes up only for the greatest spells. It wears a patch of plain skin and the sleeve from the wand hand's picture.
+let offHand = null;
+function makeOffHand() {
+  const H = waterHand(), src = staff.children[0].material, mat = actorMat(src.map, src.normalMap, { rim: .12, fine: 110 }), g = new THREE.Group(), flip = new THREE.Group(); let sk = null; H.g.traverse(o => { if (o.isSkinnedMesh) sk = o; else if (o.isMesh) o.visible = false; });
+  const P = sk.geometry.attributes.position, uv = sk.geometry.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, .29 + P.getX(i) * .011, .405 + clamp(P.getY(i) - 1.5, -2, 1.7) * .011); sk.geometry.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(P.count), 1));
+  const cuff = new THREE.CylinderGeometry(1.15, 1.7, 6.9, 22, 6, true).translate(0, -3.95, 0).scale(1, 1, .82), cu = cuff.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setXY(i, .52 + cu.getY(i) * .283, cu.getX(i)); cuff.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(cu.count), 1));
+  const sleeve = new THREE.Mesh(cuff, mat); for (const m of [sk, sleeve]) { m.material = mat; m.layers.set(0); m.renderOrder = 0; m.frustumCulled = false; m.receiveShadow = true; } mat.normalScale.set(.5, .5); sk.parent.add(sleeve);
+  flip.scale.x = -1; flip.add(H.g); g.add(flip); g.scale.setScalar(.052); g.visible = false; camera.add(g); return { g, H };
+}

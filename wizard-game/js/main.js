@@ -54,7 +54,7 @@ function cast(g, pt) {
   const cost = game.lastCost = isGod(sch) && !game.roam && !game.learn ? s[2] * 2.5 : sch === 'build' ? (standIn(own) || s)[2] : s[2];
   if (player.mana < cost) { say('Not enough mana', 1); sfx('nope', .7); return; }
   if (sch !== school) wear(sch);
-  player.mana -= cost; castT = .2; lastDir = DIRV[g] || [0, -.5]; swing = 1; buzz(g === 'G' ? 'MEDIUM' : 'LIGHT'); castSound[school](); say(s[4], 0, s[0]); 
+  player.mana -= cost; castT = .2; lastDir = DIRV[g] || [0, -.5]; gesture(g, sch, s[2]); buzz(g === 'G' ? 'MEDIUM' : 'LIGHT'); castSound[school](); say(s[4], 0, s[0]); 
   const S = SCHOOL[school], tip = staffTip(); puff(school, tip, 9, 1.4, { size: .06, spread: .02 }); flash(tip, S.c1, 22, .3);
   // a palette can put any spell on any gesture: aim bolts at a tapped spot, and drop area spells where a tapped rock stands
   const a0 = aimPt; if (mine && !t) { if (pt && own !== 'G') aimPt = pt.clone().add(v3(0, 1, 0)); else if (!pt && aimPt) pt = v3(aimPt.x, groundH(aimPt.x, aimPt.z), aimPt.z); }
@@ -62,6 +62,55 @@ function cast(g, pt) {
   const id = sch + own; if (!known.has(id)) { known.add(id); store.set('known', [...known]); }
 }
 let swing = 0;
+// ---- the cast gesture. The forearm turns about the elbow, which stays out of sight past the edge of the screen.
+// A pose is [lift, turn left, tilt, twist of the forearm, wrist forward, then the elbow's own shift right, up, back].
+const ELBOW = v3(.2, -.218, .278), armQ = new THREE.Quaternion(), armQ2 = new THREE.Quaternion(), armE = new THREE.Euler(), armX = v3(1, 0, 0);
+function armPose(o) {
+  const E = v3().copy(ELBOW).applyQuaternion(staff.quaternion).add(staff.position), f = staff.position.clone().sub(E).normalize(), R = armQ.setFromEuler(armE.set(o[0], o[1], o[2], 'YXZ')).multiply(armQ2.setFromAxisAngle(f, o[3]));
+  staff.position.sub(E).applyQuaternion(R).add(E); staff.position.x += o[5]; staff.position.y += o[6]; staff.position.z += o[7]; staff.quaternion.premultiply(R).multiply(armQ2.setFromAxisAngle(armX, o[4]));
+}
+// Each gesture is a row of key poses: [when 0..1, how it gets there (0 eased, 1 gathering speed into the blow, 2 slowing out of it), pose]. Sideways ones are drawn sweeping left and mirrored for the right.
+const SWISH = {
+  T: [[.22, 0, .12, 0, -.05, 0, .4, 0, 0, .02], [.45, 1, -.08, .05, .05, 0, -.5, 0, 0, -.04], [.66, 2, 0, 0, 0, 0, .15], [1, 0]],
+  G: [[.22, 0, .1, .3, -.35, .2, .3], [.42, 0, .12, .32, -.4, .25, .38], [.56, 1, 0, .2, -.2, 0, -.45, 0, 0, -.04], [.7, 2, .02, .1, -.1, 0, .1], [1, 0]],
+  U: [[.18, 0, -.1, 0, .2, -.2, -.25], [.26, 0, -.12, 0, .22, -.22, -.28], [.4, 1, .35, .05, -.75, .1, .35], [.56, 2, .25, .03, -.6, .05, .2], [1, 0]],
+  D: [[.18, 0, .35, 0, -.7, 0, .5], [.26, 0, .38, 0, -.75, 0, .58], [.4, 1, -.15, .1, .2, -.1, -.6, 0, 0, -.03], [.56, 2, -.05, .05, .1, 0, -.3], [1, 0]],
+  S: [[.18, 0, .05, -.35, 0, .6, .1], [.26, 0, .06, -.4, 0, .68, .12], [.4, 1, 0, .45, 0, -.75, -.15], [.56, 2, 0, .3, 0, -.5, -.05], [1, 0]],
+  US: [[.18, 0, -.05, -.3, .2, .4, -.1], [.26, 0, -.06, -.33, .22, .45, -.12], [.4, 1, .3, .35, -.6, -.5, .3], [.56, 2, .2, .25, -.45, -.35, .15], [1, 0]],
+  DS: [[.18, 0, .35, -.3, -.6, .5, .4], [.26, 0, .38, -.33, -.65, .55, .45], [.4, 1, -.1, .4, .25, -.6, -.5], [.56, 2, -.03, .25, .12, -.4, -.2], [1, 0]],
+}, GRAND = {
+  T: [[.3, 0, .1, -.3, -.1, .3, .6, 0, 0, .05], [.45, 0, .12, -.33, -.12, .33, .68, 0, 0, .06], [.57, 1, 0, .3, 0, -.2, -.65, 0, 0, -.07], [.7, 2, 0, .2, 0, -.1, -.4, 0, 0, -.03], [1, 0]],
+  G: [[.25, 0, .2, .35, -.6, .3, .3], [.6, 0, .25, .38, -.7, .35, .4], [.72, 1, 0, .25, -.2, 0, -.5, 0, 0, -.05], [.84, 2, .03, .12, -.1, 0, .1], [1, 0]],
+  U: [[.2, 0, -.1, .1, .2, -.3, -.3], [.34, 0, -.12, .12, .22, -.35, -.35], [.5, 1, .38, .15, -.8, .2, .5], [.72, 0, .34, .12, -.72, .1, .35], [1, 0]],
+  D: [[.3, 0, .4, .1, -.82, .1, .6], [.48, 0, .44, .12, -.88, .12, .7], [.6, 1, -.15, .15, .25, -.15, -.7, 0, 0, -.04], [.74, 2, -.05, .08, .12, 0, -.3], [1, 0]],
+  S: [[.16, 0, 0, .3, 0, -.4, 0], [.36, 0, .08, -.45, -.1, .75, .15], [.46, 0, .09, -.48, -.11, .8, .17], [.6, 1, 0, .55, 0, -.9, -.2], [.74, 2, 0, .35, 0, -.55, -.05], [1, 0]],
+  US: [[.16, 0, .2, .25, -.4, -.3, .2], [.36, 0, -.08, -.4, .22, .5, -.15], [.46, 0, -.09, -.43, .24, .55, -.17], [.6, 1, .4, .4, -.8, -.6, .4], [.76, 2, .3, .3, -.6, -.4, .2], [1, 0]],
+  DS: [[.16, 0, -.05, .25, .15, -.3, -.2], [.36, 0, .45, -.35, -.85, .6, .5], [.46, 0, .48, -.38, -.9, .65, .56], [.6, 1, -.12, .45, .25, -.7, -.6, 0, 0, -.03], [.74, 2, -.04, .3, .12, -.45, -.25], [1, 0]],
+}, OFFH = { // the other hand, for the greatest spells: where it waits and where the blow takes it. [x, y, z, three turns, how closed]
+  T: [[-.17, -.2, -.3, -.2, 3.14, .3, .8], [-.12, -.07, -.5, -.75, 3.14, .25, 0]], G: [[-.15, -.1, -.44, -.45, 3.14, .3, 0], [-.14, -.11, -.38, -.25, 3.14, .3, 1]],
+  U: [[-.15, -.26, -.4, -.5, 3.14, .2, .7], [-.17, .0, -.44, -.15, 3.14, .3, 0]], D: [[-.18, .03, -.42, -.3, 3.14, .3, 0], [-.15, -.14, -.42, -1, 3.14, .3, 1]],
+  S: [[-.03, -.13, -.4, -.5, 3.14, -.2, .3], [-.25, -.1, -.44, -.6, 3.14, .7, 0]], US: [[-.14, -.22, -.4, -.3, 3.14, .3, .85], [-.19, -.03, -.45, -.5, 3.14, .4, 0]], DS: [[-.19, .01, -.43, -.4, 3.14, .4, 0], [-.12, -.18, -.4, -.8, 3.14, .2, .95]],
+}, swish = { t: 9, T: 1, tr: null, k: 'T', amp: 1, mx: 1, tier: 1, at: .5, hit: 1, glow: 0, p: [0, 0, 0, 0, 0, 0, 0, 0], from: [0, 0, 0, 0, 0, 0, 0, 0], o: [0, -1, 0, 0, 0, 0, 0], of: [0, -1, 0, 0, 0, 0, 0], tip: v3(), tipOn: 0 };
+// How grand: a tap is a flick of the wrist, a middling spell a full sweep, a costly one a slow wind-up and a hard blow, and the greatest spells the whole arm.
+function gesture(g, sch, cost) {
+  const W = swish, tier = isGod(sch) ? 4 : g === 'T' || cost < 8 ? 1 : cost < 20 ? 2 : 3, w = clamp((cost - 8) / 32, 0, 1), k = 'TGUD'.includes(g) ? g : g.length < 2 ? 'S' : g[0] + 'S';
+  W.from = W.p.slice(); W.of = W.o.slice(); W.up = W.o[1] > -.45; W.t = 0; W.tier = tier; W.k = k; W.tr = (tier > 3 ? GRAND : SWISH)[k]; W.T = [.3, .48, .7, 1][tier - 1] + (tier === 3 ? .2 * w : 0); W.amp = ([.9, .75, .95, 1][tier - 1] + .25 * w * (tier < 4)) * (calm ? .5 : 1); W.mx = g.endsWith('R') ? -1 : 1; W.at = W.tr.find(k => k[1] === 1)[0]; W.hit = 0;
+}
+function stepOff(u, bl, tau) {
+  const W = swish, o = W.o, on = W.tier > 3 && u < 1 && typeof WH !== 'undefined' && WH; if (offHand === 0 || !on && !offHand?.g.visible) return; try { offHand = offHand || makeOffHand(); } catch (e) { offHand = 0; return; } if (!staff.visible) { offHand.g.visible = false; o[1] = -1; return; }
+  if (on) { const [A, B] = OFFH[W.k], x = clamp((u - W.at + .14) / .14, 0, 1), e = x * x, hid = (W.up ? 0 : 1 - smooth(.03, .3, u)) + smooth(.8, 1, u), por = camera.aspect < 1; for (let j = 0; j < 7; j++) o[j] = lerp(W.of[j], lerp(A[j], B[j], e) * (por ? [.5, 1, 1.25][j] || 1 : 1) - (j === 1 ? hid * .45 + (por ? .07 : 0) : 0), bl); if (tau > 0) o[2] += Math.exp(-tau * 9) * Math.sin(tau * 26) * .012; }
+  else { o[1] -= W.dt * 1.6; if (o[1] < -.6) { offHand.g.visible = false; o[1] = -1; return; } }
+  const g = offHand.g; g.visible = true; g.position.set(o[0], o[1], o[2]); g.rotation.set(o[3], o[4], o[5]); curlHand(offHand.H, o[6]);
+}
+function stepSwish(raw) {
+  const W = swish, K = W.tr, p = W.p; W.dt = raw; if (!K || W.t > W.T) { p.fill(0); W.glow *= Math.exp(-raw * 8); W.trail = 0; W.t += raw; stepOff(1, 1, 1); return; } W.t += raw;
+  const u = Math.min(1, W.t / W.T); let i = 0; while (K[i][0] < u) i++; const b = K[i], a = i ? K[i - 1] : [0, 0], x = (u - a[0]) / (b[0] - a[0] || 1), e = b[1] === 1 ? x * x * (1.4 + x * -.4) : b[1] === 2 ? 1 - (1 - x) ** 2.5 : x * x * (3 - 2 * x), bl = smooth(0, .09, W.t);
+  for (let j = 0; j < 8; j++) p[j] = lerp(W.from[j], (v => j === 1 ? (W.mx < 0 ? Math.max(-.28, -v) : v) * (camera.aspect < 1 ? .6 : 1) : v * (j === 3 ? W.mx : 1))(lerp(a[j + 2] || 0, b[j + 2] || 0, e) * W.amp), bl); // to the right the arm soon leaves the picture, so it turns less that way, and less either way on a tall screen
+  const tau = W.t - W.at * W.T; W.glow = (tau < 0 ? .35 * (u / W.at) ** 2 : Math.exp(-tau * 7)) * W.tier / 4; W.trail = W.tier > 1 && b[1] === 1 || tau > 0 && tau < .07;
+  if (tau > 0 && W.tier > 2) { const r = Math.exp(-tau * 9) * Math.sin(tau * 26) * (calm ? 0 : .1); p[4] += r; p[7] += r * .25; } // the blow jars the wrist
+  stepOff(u, bl, tau);
+  if (tau >= 0 && !W.hit) { W.hit = 1; if (W.tier > 2 && !calm) camera.userData.kick = Math.max(camera.userData.kick || 0, W.tier > 3 ? 4 : 2); }
+}
 const PALICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L14.500 9.500M17 3l.9 2.600L20.500 6.500l-2.600.9L17 10l-.9-2.600-2.600-.9 2.600-.9zM8 4v3M6.500 5.500h3M19 14v3M17.500 15.500h3"/></svg>';
 // The wand takes the colour of the school it is casting.
 function wear(s) {
@@ -297,8 +346,11 @@ function frame(t) {
   if (avg > 27) { if (++slowN > 50 && quality > (avg > 36 ? .5 : .75)) { quality -= .14; slowN = 0; avg = 18; resize(); if (quality < .7) key.castShadow = false; backN = 0; if (triedUp) { topQ = quality; triedUp = 0; } } } else { slowN = 0; backN = avg < 18.5 && quality < topQ ? backN + 1 : 0; if (backN > 600) { backN = 0; triedUp = 1; quality = Math.min(1, quality + .14); if (quality >= .7) key.castShadow = true; resize(); } } // a warm phone may slow for a moment: give the picture back once it is quick again
   tick(Math.min(.05, raw)); render();
 }
+const bars = { k: 0, el: null };
 function tick(raw) {
-  const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow); time.value += frozen ? raw * .3 : dt;
+  const playing = game.mode === 'play', frozen = game.mode === 'pause' || game.mode === 'boon', hit = impact.t > 0 && !frozen ? (impact.t -= raw, smooth(.03, .4, impact.t / impact.T) * smooth(1, .93, impact.t / impact.T)) : 0, dt = raw * (frozen ? .0 : game.mode === 'over' ? .3 : game.slow) * (1 - .94 * hit); time.value += frozen ? raw * .3 : dt;
+  if (hit || bars.k) { camera.userData.kick = Math.min(camera.userData.kick || 0, -(camera.aspect < 1 ? 26 : 20) * hit); bars.k = hit; (bars.el ||= document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;pointer-events:none;z-index:5;box-sizing:border-box;border:0 solid #000' }))).style.borderWidth = (hit * 9).toFixed(2) + 'vh 0'; trauma = Math.max(trauma, .25 * hit);
+    const e = impact.e; if (e && !e.dead) impact.p = mid(e); const q = impact.p; if (hit && q) { const dx = q.x - camera.position.x, dz = q.z - camera.position.z, dy = q.y - camera.position.y; let a = Math.atan2(-dx, -dz) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.2) { const k = 1 - Math.exp(-raw * 7 * hit); yaw += a * k; pitch += (clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1, 1) - pitch) * k; } } } // heavy impact: time all but stops and the eye closes in, then lets go
   setHour(hourTo, 1 - Math.exp(-raw * .55)); stepEnv(time.value); plaza.material.opacity = (hourTo === 1 ? .12 : .08) + .04 * Math.sin(time.value * 1.5); lanterns.forEach((m, i) => { m.position.y = Math.sin(time.value * .7 + i * 2) * .16; });
   for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].t <= time.value && !frozen) { const w = waiting.splice(i, 1)[0]; w.f(); }
   const p = player;
@@ -328,8 +380,9 @@ function tick(raw) {
   if (game.mode === 'menu') { const a = time.value * .045; camera.position.set(Math.sin(a * .7) * 3, 2.3, 12); camera.rotation.set(.1, Math.sin(a) * .22, 0, 'YXZ'); player.pos.copy(camera.position); p.vx = p.vz = 0; }
   else { trauma = Math.max(0, trauma - raw * 1.7); const k = trauma * trauma * .06, u = time.value * 40; if (!calm) camera.position.y += Math.sin(bob * 2) * .035 * walk; camera.rotation.set(pitch + Math.sin(u) * k, yaw + Math.sin(u * 1.3) * k, Math.sin(u * .9) * k * .7 - (limb.bank = lerp(limb.bank, moveVec()[0] * .012 + (calm ? 0 : clamp(moveVec()[0] * .045 - limb.wy * .035, -.09, .09) * glide), 1 - Math.exp(-raw * 5))), 'YXZ'); }
   const kick = camera.userData.kick || 0; camera.userData.kick = kick * Math.exp(-raw * 7); const fov = (camera.aspect > 1 ? 62 : 80) + kick; if (Math.abs(fov - camera.fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu' && !story.on; stepHold(raw, walk); { const H = limb.p, q = 1 - s * .6; staff.position.set((por ? .1 : .2) + lx * s * .07 + H[0] * q, (por ? -.13 : -.125) - ly * s * .06 + H[1] * q, -.42 - s * .08 + H[2] * q); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1) + H[3] * q, H[4] * q, .3 - lx * s * .55 + H[5] * q); }
-  gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
+  swing = Math.max(0, swing - raw * 3.4); const s = Math.sin(swing * Math.PI), [lx, ly] = lastDir, por = camera.aspect < 1; staff.visible = game.mode !== 'menu' && !story.on; stepHold(raw, walk); { const H = limb.p, q = 1 - s * .6; staff.position.set((por ? .1 : .2) + lx * s * .07 + H[0] * q, (por ? -.13 : -.125) - ly * s * .06 + H[1] * q, -.42 - s * .08 + H[2] * q); staff.rotation.set(-.78 - s * .2 * (ly < 0 ? 1 : -1) + H[3] * q, H[4] * q, .3 - lx * s * .55 + H[5] * q); stepSwish(raw); armPose(swish.p); }
+  gem.rotation.y = time.value * 2; halo.scale.setScalar(.011 + s * .03 + swish.glow * .05 + Math.sin(time.value * 5) * .0015); camera.updateMatrixWorld(true);
+  { const W = swish, tip = staffTip(), S = SCHOOL[school]; if (W.trail && W.tipOn && staff.visible) for (let i = 0, n = 2 + W.tier * 2; i < n; i++) P(v3().lerpVectors(W.tip, tip, (i + Math.random()) / n), rndDir(.05), { col: i % 3 ? S.c1 : S.c2, size: rand(.012, .02) * (2 + W.tier), life: rand(.25, .5), end: 0, b: 2.4, drag: 2 }); W.tip.copy(tip); W.tipOn = W.trail; } // the tip draws its path in sparks
   { // rack focus: your target first, else the nearest foe in view, else the middle distance
     let e = target && !target.dead ? target : null; if (!e) { let b = 26; const f = fwd(); for (const o of foes) if (!o.dead && o.born > .3) { const v = mid(o).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .8) { b = L; e = o; } } }
     if (game.roam && !e) { let b = 11; const f = fwd(); for (const o of folk) { const v = v3(o.x, o.y + 1.4, o.z).sub(player.pos), L = v.length(); if (L < b && v.dot(f) / L > .9) { b = L; lens.folk = L; } } if (b === 11) lens.folk = 0; }
