@@ -7,6 +7,17 @@ RULES
 - Add the pictures yourself if you can; otherwise tell me when you reach that box.
 - If a page looks different from these notes, say so and ask me.
 
+RIGHTS AND CREDITS (keep to these everywhere on the page)
+- Never write Harry Potter, Hogwarts, or any other film, book, game or company name anywhere: not in the name, subtitle, keywords, description, promotional text, purchase names or reviewer notes. Do not name other apps.
+- Do not add music or artist names to the description. The credits live inside the game (Settings screen) and in assets/CREDITS.md; the store page needs none.
+- Content rights question: answer that the app contains third-party content and that I have the rights. What that content is: music by Kevin MacLeod (incompetech.com) under Creative Commons Attribution 4.0, credited in the game; two costume pieces under Creative Commons Attribution, credited in the game; everything else is public-domain dedicated (CC0), open source (three.js, MIT; Mountains of Christmas typeface, Apache 2.0) or made for this game.
+- Sound effects and the storyteller's voice were made for this game with ElevenLabs. The voice is synthetic and not based on a real person.
+- If Apple asks whether the app or its store media uses AI-generated content, stop and ask me; do not answer for me.
+- Preview videos: before uploading either one, ask me to confirm I have the right to use the song in it. Do not upload them until I say yes.
+- Copyright line: only the name I give you. Do not invent a company.
+- Do not claim awards, rankings, review quotes, download numbers or a price.
+- Screenshots, header and search pictures were all taken inside the game. Do not add pictures from anywhere else.
+
 START: https://appstoreconnect.apple.com/apps  -> open Christian's World of Magic
 
 APP INFORMATION

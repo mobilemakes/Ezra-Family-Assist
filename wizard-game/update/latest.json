@@ -7,7 +7,7 @@
  "files": [
   {
    "file_name": "assets/CREDITS.md",
-   "file_hash": "766f37dc6ad7b28704638c657756ff4ac11ae3da5e1c9141e0fb984ab970e6b0",
+   "file_hash": "b213665a691665fa09f5c72a7c2eb5d373c4f03a1b31476e97e042bacf0ba995",
    "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/CREDITS.md"
   },
   {
@@ -154,6 +154,11 @@
    "file_name": "assets/leaf.webp",
    "file_hash": "d2930ec3575073aaf342ecdb17b4e357f38200eb95c4744b14026d789848b01e",
    "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/leaf.webp"
+  },
+  {
+   "file_name": "assets/licences.txt",
+   "file_hash": "a8fdc2968866f4e1b969d01dd89fa5c0837520769ca5cc6fc285f28d51d67d43",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/licences.txt"
   },
   {
    "file_name": "assets/man.data.json",
@@ -892,7 +897,7 @@
   },
   {
    "file_name": "index.html",
-   "file_hash": "a2b3c87affb4ac2d8629369a4ac92aaf07b93a58e34d6bb176bb844d97610340",
+   "file_hash": "3ebb7d797b0812bade7ea1537e0f1cdd42a414b8c8f7aefe9f886cb46248f1cf",
    "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/index.html"
   },
   {

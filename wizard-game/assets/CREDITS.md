@@ -31,5 +31,5 @@ by itself. The packs they were published in list every one of them as CC0.
 
 ## Code and lettering
 
-- three.js r160: MIT, © three.js authors. An app that bundles it has to include that notice.
-- Mountains of Christmas typeface: Apache 2.0. An app that bundles it has to include the licence text.
+- three.js r160: MIT, © three.js authors. The notice is in `assets/licences.txt`, which ships with the app.
+- Mountains of Christmas typeface: Apache 2.0. The licence text is in `assets/licences.txt`.
