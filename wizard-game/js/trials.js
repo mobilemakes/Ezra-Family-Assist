@@ -44,7 +44,7 @@ function winTrial() {
 // one thing to tap or hit
 const target3 = (o, f) => { trial.things.push(Object.assign(o, { hit: f, mute: 0 })); return o; };
 function pokeTrial(o, hard) { if (time.value < o.mute && !hard || time.value < (o.fast || 0)) return; o.mute = time.value + 1.1; o.fast = time.value + .22; o.hit(o); }
-function tapTrial(x, y) { let b = null, m = 1; for (const o of trial.things) { if (o.off) continue; const s = screenOf(o.p); if (!s.front) continue; const d = Math.hypot(s.x - x, s.y - y) / (o.r * pxAt(o.p.distanceTo(camera.position)) + 26); if (d < m) { m = d; b = o; } } if (!b) return false; aimPt = b.p.clone(); cast('T'); aimPt = null; pokeTrial(b, 1); return true; }
+function tapTrial(x, y, mouse) { let b = null, m = 1; for (const o of trial.things) { if (o.off) continue; const s = screenOf(o.p); if (!s.front) continue; const d = Math.hypot(s.x - x, s.y - y) / (o.r * pxAt(o.p.distanceTo(camera.position)) + 26); if (d < m) { m = d; b = o; } } if (!b) return false; if (mouse) { aimPt = b.p.clone(); cast('T'); aimPt = null; } else sfx('tap', .4); pokeTrial(b, 1); return true; }
 function spellNear(p, r) { for (const o of trial.things) if (!o.off && o.p.distanceTo(p) < r + o.r) pokeTrial(o); }
 const own = (g, m) => { const k = new THREE.Mesh(g, m); k.userData.own = true; k.castShadow = true; trial.g.add(k); return k; };
 const place = (x, z) => v3(trial.on.x + x, trial.on.isle !== undefined ? skyFloor(trial.on.x + x, trial.on.z + z, 3) : landH(trial.on.x + x, trial.on.z + z), trial.on.z + z);

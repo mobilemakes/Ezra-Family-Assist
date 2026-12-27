@@ -128,7 +128,7 @@ function lift(ev) {
   if (p.mode === 'stick') { stick.id = null; stick.x = stick.y = 0; placeStick(); if (p.far > 9 || held > 260) return; p.mode = 'new'; }
   if (p.mode === 'draw') { if (wand.id === ev.pointerId) dropWand(ev.type === 'pointercancel'); return; }
   if (ev.type === 'pointercancel') return;
-  if (p.mode === 'new' && held < 500) tap(p.x0, p.y0);
+  if (p.mode === 'new' && held < 500) tap(p.x0, p.y0, p.mouse);
   else if (p.mode === 'flick') { const dx = p.x - p.x0, dy = p.y - p.y0; if (Math.hypot(dx, dy) < 34) return; const a = Math.atan2(-dy, dx), g = ORDER[(Math.round(a / (Math.PI / 4)) + 8) % 8]; trails.push({ path: p.path, t: 1 }); cast(g); }
 }
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift); pad.addEventListener('contextmenu', e => e.preventDefault());
@@ -136,11 +136,14 @@ for (const t of ['touchstart', 'touchmove']) pad.addEventListener(t, e => e.prev
 for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
 const screenOf = p => { const v = p.clone().project(camera); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight, front: v.z < 1, nx: v.x, ny: v.y }; };
 const pxAt = d => innerHeight * .5 / Math.tan(camera.fov * Math.PI / 360) / Math.max(1, d);
-function tap(x, y) {
-  if (trial.on && tapTrial(x, y)) return;
+// a finger tap only chooses: it works a puzzle piece, locks on to a foe or picks something up. Spells come from the red button alone.
+// A mouse click still casts, as there is no thumb on the button.
+function tap(x, y, mouse) {
+  if (trial.on && tapTrial(x, y, mouse)) return;
   let best = null, b = 1; for (const e of foes) if (!e.dead && e.born > .3) { const m = mid(e), s = screenOf(m); if (!s.front) continue; const R = e.K.h * .5 * e.size * pxAt(m.distanceTo(camera.position)) + 24, d = Math.hypot(s.x - x, s.y - y) / R; if (d < b) { b = d; best = e; } }
-  if (best) { lesson.tapped = 1; setTarget(best); cast('T'); return; } if (handsFull()) { cast('U'); return; }
+  if (best) { lesson.tapped = 1; setTarget(best); if (mouse) cast('T'); return; } if (handsFull()) { cast('U'); return; }
   const lb = pickAt(x, y); if (lb) { grab(lb); return; }
+  if (!mouse) return;
   const dir = v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(), hp = propAtScreen(dir); if (hp) { setTarget(null); aimPt = hp; cast('T'); aimPt = null; return; }
   cast('G', rayGround(v3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize()));
 }
