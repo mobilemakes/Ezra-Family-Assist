@@ -97,7 +97,7 @@ function gesture(g, sch, cost) {
   W.from = W.p.slice(); W.of = W.o.slice(); W.up = W.o[1] > -.45; W.t = 0; W.tier = tier; W.k = k; W.tr = (tier > 3 ? GRAND : SWISH)[k]; W.T = [.3, .48, .7, 1][tier - 1] + (tier === 3 ? .2 * w : 0); W.amp = ([.9, .75, .95, 1][tier - 1] + .25 * w * (tier < 4)) * (calm ? .5 : 1); W.mx = g.endsWith('R') ? -1 : 1; W.at = W.tr.find(k => k[1] === 1)[0]; W.hit = 0;
 }
 function stepOff(u, bl, tau) {
-  const W = swish, o = W.o, on = W.tier > 3 && u < 1 && typeof WH !== 'undefined' && WH; if (offHand === 0 || !on && !offHand?.g.visible) return; try { offHand = offHand || makeOffHand(); } catch (e) { offHand = 0; return; } if (!staff.visible) { offHand.g.visible = false; o[1] = -1; return; }
+  const W = swish, o = W.o, on = false; /* the second hand is switched off: one wand hand reads better */ if (offHand === 0 || !on && !offHand?.g.visible) return; try { offHand = offHand || makeOffHand(); } catch (e) { offHand = 0; return; } if (!staff.visible) { offHand.g.visible = false; o[1] = -1; return; }
   if (on) { const [A, B] = OFFH[W.k], x = clamp((u - W.at + .14) / .14, 0, 1), e = x * x, hid = (W.up ? 0 : 1 - smooth(.03, .3, u)) + smooth(.8, 1, u), por = camera.aspect < 1; for (let j = 0; j < 7; j++) o[j] = lerp(W.of[j], lerp(A[j], B[j], e) * (por ? [.5, 1, 1.25][j] || 1 : 1) - (j === 1 ? hid * .45 + (por ? .07 : 0) : 0), bl); if (tau > 0) o[2] += Math.exp(-tau * 9) * Math.sin(tau * 26) * .012; }
   else { o[1] -= W.dt * 1.6; if (o[1] < -.6) { offHand.g.visible = false; o[1] = -1; return; } }
   const g = offHand.g; g.visible = true; g.position.set(o[0], o[1], o[2]); g.rotation.set(o[3], o[4], o[5]); curlHand(offHand.H, o[6]);
