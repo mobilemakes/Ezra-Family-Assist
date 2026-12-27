@@ -218,7 +218,7 @@ function stepFoes(dt) {
       e.x += dx * sp * dt; e.z += dz * sp * dt; sp = m;
     }
     e.x += e.kx * dt; e.z += e.kz * dt; const f = Math.exp(-3.4 * dt); e.kx *= f; e.kz *= f;
-    if (s.float || s.bubble) { e.y += ((e.loft || 2.1) + Math.sin(t * 2 + e.m.ph) * .25 - e.y) * dt * 3; e.vy = 0; } else if (e.y > 0 || e.vy > 0) { e.y += e.vy * dt; e.vy -= 17 * dt; if (e.y <= 0) { const v = -e.vy; e.y = 0; e.vy = 0; if (v > 8) { hurt(e, v * 1.1, 'earth', { dot: 1 }); smoke(foot(e), 4, '#8a7a68', 1); } } }
+    if (s.float || s.bubble) { e.y += ((e.loft || 2.1) + Math.sin(t * 2 + e.m.ph) * .25 - e.y) * dt * 3; e.vy = 0; } else if (e.y > 0 || e.vy > 0) { e.y += e.vy * dt; e.vy -= 17 * dt; if (e.y <= 0) { const v = -e.vy; e.y = 0; e.vy = 0; if (e.bounce && v > 3) { e.bounce = 0; e.y = .01; e.vy = v * .42; smoke(foot(e), 4, '#cfe6f2', 1); sfx('thud', .5, e, .1); } if (v > 8) { hurt(e, v * 1.1, 'earth', { dot: 1 }); smoke(foot(e), 4, '#8a7a68', 1); } } }
     { const ax = e.x - player.pos.x, az = e.z - player.pos.z, L = Math.hypot(ax, az) || .1, R = K.r + 1.5; if (L < R && game.mode === 'play' && !e.brain) { e.x += ax / L * (R - L); e.z += az / L * (R - L); } } // never inside the camera
     keepOut(e, K.r * .7, 40);
     for (const w of walls) blockAt(w, e);
