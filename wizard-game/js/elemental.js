@@ -63,13 +63,17 @@ function waterHand() {
   piece(geoY(new THREE.SphereGeometry(1, 26, 16).scale(1.02, .36, 1.12), .04), hand, [0, 0, 0]); piece(geoY(new THREE.SphereGeometry(1, 20, 12).scale(.62, .34, .55), .04), hand, [.5, -.04, -.62]); piece(geoY(new THREE.SphereGeometry(1, 18, 12).scale(.7, .5, .62), .2), hand, [0, -.36, -.1]);
   // [x, z, splay, radius, three lengths]: index to little finger along the far edge, then the thumb on the side
   for (const [x, z, sp, r, L] of [[.74, .78, .2, .23, [.74, .5, .4]], [.26, .98, .06, .25, [.84, .58, .44]], [-.24, .98, -.07, .24, [.8, .54, .42]], [-.7, .8, -.24, .2, [.62, .42, .34]], [1, -.3, 1.25, .27, [.72, .56]]]) {
-    let par = hand, at = [x, .02, z]; const f = []; L.forEach((l, i) => { const j = new THREE.Group(); j.position.set(...at); if (!i) j.rotation.y = sp; par.add(j); piece(phal(r * (1 - i * .13), l), j); if (!i) piece(geoY(new THREE.SphereGeometry(r * 1.18, 12, 9), .04), j); f.push(j); par = j; at = [0, 0, l]; }); joints.push(f);
+    let par = hand, at = [x, .02, z]; const f = []; L.forEach((l, i) => { const j = new THREE.Group(); j.position.set(...at); if (!i) { j.rotation.y = sp; j.userData.sp = sp; } par.add(j); piece(phal(r * (1 - i * .13), l), j); if (!i) piece(geoY(new THREE.SphereGeometry(r * 1.18, 12, 9), .04), j); f.push(j); par = j; at = [0, 0, l]; }); joints.push(f);
   }
   return { g, tilt, hand, col, mat, arm, joints };
 }
 const geoY = g => g;
-function curlHand(H, k, open = 0) { // k: 0 a cupped open hand, 1 closed round what it holds
-  H.joints.forEach((f, n) => f.forEach((j, i) => { const th = n === 4; j.rotation.x = -(lerp(th ? .35 : .5 - i * .28, th ? 1.05 - i * .2 : [1.12, 1.0, .72][i], k) - open * .5) + .04 * Math.sin(time.value * 3 + n * 1.7 + i); }));
+function curlHand(H, k, open = 0) { // k: 0 a wide open hand with spread fingers, 1 closed round what it holds. The fingers close one after another, little finger first and thumb last, and let go the same way.
+  const now = time.value, live = 1 - k;
+  H.joints.forEach((f, n) => { const th = n === 4, d = th ? .3 : (3 - n) * .075, kk = smooth(d, d + .7, k) * (1 - smooth(d * .5, d * .5 + .6, open)) + .12 * open * 0;
+    f.forEach((j, i) => { const flat = th ? .1 + i * .1 : [.02, .14, .12][i], shut = th ? 1.05 - i * .2 : [1.12, 1.0, .72][i];
+      j.rotation.x = -(lerp(flat, shut, kk) - open * .35) + (.03 + .09 * live) * Math.sin(now * (2.6 + n * .35) + n * 1.7 + i * .9);
+      if (!i) j.rotation.y = j.userData.sp * (1 + (th ? .25 : 1.1) * (1 - kk)) + .05 * live * Math.sin(now * 1.9 + n * 2.3); }); });
 }
 function splashDown(p, r, dmg, e, from) { // where something heavy and wet hits the ground: a ring of water thrown out, a hollow, spray
   const y = groundH(p.x, p.z), q = v3(p.x, y, p.z); BLAST.water(q, r * 1.25); pulse(q, r * 2.4, .8); pillar(q, r * .5, r * 2.2, 'water', .8); vapour(q.clone().setY(y + 1), 6, r * .9, .35, { v: v3(0, 3, 0) }); crater(p.x, p.z, r * .75, .5); mark('water', p.x, p.z, r * 1.3);
@@ -88,11 +92,11 @@ function tideHand(c) {
   const palm = () => { H.hand.updateWorldMatrix(true, false); return hold.set(0, .3, .05).applyMatrix4(H.hand.matrixWorld); };
   const burstAll = () => { for (let i = 0; i < 7; i++) { wp.set(0, L * i / 6, 0).applyMatrix4(H.tilt.matrixWorld); spr('splash', wp, { v: v3(rand(-2, 2), rand(1, 4), rand(-2, 2)), size: S * rand(1, 1.6), life: rand(.6, .95), grav: 8, rot: rand(-.4, .4) }); ELEM.water(wp, 9, 5, { size: .3 }); } vapour(palm(), 5, 2 * S, .3); };
   elemPlay({ hand: 1, quit() { done = 1; }, step(dt, t) {
-    if (done) return false; const up = smooth(0, .45, t), lift = smooth(.45, 1.2, t);
-    L = lerp(-1.6 * S, .12, up) + (top - .12) * lift + (t > 1.2 ? Math.sin((t - 1.2) * 5) * .12 : 0); let th = 0, shut = smooth(.42, .8, t), open = 0;
+    if (done) return false; const up = smooth(0, .45, t), lift = smooth(.45, 1.45, t);
+    L = lerp(-1.6 * S, .12, up) + (top - .12) * lift + (t > 1.2 ? Math.sin((t - 1.2) * 5) * .12 : 0); let th = 0, shut = smooth(.72, 1.3, t) + .1 * smooth(1.3, 1.45, t) * Math.sin((t - 1.3) * 16) * (t < 1.7), open = 0;
     if (slam) { th = -.5 * smooth(1.7, 2.02, t) + 1.98 * Math.pow(clamp((t - 2.02) / .27, 0, 1), 2.2); }
     else { th = -.72 * smooth(1.7, 2, t) + 1.35 * Math.pow(clamp((t - 2) / .17, 0, 1), 1.6); open = smooth(2.1, 2.17, t); shut -= open; if (t > 2.3) { const f = smooth(2.3, 3, t); L *= 1 - f * 1.1; H.mat.uniforms.a.value = H.arm.uniforms.a.value = 1 - smooth(2.5, 3, t); th *= 1 - f * .6; } }
-    H.tilt.rotation.x = th; H.col.scale.set(S, Math.max(.01, L), S); H.hand.position.y = Math.max(-1.6 * S, L); H.hand.rotation.x = slam ? 0 : -.25 * smooth(1.7, 2, t) * (1 - open); curlHand(H, shut, open);
+    H.tilt.rotation.x = th; H.col.scale.set(S, Math.max(.01, L), S); H.hand.position.y = Math.max(-1.6 * S, L); H.hand.rotation.x = (slam ? 0 : -.25 * smooth(1.7, 2, t) * (1 - open)) + .1 * Math.sin(t * 2.4) * (1 - smooth(1.5, 1.7, t)); H.hand.rotation.z = .12 * Math.sin(t * 1.7 + 1) * (1 - smooth(1.5, 1.7, t)); H.hand.rotation.y = .35 * (1 - smooth(.2, 1.1, t)); curlHand(H, shut, open);
     if (!took && t > .44 && held) { took = 1; if (gripOk(held)) { seize(held, 3); sfx('gulp', .8, G, .02); float('Caught!', mid(held).add(v3(0, 1, 0)), '#bfeaff', 20); } }
     if (took === 1 && held.dead) took = 2; if (took === 1) { palm(); carry(held, hold.setY(hold.y - .1 * S), th * .8); if (t > 1.15 && t < 1.7 && (sq -= dt) < 0) { sq = .2; hurt(held, 9, 'water', { dot: 1, st: ['wet', 8] }); ELEM.water(mid(held), 6, 3, { size: .2 }); } }
     if (Math.random() < dt * 22 && t < 2.3) { palm(); ELEM.water(wp.copy(hold).add(EV[0].set(rand(-1, 1) * S, rand(-.6, .2), rand(-1, 1) * S)), 2, 1.2, { size: .1, v: v3(0, -1, 0) }); if (Math.random() < .3) vapour(wp, 1, .9, .16); }
