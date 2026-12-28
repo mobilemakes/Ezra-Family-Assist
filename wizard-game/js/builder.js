@@ -50,6 +50,7 @@ function hurlHaul(g) {
 }
 function carryTree(g, dt) { const A = g.air, q = inFront(4.5 + g.h * .55); q.y = Math.max(groundH(q.x, q.z) + .4, q.y - g.h * .4); A.p.lerp(q, 1 - Math.exp(-dt * 4)); A.v.set(0, 0, 0); if (Math.random() < dt * 24) puff('build', A.p.clone().setY(A.p.y + g.h * .35), 1, .8, { spread: g.h * .2, size: .14 }); }
 function stepBuilder(dt, raw) {
+  stepTrace(raw);
   for (let i = troop.length - 1; i >= 0; i--) if (troop[i].gone || !bodies.includes(troop[i])) troop.splice(i, 1);
   troop.forEach((b, i) => { const a = time.value * 1.1 + i / troop.length * TAU, q = player.pos.clone().add(v3(Math.cos(a) * 3, -.95 + Math.sin(a * 2) * .12, Math.sin(a) * 3)); b.awake = 0; b.p.lerp(q, 1 - Math.exp(-raw * 5)); b.q.multiply(tmpQ.setFromEuler(be.set(raw * .7, raw * .9, 0))); show3(b); if (Math.random() < raw * 9) puff('build', b.p, 1, .5, { size: .1, spread: b.r }); });
   if (haul?.e) {
@@ -124,21 +125,44 @@ function putUp(m) {
   m.id = Date.now().toString(36) + (Math.random() * 1296 | 0).toString(36); for (const k of ['x', 'y', 'z', 'L', 'dy']) if (m[k] !== undefined) m[k] = Math.round(m[k] * 100) / 100; m.a = Math.round(m.a * 1e4) / 1e4; const pad3 = PADS[m.k]; if (pad3) { noteDig([tenth(m.x), tenth(m.z), pad3, m.y, 1]); relight(...mould(m.x, m.z, pad3, m.y, 1)); restand(m.x, m.z, pad3); }
   roam.made.push(m); const B = raise(m, 1); stream(1); saveRoam(); game.built = (game.built || 0) + 1; boom(.3); shake(.2); [262, 330, 392, 523].forEach((f, i) => later(() => tone(f, f, .5, 'triangle', .1, .7), i * 130)); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = B.R * .8, q = v3(B.x + Math.cos(a) * r, 0, B.z + Math.sin(a) * r); q.y = groundH(q.x, q.z); smoke(q, 1, '#e8eef4', 1.3, 1.4); } near(v3(m.x, 0, m.z), 4).forEach(e => hurt(e, 12, 'earth', { push: 12, lift: 4, from: { x: m.x, z: m.z } })); return B;
 }
-function build3(k, r, lo, hi, def, extra) { // find a dry, empty place ahead and put it there
-  if (roam.made.length >= MADE_MAX) return noRoom('That is a lot of building', 'Unmake something first'); const d0 = siteAt(lo, hi, def); let wet = 0, steep = 0;
-  for (let d = d0; d <= d0 + 12; d += 2) { const p = spotAt(d); if (wetAt(p)) { wet = 1; continue; } if (unevenAt(p, r)) { steep = 1; continue; } if (!busyGround(p, r)) return putUp({ k, x: p.x, y: p.y, z: p.z, a: yaw, ...extra }); } return noRoom(wet ? 'Too wet to build here' : steep ? 'Too steep to build here' : 'No room just here', 'Look at an open spot');
+const FULL = ['That is a lot of building', 'Unmake something first'];
+function planSpot(k, r, lo, hi, def, extra) { // a dry, empty place ahead for it: {m} to put up, or {no} with the reason and {m} where it was tried
+  if (roam.made.length >= MADE_MAX) return { no: FULL }; const d0 = siteAt(lo, hi, def); let wet = 0, steep = 0, p0 = null;
+  for (let d = d0; d <= d0 + 12; d += 2) { const p = spotAt(d); p0 ||= p; if (wetAt(p)) { wet = 1; continue; } if (unevenAt(p, r)) { steep = 1; continue; } if (!busyGround(p, r)) return { m: { k, x: p.x, y: p.y, z: p.z, a: yaw, ...extra } }; }
+  return { m: { k, x: p0.x, y: p0.y, z: p0.z, a: yaw }, no: [wet ? 'Too wet to build here' : steep ? 'Too steep to build here' : 'No room just here', 'Look at an open spot'] };
 }
-function buildWall() { // aim at one of your walls to make it taller; near the end of one, the new wall joins on
-  if (roam.made.length >= MADE_MAX) return noRoom('That is a lot of building', 'Unmake something first'); const hit = sightLine(fwd(), 18);
-  if (hit.B?.mine?.k === 'wall') { let B = hit.B, n = 1; for (let q = B; q.over?.mine && !q.over.gone3; q = q.over) B = q.over; for (let m = B.mine; m?.on; m = roam.made.find(o => o.id === m.on)) n++; if (n > 4) return noRoom('That is as tall as it goes', 'Start another beside it'); return putUp({ k: 'wall', x: B.mine.x, z: B.mine.z, a: B.mine.a, y: B.mine.y + (B.mine.on ? 3.18 : 4.18), on: B.mine.id }); }
-  const p = spotAt(siteAt(4, 16, 6)), m = { k: 'wall', x: p.x, y: p.y, z: p.z, a: yaw }, ends = q => [-4.5, 4.5].map(u => [q.x + u * Math.cos(q.a), q.z - u * Math.sin(q.a)]); if (wetAt(p)) return noRoom('Too wet to build here', 'Look at dry ground');
-  let best = null, bd = 3.6; for (const q of roam.made) if (q.k === 'wall' && !q.on) for (const e of ends(q)) for (const f of ends(m)) { const d = Math.hypot(e[0] - f[0], e[1] - f[1]); if (d < bd) { bd = d; best = [e, f, q]; } } if (best) { m.x += best[0][0] - best[1][0]; m.z += best[0][1] - best[1][1]; if (Math.abs(best[2].y - landH(m.x, m.z)) < 1.4) m.y = best[2].y; }
-  if (Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 1.6) return noRoom('No room just here', 'Step back a little'); return putUp(m);
+function build3(k, r, lo, hi, def, extra) { const P = planSpot(k, r, lo, hi, def, extra); return P.no ? noRoom(...P.no) : putUp(P.m); }
+function planWall() { // aim at one of your walls to make it taller; near the end of one, the new wall joins on, square to it if you are nearly square
+  if (roam.made.length >= MADE_MAX) return { no: FULL }; const hit = sightLine(fwd(), 18);
+  if (hit.B?.mine?.k === 'wall') { let B = hit.B, n = 1; for (let q = B; q.over?.mine && !q.over.gone3; q = q.over) B = q.over; for (let m = B.mine; m?.on; m = roam.made.find(o => o.id === m.on)) n++; const m = { k: 'wall', x: B.mine.x, z: B.mine.z, a: B.mine.a, y: B.mine.y + (B.mine.on ? 3.18 : 4.18), on: B.mine.id }; return n > 4 ? { m, no: ['That is as tall as it goes', 'Start another beside it'] } : { m }; }
+  const p = spotAt(siteAt(4, 16, 6)), m = { k: 'wall', x: p.x, y: p.y, z: p.z, a: yaw }, ends = q => [-4.5, 4.5].map(u => [q.x + u * Math.cos(q.a), q.z - u * Math.sin(q.a)]); if (wetAt(p)) return { m, no: ['Too wet to build here', 'Look at dry ground'] };
+  const nearest = () => { let best = null, bd = 5; for (const q of roam.made) if (q.k === 'wall' && !q.on) for (const e of ends(q)) for (const f of ends(m)) { const d = Math.hypot(e[0] - f[0], e[1] - f[1]); if (d < bd) { bd = d; best = [e, f, q]; } } return best; };
+  let best = nearest(); if (best) { const rel = angDiff(m.a, best[2].a), sq = Math.round(rel / (Math.PI / 2)) * Math.PI / 2, di = Math.round(rel / (Math.PI / 4)) * Math.PI / 4; m.a = best[2].a + (Math.abs(rel - sq) < .45 ? sq : di); best = nearest() || best; m.x += best[0][0] - best[1][0]; m.z += best[0][1] - best[1][1]; m.join = 1; if (Math.abs(best[2].y - landH(m.x, m.z)) < 1.4) m.y = best[2].y; }
+  if (Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 1.6) return { m, no: ['No room just here', 'Step back a little'] }; return { m };
 }
-function buildBridge() { // from your feet to the far bank, if there is one
-  if (roam.made.length >= MADE_MAX) return noRoom('That is a lot of building', 'Unmake something first'); const o = spotAt(1.4), feet = player.up < .3 && !roam.fly ? player.pos.y - 1.7 : o.y, y0 = Math.max(feet, WATER_Y + .5); let low = 0, L = 0, y1 = y0;
+function buildWall() { const P = planWall(); if (P.no) return noRoom(...P.no); delete P.m.join; return putUp(P.m); }
+function planBridge() { // from your feet to the far bank, if there is one
+  if (roam.made.length >= MADE_MAX) return { no: FULL }; const o = spotAt(1.4), feet = player.up < .3 && !roam.fly ? player.pos.y - 1.7 : o.y, y0 = Math.max(feet, WATER_Y + .5); let low = 0, L = 0, y1 = y0;
   for (let d = 4; d < 62; d += 1) { const h = spotAt(1.4 + d).y; if (h < y0 - 1.6 || h < WATER_Y + .2) low = 1; else if (low) { L = d + 1.5; y1 = Math.max(spotAt(1.4 + L).y, WATER_Y + .4); break; } }
-  if (!L) { L = low ? 32 : siteAt(10, 26, 16); y1 = low ? y0 : Math.max(spotAt(1.4 + L).y, WATER_Y + .4); } const dy = clamp(y1 - y0, -L * .45, L * .45) + .06; return putUp({ k: 'bridge', x: o.x, y: y0, z: o.z, a: yaw + Math.PI / 2, L, dy });
+  if (!L) { L = low ? 32 : siteAt(10, 26, 16); y1 = low ? y0 : Math.max(spotAt(1.4 + L).y, WATER_Y + .4); } const dy = clamp(y1 - y0, -L * .45, L * .45) + .06; return { m: { k: 'bridge', x: o.x, y: y0, z: o.z, a: yaw + Math.PI / 2, L, dy } };
+}
+function buildBridge() { const P = planBridge(); return P.no ? noRoom(...P.no) : putUp(P.m); }
+// ---- the outline: while you hold the spell button on something to build, its shape stands where it would go. Green will build; red will not.
+const trace = { g: null, k: '', tick: 0, P: null, plans: { L: planWall, R: planBridge, UR: () => planSpot('tower', 4.6, 9, 24, 12), UL: () => planSpot('house', 5.4, 9, 24, 12) } };
+function traceShape(k, m) {
+  const g = new THREE.Group(), fill = new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false }), line = new THREE.LineBasicMaterial({ color: '#b8ffd6', transparent: true, opacity: .95, fog: false }), put = (geo, x = 0, y = 0, z = 0, rz = 0) => { const a = new THREE.Mesh(geo, fill), b = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), line); for (const o of [a, b]) { o.position.set(x, y, z); o.rotation.z = rz; o.renderOrder = 14; g.add(o); } };
+  if (k === 'wall') put(new THREE.BoxGeometry(9, m.on ? 3.2 : 4.2, .95), 0, m.on ? 1.6 : 2.1);
+  else if (k === 'tower') { put(new THREE.CylinderGeometry(3.4, 3.4, 10.4, 20), 0, 5.2); }
+  else if (k === 'house') { put(new THREE.BoxGeometry(7.6, 3.4, 5.4), 0, 1.7); const s = new THREE.Shape(); s.moveTo(-2.9, 0); s.lineTo(2.9, 0); s.lineTo(0, 2.4); s.closePath(); put(new THREE.ExtrudeGeometry(s, { depth: 8, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-4, 3.4, 0)); }
+  else { const L = m.L, r = Math.atan2(m.dy, L); put(new THREE.BoxGeometry(Math.hypot(L, m.dy), .9, 3.2), L / 2, m.dy / 2 + .2, 0, r); }
+  g.userData = { fill, line }; return g;
+}
+function stepTrace(raw) {
+  const on = game.roam && game.mode === 'play' && wand.id !== null && wand.t > .22 && !handsFull(), sp = on ? spellAt(wand.g) : null, plan = sp && sp[0] === 'build' && !standIn(sp[1]) && trace.plans[sp[1]];
+  if (!plan) { if (trace.g) trace.g.visible = false; trace.tick = 0; return; } if ((trace.tick -= raw) <= 0) { trace.tick = .05; trace.P = plan(); }
+  const P = trace.P, m = P?.m; if (!m) { if (trace.g) trace.g.visible = false; return; } const key = m.k + (m.on ? 'o' : '') + (m.k === 'bridge' ? Math.round(m.L) + ':' + Math.round(m.dy * 2) : '');
+  if (trace.k !== key) { if (trace.g) { scene.remove(trace.g); trace.g.traverse(o => o.geometry?.dispose()); } trace.g = traceShape(m.k, m); trace.k = key; scene.add(trace.g); }
+  const g = trace.g, U = g.userData, bad = !!P.no, pulse = .75 + .25 * Math.sin(performance.now() / 160); g.visible = true; g.position.set(m.x, m.y, m.z); g.rotation.y = m.a; U.fill.color.set(bad ? '#ff6a5a' : m.join ? '#ffe28a' : '#7dffb0'); U.line.color.set(bad ? '#ffb0a0' : m.join ? '#fff3c4' : '#b8ffd6'); U.fill.opacity = .16 * pulse + .06;
 }
 function growGrove() {
   const d = siteAt(6, 24, 11), c = spotAt(d), id = Date.now().toString(36); let n = 0; for (let i = 0; i < 40 && n < 5; i++) { const a = rand(TAU), r = i ? rand(2.5, 7) : 0, x = tenth(c.x + Math.cos(a) * r), z = tenth(c.z + Math.sin(a) * r); if (landH(x, z) < WATER_Y + .3 || Math.hypot(x - player.pos.x, z - player.pos.z) < 3 || busyGround(v3(x, landH(x, z), z), 1.4) || props.some(g => !g.dead && Math.hypot(g.x - x, g.z - z) < 2.6)) continue;
