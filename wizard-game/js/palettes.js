@@ -9,7 +9,7 @@ const STARTERS = [
   ['e1', 'Elementals', Object.fromEntries(GEST.map(g => [g, 'elem' + g]))],
   ['b1', 'Builder', Object.fromEntries(GEST.map(g => [g, 'build' + g]))],
 ];
-const GIFTS = { g1: .5, e1: .55, b1: .6 }, GIFTSAY = { e1: 'Ten great spells, one for each school: a hand of water, a phoenix, a legion of ghosts. Free to use in Roam. In Swarm and Duel they cost more. Swap any spell and it is saved as your own.', g1: 'A gift for you: ten spells that change the world. Free to use in Roam. In Swarm and Duel they cost more. Swap any spell and it is saved as your own.', b1: 'Quick press picks things up, and the next press throws them. Slide to build, dig and plant in Roam. What you build stays there. Swap any spell and it is saved as your own.' };
+const GIFTS = { g1: .5, e1: .55, b1: .6 }, GIFTSAY = { e1: 'Ten great spells, one for each school: a hand of water, a phoenix, a legion of ghosts. Free to use in Roam. In a duel they cost more. Swap any spell and it is saved as your own.', g1: 'A gift for you: ten spells that change the world. Free to use in Roam. In a duel they cost more. Swap any spell and it is saved as your own.', b1: 'Quick press picks things up, and the next press throws them. Slide to build, dig and plant in Roam. What you build stays there. Swap any spell and it is saved as your own.' };
 const PAL_MAX = 15, keyOf = k => { const m = /^([a-z]+)([A-Z]+)$/.exec(k || ''); return m && SPELLS[m[1]]?.[m[2]] ? [m[1], m[2]] : null; };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Every saved thing is a record with the time it last changed; the newer one wins when phone and account disagree. A deleted palette stays as {gone: true}.
