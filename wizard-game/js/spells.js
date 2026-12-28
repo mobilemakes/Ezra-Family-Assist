@@ -279,7 +279,7 @@ const SPELLS = {
     D: ['Stone Golem', 'A guardian that foes attack first.', 28, c => summon('golem', c.ahead(3))],
     DL: ['Aurora Stag', 'A gentle spirit of the northern lights. It heals you and scares wraiths away.', 24, c => summon('stag', c.ahead(3))],
     L: ['Firefly Swarm', 'A dozen lights sting on their own.', 18, c => { for (let i = 0; i < 12; i++) later(() => shoot({ pos: c.o.clone(), dir: c.dir.clone().add(rndDir(.9)), speed: 11, home: 5, sch: 'summon', dmg: 7, r: .1, life: 6 }), i * 60); }],
-    UL: ['Emerald Dragon', 'Call the dragon. Stand back.', 48, c => { summon('dragon', c.ahead(-6)); shake(.6); boom(.7); game.wash('#0a5a3a'); }],
+    UL: ['Emerald Phoenix', 'Call a phoenix of green fire. Stand back.', 48, c => { summon('dragon', c.ahead(-6)); shake(.6); boom(.7); game.wash('#0a5a3a'); }],
   },
   alter: {
     T: ['Shrink', 'A smaller foe hits softer and hurts more.', 5, c => fire(c, { dmg: 7, st: ['shrink', 7] })],
