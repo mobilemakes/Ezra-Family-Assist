@@ -194,9 +194,10 @@ function wdFold(s, full) { /* s = 1: put the bonus into the player's numbers. s 
 }
 function wdEquip(i, quiet) {
   i = clamp(i | 0, 0, WD_N - 1); if (i >= wdOpenN()) i = 0; const W = WANDS[i], run = game.mode !== 'menu' && wd.on; if (run) wdFold(-1); wd.cur = i; wd.k = wdGift(W).k; if (run) wdFold(1); if (!quiet) store.set('wand', i);
-  if (staffBody.geometry !== wd.geo0) staffBody.geometry.dispose(); staffBody.geometry = i ? wdGeo(W) : wd.geo0; const t = i ? wdTipOf(W) : [0, WD_TIP, 0]; gem.position.set(...t); halo.position.set(...t);
+  if (staffBody.geometry !== wd.geo0) staffBody.geometry.dispose(); staffBody.geometry = i ? wdGeo(W) : wd.geo0; const t = i ? wdTipOf(W) : [0, WD_TIP, 0]; gem.position.set(...t); halo.position.set(...t); wdGem();
 }
-{ const bg = begin, hu = hurt, sv = saveRoam;
+function wdGem() { const W = WANDS[wd.cur]; if (wd.cur && W.d.gem) gemMat.color.set(W.d.gem).multiplyScalar(2.4); gem.scale.setScalar(wd.cur ? 1.5 : 1); } /* the crystal at the tip keeps the wand's own colour; the glow round it still takes the colour of the spell */
+{ const bg = begin, hu = hurt, sv = saveRoam; const we = wear; wear = function (x) { const r = we.apply(this, arguments); wdGem(); return r; };
   begin = function (from, duel, open, learn) { wd.on = null; $('wnew').hidden = true; const r = bg.apply(this, arguments); if (from && from.p && from.p.maxHp !== undefined && !(game.roam && roam.stats)) wd.on = wdGift(); /* a run picked up where it stopped already has the bonus in its numbers */ else wdFold(1, 1); return r; };
   hurt = function (e, d, sch, o) { const k = wd.k; if (k && sch && d > 0) d *= (k[sch] || 1) * k.all; return hu(e, d, sch, o); };
   saveRoam = function () { const on = wd.on; if (on) wdFold(-1); try { return sv.apply(this, arguments); } finally { if (on) wdFold(1); } }; }
