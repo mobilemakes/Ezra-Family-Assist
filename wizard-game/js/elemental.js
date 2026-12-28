@@ -9,7 +9,7 @@ const onFx = (m, order = 10) => { m.layers.set(1); m.renderOrder = order; m.frus
 const glowMat = (frag, uni = {}, o = {}) => new THREE.ShaderMaterial({ uniforms: { uTime: time, k: { value: 0 }, a: { value: 1 }, ...uni }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: o.add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, ...(o.more || {}),
   vertexShader: o.vert || 'varying vec2 vU;varying vec3 vN,vV,vW,vP,vL;void main(){vU=uv;vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vL=(w.xyz-cameraPosition)*mat3(modelMatrix);vec4 mv=viewMatrix*w;vV=normalize(-mv.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}',
   fragmentShader: 'varying vec2 vU;varying vec3 vN,vV,vW,vP,vL;uniform float uTime,k,a;' + GLSL_NOISE + frag });
-const inArena = p => { if (!LAND.on) { const R = Math.hypot(p.x, p.z); if (R > 36) { p.x *= 36 / R; p.z *= 36 / R; } } else { p.x = clamp(p.x, -690, 690); p.z = clamp(p.z, -690, 690); } p.y = groundH(p.x, p.z); return p; };
+const inArena = p => { if (HALL.on) hallKeep(p, 0); else if (!LAND.on) { const R = Math.hypot(p.x, p.z); if (R > 36) { p.x *= 36 / R; p.z *= 36 / R; } } else { p.x = clamp(p.x, -690, 690); p.z = clamp(p.z, -690, 690); } p.y = groundH(p.x, p.z); return p; };
 const sideOf = f => v3(f.z, 0, -f.x); // to the right of a flat heading
 const pickFoe = (c, r = 7) => c.tgt || near(c.pt, r).sort((a, b) => Math.hypot(a.x - c.pt.x, a.z - c.pt.z) - Math.hypot(b.x - c.pt.x, b.z - c.pt.z))[0] || null;
 
@@ -177,7 +177,7 @@ function nova(p) { // the bird goes off like a bomb
   for (let i = 0; i < 12; i++) { const a = rand(TAU), d = Math.sqrt(Math.random()) * r * .85, f = v3(q.x + Math.cos(a) * d, 0, q.z + Math.sin(a) * d); f.y = groundH(f.x, f.z) - .08; spr('flame', f, { size: rand(.5, 1.2), life: rand(2.5, 5.5) }); }
 }
 function phoenixFall(c) {
-  const e = pickFoe(c, 9), C = e ? foot(e) : skyAim(c, 16), m = phoenix(), u = m.material.uniforms, th0 = Math.atan2(c.flat.x, c.flat.z) + 2.4, p = v3(), q = v3(), tail = v3(), turn = Math.random() < .5 ? 1 : -1, T = 3.25; let fl = 0, cry = 0, done = 0;
+  const e = pickFoe(c, HALL.on ? 13 : 9), C = e ? foot(e) : skyAim(c, 16), m = phoenix(), u = m.material.uniforms, th0 = Math.atan2(c.flat.x, c.flat.z) + 2.4, p = v3(), q = v3(), tail = v3(), turn = Math.random() < .5 ? 1 : -1, T = 3.25; let fl = 0, cry = 0, done = 0;
   elems.find(s => s.bird)?.quit(); scene.add(m); const me = elemKit.birdOwn = {}; u.a.value = 1; sfx('fire', 1.2, null, .02); gale(3, .5); rune(C, 7, 'fire', 3.2);
   const course = (t, o) => { const k = smooth(0, 1.05, t), ring = clamp((t - 1) / 1.6, 0, 1), up = smooth(2.6, 3, t), dive = Math.pow(clamp((t - 3) / .25, 0, 1), 1.7), an = th0 + turn * (2.5 * k + Math.max(0, t - 1) * 4.5), r = (lerp(38, 7.2, k) - 1.7 * ring) * (1 - .75 * up) * (1 - dive), h = (lerp(60, 5.2, Math.pow(k, .75)) + .8 * Math.sin(t * 5) * ring + 9.5 * up) * (1 - dive) + 1.2 * (1 - dive); return o.set(C.x + Math.sin(an) * r, C.y + h, C.z + Math.cos(an) * r); };
   elemPlay({ bird: 1, quit() { done = 1; }, step(dt, t) {

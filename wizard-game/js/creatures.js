@@ -233,7 +233,7 @@ function stepFoes(dt) {
     if (s.bubble) { if (!e.bub) { e.bub = elemMesh(fxGeo.dome, waterMat('bubble'), 12); fx(e.bub, 60, () => { e.bub.position.copy(mid(e)); e.bub.scale.setScalar(e.K.h * .62 * e.size + .2); if (!e.st.bubble || e.dead) { e.bubF.dead = 1; e.bub = null; } }); e.bubF = live.at(-1); } }
   }
 }
-function keepOut(e, r, R) { if (LAND.on) return landKeep(e, r); for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
+function keepOut(e, r, R) { if (LAND.on) return landKeep(e, r); if (HALL.on) return hallKeep(e, r); for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z); if (L > R) { e.x *= R / L; e.z *= R / L; } if (e.z < -31) e.z = -31; }
 
 // ---- the wand in your hand. It is built along +y, tip up; main.js tilts it forward.
 const staff = new THREE.Group(), staffMat = creatureMat({ rim: .25, tile: 11, bump: .55, side: THREE.DoubleSide });

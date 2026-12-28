@@ -22,7 +22,7 @@ function stepShots(dt) {
     s.pos.addScaledVector(s.vel, dt); s.mesh.position.copy(s.pos);
     if (s.body && s.roll) s.mesh.rotation.x += dt * 9; else s.mesh.lookAt(s.pos.clone().add(s.vel));
     if (Math.random() < dt * 60) puff(s.sch, s.pos, s.r > .5 ? 2 : 1, .8, { spread: s.r * .6, size: s.foe ? .28 : undefined });
-    const g = groundH(s.pos.x, s.pos.z);
+    const g = groundH(s.pos.x, s.pos.z); if (HALL.on && hallOut(s.pos)) end = 1;
     if (s.roll) { s.pos.y = g + s.r; if (!LAND.on && Math.hypot(s.pos.x, s.pos.z) > 42) end = 1; } else if (s.pos.y < g + .05) { s.pos.y = g + .05; end = 1; }
     if (s.foe) {
       const d = player.pos.clone().add(v3(0, -.5, 0)).distanceTo(s.pos);

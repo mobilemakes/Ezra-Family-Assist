@@ -25,7 +25,8 @@ const HOUR0 = [
 HOUR0.push( // 5: above the clouds at sunset. 6: a clear winter dawn. 7: the long night, with the northern lights turned red
   { ...HOUR0[0], zen: '#3a5a9a', mid: '#d89a96', hor: '#f3b9a6', ridge: '#b89aa8', key: '#ffc79a', keyI: 8, sky: '#b9b4dc', gnd: '#a78c98', amb: .85, stars: .15, sx: 1.15, ex: 1 },
   { ...HOUR0[0], ridge: '#b4acd8', mid: '#d9a0b4', hor: '#f6cdb0', zen: '#5a7cc0', sun: '#ffc9a4', key: '#ffd9b4', sky: '#c4c6ea', gnd: '#b8a4b0', stars: 0, aur: 0 },
-  { ...HOUR0[4], hor: '#3a3550', mid: '#1e2440', key: '#b4b8ff', stars: 1, aur: 1.5, st: '#8c86b8', aA: '#ff3a26', aB: '#a01cff' });
+  { ...HOUR0[4], hor: '#3a3550', mid: '#1e2440', key: '#b4b8ff', stars: 1, aur: 1.5, st: '#8c86b8', aA: '#ff3a26', aB: '#a01cff' },
+  { ...HOUR0[4], hor: '#2a3c5e', key: '#b9cdff', keyI: 4.6, sky: '#6482c0', gnd: '#8a5a36', amb: 1.3, aur: 0, stars: 1.7, el: .477, sa: .251, ex: 1.25 }); // 8: the duelling hall, under a full moon
 for (const h of HOUR0) { h.aA ??= '#3ff3c3'; h.aB ??= '#89a0ff'; }
 const HOURS = HOUR0.map(h => { for (const k in h) if (typeof h[k] === 'string') h[k] = new Col(h[k]); return h; });
 const now = {}; for (const k in HOURS[0]) now[k] = HOURS[0][k].isColor ? HOURS[0][k].clone() : HOURS[0][k];
@@ -291,7 +292,7 @@ const arenaMeshes = scene.children.filter(o => o.isMesh && ![sky, lake, grassLan
 let hourTo = 0, pOut = null;
 const skyTex = i => { const t = new THREE.Texture(ASSET.img['sky' + i]); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; let skyA = -1, skyB = -1;
 function stepSky(i, k) { const u = skyU, V = u.uSkyK.value, set = (n, h) => { u[n].value?.dispose(); u[n].value = skyTex(h); const H = HOURS[h]; n === 'uSkyA' ? (V.x = H.su - H.sa / TAU + 1, V.y = H.sk) : (V.z = H.su - H.sa / TAU + 1, V.w = H.sk); }; if (skyA < 0 || k >= 1) { if (skyA !== i) set('uSkyA', i); skyA = i; skyB = -1; u.uSkyM.value = 0; return; } if (i !== skyA && skyB !== i) { set('uSkyB', i); skyB = i; u.uSkyM.value = 0; } if (skyB >= 0 && (u.uSkyM.value += k * .6) >= 1) { u.uSkyA.value.dispose(); u.uSkyA.value = u.uSkyB.value; V.x = V.z; V.y = V.w; u.uSkyB.value = null; skyA = skyB; skyB = -1; u.uSkyM.value = 0; } }
-const NIGHT = 9, SKYH = 110, REDN = 111, DAWN = 112, hourOf = i => i === NIGHT ? 4 : i === SKYH ? 5 : i === DAWN ? 6 : i === REDN ? 7 : i % 4, skyOf = i => [0, 1, 2, 3, 1, 0, 0, 1][hourOf(i)]; // Roam is always a winter night; the other modes drift through the day
+const NIGHT = 9, SKYH = 110, REDN = 111, DAWN = 112, HALLH = 113, hourOf = i => i === NIGHT ? 4 : i === SKYH ? 5 : i === DAWN ? 6 : i === REDN ? 7 : i === HALLH ? 8 : i % 4, skyOf = i => [0, 1, 2, 3, 1, 0, 0, 1, 1][hourOf(i)]; // Roam is always a winter night; the other modes drift through the day
 function setHour(i, k) {
   const h = HOURS[hourOf(i)];
   for (const n in h) h[n].isColor ? now[n].lerp(h[n], k) : now[n] = lerp(now[n], h[n], k);
@@ -370,7 +371,7 @@ function render() {
   const s = skyU.uSunD.value.clone().multiplyScalar(400).add(camera.position).project(camera);
   pRays.uniforms.t.value = blurs[0][1].texture; pRays.uniforms.s.value.set(s.x * .5 + .5, s.y * .5 + .5);
   pRays.uniforms.k.value = s.z < 1 ? smooth(1.9, .7, Math.max(Math.abs(s.x), Math.abs(s.y))) : 0; draw(pRays, rays);
-  { const q = pOut.uniforms; q.foc.value = lens.f; q.dofK.value = 1; q.dz = { value: main.depthTexture }; q.dof = { value: dofT.texture }; { const d = pDof.uniforms; d.taps.value = aoOn ? 34 : 18; // fewer samples on a struggling phone, but never no lens at all
+  { const q = pOut.uniforms; q.foc.value = lens.f; q.dofK.value = HALL.on ? .4 : 1; q.dz = { value: main.depthTexture }; q.dof = { value: dofT.texture }; { const d = pDof.uniforms; d.taps.value = aoOn ? 34 : 18; // fewer samples on a struggling phone, but never no lens at all
     pCopy.uniforms.t.value = main.texture; draw(pCopy, dofA); d.t.value = dofA.texture; d.dz.value = main.depthTexture; d.foc.value = lens.f; d.asp.value = main.width / main.height; draw(pDof, dofT); } }
   Object.assign(pOut.uniforms, { ao: { value: aoT.texture }, apx: { value: new THREE.Vector2(1 / aoT.width, 1 / aoT.height) }, t: { value: main.texture }, b0: { value: blurs[0][1].texture }, b1: { value: blurs[1][1].texture }, b2: { value: blurs[2][1].texture }, r: { value: rays.texture } });
   draw(pOut, null); renderer.shadowMap.autoUpdate = true;

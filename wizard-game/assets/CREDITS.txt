@@ -1,0 +1,17 @@
+Third-party material in this folder
+===================================
+
+hall_statue.data.json  (the seated colossus in the duelling hall)
+  Work:     "George Washington", marble, 1840, by Horatio Greenough (1805-1852).
+            Smithsonian American Art Museum, transfer from the U.S. Capitol, object 1910.10.3.
+  3D scan:  Smithsonian Digitization Program Office, 3D package 789cf90a-4387-4ac1-9e96-c7d6a7b9d26f
+            https://3d-api.si.edu/voyager/3d_package:789cf90a-4387-4ac1-9e96-c7d6a7b9d26f
+            file used: george-washington-greenough-statue-(1840)-20k-512-thumb.glb
+  Record:   https://americanart.si.edu/collections/search/artwork/?id=9575   (EDAN id edanmdm:saam_1910.10.3)
+  Licence:  CC0 1.0 (public domain dedication). The Smithsonian Open Access record marks the metadata, the images and the
+            3D model ("3d_voyager" media) with usage access "CC0", and lists "Restrictions & Rights: CC0".
+            Checked 2026-12-28 through https://api.si.edu/openaccess/api/v1.0/content/edanmdm:saam_1910.10.3
+            Open Access terms: https://www.si.edu/openaccess  -  no permission, fee or credit is required.
+  Changes:  geometry only (no textures): vertices welded and quantised to 16 bits, 20,000 triangles, stored as base64.
+
+Everything else named hall_*.jpg was made by the owner of this game.

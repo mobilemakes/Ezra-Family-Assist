@@ -21,6 +21,7 @@ let seaY = WATER_Y; // where the water stands right now: a flood lifts it
 // One height function drives the ground mesh, everything standing on it, and ground decals.
 // The open world (js/land.js) swaps in its own height map; everything below reads whichever is on.
 const LAND = { on: 0, N: 769, S: 2, R: 768, h: null, heap: null };
+const HALL = { on: 0, R: 27 }; // the duelling hall (js/hall.js): a flat round floor inside a ring wall
 const landU = { uHgt: { value: null }, uLnd: { value: null }, uWarm: { value: null }, uWarmK: { value: 0 } }; // uWarm: lamplight and window light lying on the world
 function landH(x, z) { const N = LAND.N, u = clamp((x + LAND.R) / LAND.S, 0, N - 1.001), v = clamp((z + LAND.R) / LAND.S, 0, N - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, h = LAND.h; return (h[k] * (1 - f) + h[k + 1] * f) * (1 - g) + (h[k + N] * (1 - f) + h[k + N + 1] * f) * g; }
 // Rubble piles up: how deep it lies on each square metre.
@@ -28,6 +29,7 @@ function heapAt(x, z) { const W = LAND.R * 2, u = clamp(x + LAND.R - .5, 0, W - 
 function groundH(x, z) {
   if (LAND.sky) { const y = LAND.sky(x, z, 6); return y === null ? landH(x, z) : y; } // standing on an island
   if (LAND.on) return landH(x, z) - craterAt(x, z) + heapAt(x, z);
+  if (HALL.on) return 0;
   const r = Math.hypot(x, z) || .001;
   let h = ((noise2(x * .06 + 9, z * .06 + 4) - .5) * 2 + (noise2(x * .21, z * .21) - .5) * .3) * smooth(7, 18, r);
   const lake = smooth(.3, .72, -z / r);
@@ -150,7 +152,7 @@ const GLSL_LAND = `uniform sampler2D uHgt,uLnd;vec2 landUV(vec2 p){return ((p+${
 function creatureMat(opt = {}) {
   const u = { uFlash: { value: 0 }, uTint: { value: new Col() }, uTintA: { value: 0 }, uDis: { value: 0 }, uDisC: { value: new Col('#ff8a3a') }, uRimK: { value: opt.rim ?? .7 }, uGlow: { value: 1 }, uRim: rimColor, uAlb: { value: albTex }, uNra: { value: nraTex }, uTile: { value: opt.tile || 1.3 }, uBump: { value: opt.bump || 1 }, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uTime: markU.uTime, ...landU, uRing: { value: new THREE.Vector4() } };
   const m = new THREE.MeshStandardMaterial({ vertexColors: !opt.block && !opt.roam, side: opt.side || THREE.FrontSide, envMapIntensity: opt.env ?? 1.05 });
-  m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}), ...(opt.roam ? { ROAM: 1 } : {}), ...(opt.block ? { BLOCK: 1 } : {}) };
+  m.defines = { ...(m.defines || {}), ...(opt.world ? { WORLD: 1 } : {}), ...(opt.ground ? { GROUND: 1 } : {}), ...(opt.roam ? { ROAM: 1 } : {}), ...(opt.block ? { BLOCK: 1 } : {}), ...(opt.dry ? { DRY: 1 } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = `varying float vGlow;varying vec3 vOP,vON,vSurf,vWP;
@@ -249,7 +251,7 @@ function creatureMat(opt = {}) {
           float ck=smoothstep(.06,.0,abs(fbm(vWP.xz*1.4+7.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.76,.86),vec3(.9,.96,1.),nn)*(1.-.3*ck),fr*.88);rgh=mix(rgh,.22+.3*nn,fr);dN*=1.-.55*fr;met*=1.-fr;
         }
         #endif
-        #ifdef WORLD
+        #if defined(WORLD)&&!defined(DRY)
         {float su=normalize(inverseTransformDirection(vNormal,viewMatrix)).y,sn=fbm(vWP.xz*.7+3.),sc=1.;
         #ifdef ROAM
         su=rn.y;sc=(1.-.52*smoothstep(.35,.85,texture2D(uLnd,landUV(vWP.xz)).b+(sn-.5)*.5))*smoothstep(-1.5,-1.,vWP.y);
@@ -282,7 +284,7 @@ function creatureMat(opt = {}) {
         if(uWarmK>0.){float wm=texture2D(uWarm,vWP.xz/${(LAND.R*2).toFixed(1)}+.5).r;if(wm>.004)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.24)*wm*uWarmK*exp(-max(0.,vWP.y-texture2D(uHgt,landUV(vWP.xz)).r)*.2)*(.75+.25*dot(normal,normalize(vViewPosition)));}
         if(uDis>0.)totalEmissiveRadiance+=uDisC*6.*(1.-smoothstep(0.,.09,dn-uDis));`);
   };
-  m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0) + (opt.roam ? 1 : 0) + (opt.block ? 1 : 0);
+  m.customProgramCacheKey = () => 'c' + (opt.world ? 1 : 0) + (opt.ground ? 1 : 0) + (opt.roam ? 1 : 0) + (opt.block ? 1 : 0) + (opt.dry ? 1 : 0);
   m.u = u;
   return m;
 }

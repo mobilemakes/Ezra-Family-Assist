@@ -16,7 +16,7 @@ function body(k, o) {
 }
 function drop3(b) { if (held === b) held = null; unsolid(b); b.gone = 1; const i = bodies.indexOf(b); if (i >= 0) bodies.splice(i, 1); }
 const unsolid = b => { if (b.solid) { const i = solids.indexOf(b.solid); if (i >= 0) solids.splice(i, 1); b.solid = null; } };
-const floorAt = (x, z) => groundH(x, z) + (!LAND.on && x * x + z * z < 60 ? .15 : 0);
+const floorAt = (x, z) => groundH(x, z) + (!LAND.on && !HALL.on && x * x + z * z < 60 ? .15 : 0);
 function prop(type, x, z, o) { const g = { type, x, z, y: groundH(x, z), r: .8, h: 3, hp: 60, parts: [], ...o }; g.max = g.hp; if (g.block) { g.solid = { x, z, r: g.block }; solids.push(g.solid); } for (const b of g.parts) b.prop = g; props.push(g); return g; }
 
 // ---- shapes
@@ -127,7 +127,7 @@ const leaf = g => P(v3(g.x + rand(-1, 1) * g.crown, g.y + g.h * rand(.4, .9), g.
 // ---- fire that spreads, water that conducts
 function ignite(g) { if (g.type === 'pit') { g.lit = 1; return; } if (g.fire > 0 || g.charred || markAt(g.x, g.z, 2) > .5) return; g.fire = 9; fires.push(g); }
 let creeping = 0;
-function creep(x, z, n) { if (n < 1 || creeping > 26) return; for (let i = 0; i < 2; i++) { creeping++; later(() => { creeping--; const a = rand(TAU), X = x + Math.cos(a) * rand(1.2, 2.6), Z = z + Math.sin(a) * rand(1.2, 2.6); if (!LAND.on && Math.hypot(X, Z) < 8.6 || markAt(X, Z, 0) > .5 || markAt(X, Z, 2) > .3 || markAt(X, Z, 1) > .3 || groundH(X, Z) < -.9) return; mark('fire', X, Z, 1.1); puff('fire', v3(X, groundH(X, Z) + .2, Z), 7, 1.5, { spread: .5 }); for (const g of props) if (g.type === 'tree' && !g.dead && Math.hypot(g.x - X, g.z - Z) < 1.8) ignite(g); if (LAND.on) hitBlocks(v3(X, groundH(X, Z) + .5, Z), .9, 'fire', 0); creep(X, Z, n - 1); }, rand(500, 1100)); } }
+function creep(x, z, n) { if (n < 1 || creeping > 26) return; for (let i = 0; i < 2; i++) { creeping++; later(() => { creeping--; const a = rand(TAU), X = x + Math.cos(a) * rand(1.2, 2.6), Z = z + Math.sin(a) * rand(1.2, 2.6); if (HALL.on || !LAND.on && Math.hypot(X, Z) < 8.6 || markAt(X, Z, 0) > .5 || markAt(X, Z, 2) > .3 || markAt(X, Z, 1) > .3 || groundH(X, Z) < -.9) return; mark('fire', X, Z, 1.1); puff('fire', v3(X, groundH(X, Z) + .2, Z), 7, 1.5, { spread: .5 }); for (const g of props) if (g.type === 'tree' && !g.dead && Math.hypot(g.x - X, g.z - Z) < 1.8) ignite(g); if (LAND.on) hitBlocks(v3(X, groundH(X, Z) + .5, Z), .9, 'fire', 0); creep(X, Z, n - 1); }, rand(500, 1100)); } }
 let lastArc = -9;
 function conduct(p) { // lightning runs through standing water to everything in it
   if (time.value - lastArc < .25 || markAt(p.x, p.z, 2) < .35) return; lastArc = time.value; const g = v3(p.x, groundH(p.x, p.z) + .15, p.z); for (let i = 0; i < 5; i++) { const a = rand(TAU), x = p.x + Math.cos(a) * rand(2, 5), z = p.z + Math.sin(a) * rand(2, 5); if (markAt(x, z, 2) > .35) lightning(g, v3(x, groundH(x, z) + .1, z), 'storm', .025, .3); }
@@ -193,6 +193,7 @@ function stepWorld(dt, raw) {
 function drag(z, k, dt) { for (const b of bodies) if (!b.fixed && b !== held && b.r < 1.3) { const dx = z.x - b.p.x, dz = z.z - b.p.z, L = Math.hypot(dx, dz) || 1; if (L < z.r * 1.7) { b.awake = 1; b.still = 0; unsolid(b); const m = k * 3.2 * dt / Math.max(.5, b.r); b.v.x += (dx / L + dz / L * .8) * m; b.v.z += (dz / L - dx / L * .8) * m; b.v.y += (z.twist > 4 ? 30 : 12) * dt * (b.p.y < groundH(b.p.x, b.p.z) + (z.twist || 1) ? 1 : 0); b.w.set(rand(-3, 3), 4, rand(-3, 3)); } } }
 // Put everything back for a new run.
 function restoreWorld() {
+  if (HALL.on) return hallMend();
   if (airs.length || props.some(g => g.air)) rootsBack();
   held = null; MARK.data.fill(0); markN = 0; markTex.needsUpdate = true; embers.length = fires.length = 0;
   for (let i = bodies.length - 1; i >= 0; i--) { const b = bodies[i]; unsolid(b); if (b.chip) { b.gone = 1; show3(b); bodies.splice(i, 1); } } for (const k of [...CH.stone, ...CH.wood, props.find(g => g.stump).stump]) { k.n = 0; k.use.length = 0; }
