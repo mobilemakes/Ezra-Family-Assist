@@ -67,7 +67,7 @@ jobs:
         with: { name: pictures, path: app/build/pictures, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: inputs.testflight
-        with: { name: archive, path: app/build/archive.tgz, retention-days: 1 }
+        with: { name: archive, path: app/build/archive.tgz, retention-days: 3 }
   testflight:
     if: inputs.testflight && github.ref == 'refs/heads/main'
     needs: build
