@@ -27,7 +27,7 @@ function stepShots(dt) {
     if (s.foe) {
       const d = player.pos.clone().add(v3(0, -.5, 0)).distanceTo(s.pos);
       if (player.fx.dome && d < 3.2) { if (player.fx.dome.reflect && s.by && !s.by.dead) { s.foe = 0; s.vel = mid(s.by).sub(s.pos).setLength(s.speed * 1.5); s.dmg *= 2; s.t = 0; s.speed *= 1.5; s.home = 6; s.to = s.by; } else end = 1; puff('light', s.pos, 8, 3); }
-      else if (d < .75) { if (s.by?.K.duel) sting(s.sch, s.dmg, s.by); else hurtPlayer(s.dmg, s.by); end = 1; }
+      else if (d < .75) { if (s.by?.K.duel) sting(s.sch, s.dmg, s.by); else hurtPlayer(s.dmg, s.by, s.sch); end = 1; }
       else for (const a of LAND.on ? [...allies, ...folk] : allies) if (!a.fly && Math.hypot(a.x - s.pos.x, a.z - s.pos.z) < .9 && s.pos.y < g + 3) { a.hp -= s.dmg; if (a.folk) a.ouch = .35; end = 1; break; }
       for (const w of walls) if (inWall(w, s.pos, .5)) end = 1; if (!end && clash(s)) end = 1;
     } else for (const e of foes) if (!e.dead && !s.seen.has(e) && mid(e).distanceTo(s.pos) < e.K.h * .42 * e.size + s.r + .15) {
