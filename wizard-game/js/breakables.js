@@ -16,7 +16,7 @@ function body(k, o) {
 }
 function drop3(b) { if (held === b) held = null; unsolid(b); b.gone = 1; const i = bodies.indexOf(b); if (i >= 0) bodies.splice(i, 1); }
 const unsolid = b => { if (b.solid) { const i = solids.indexOf(b.solid); if (i >= 0) solids.splice(i, 1); b.solid = null; } };
-const floorAt = (x, z) => groundH(x, z) + (!LAND.on && !HALL.on && x * x + z * z < 60 ? .15 : 0);
+const floorAt = (x, z) => HALL.on ? hallFloorAt(x, z) : groundH(x, z) + (!LAND.on && x * x + z * z < 60 ? .15 : 0);
 function prop(type, x, z, o) { const g = { type, x, z, y: groundH(x, z), r: .8, h: 3, hp: 60, parts: [], ...o }; g.max = g.hp; if (g.block) { g.solid = { x, z, r: g.block }; solids.push(g.solid); } for (const b of g.parts) b.prop = g; props.push(g); return g; }
 
 // ---- shapes
@@ -107,7 +107,7 @@ function strike(p, r, sch, dmg = 0, o = {}) {
   const push = (o.push || 0) * .5 + (dmg > 5 ? 2 + r * .8 : 0), lift = (o.lift || 0) * .7; if (push + lift > 1) for (const b of bodies) if (!b.fixed && b !== held) { const dx = b.p.x - p.x, dz = b.p.z - p.z, D = Math.hypot(dx, dz); if (D < r + b.r) { const k = (1 - .5 * D / (r + b.r)) / Math.max(.6, b.r * 1.3), n = push * k / (D || 1); if (b.box && Math.abs(b.p.y - (p.y ?? y)) > r + 1.5) continue; wake(b, dx * n, push * k * .7 + lift * k, dz * n); } }
 }
 function hitProp(g, dmg, from, sch) {
-  dmg *= (TOUGH[sch] || 1) * (g.type === 'tree' && (sch === 'air' || sch === 'fire') ? 1.4 : 1); if (dmg <= 0) return; g.hp -= dmg; const wood = g.type === 'tree', q = v3(g.x, clamp(from.y || g.y + 1, g.y + .3, g.y + g.h), g.z);
+  dmg *= (TOUGH[sch] || 1) * (g.type === 'tree' && (sch === 'air' || sch === 'fire') ? 1.4 : 1); if (dmg <= 0) return; g.hp -= dmg; if (g.hall) return hallHit(g, dmg, from, sch); const wood = g.type === 'tree', q = v3(g.x, clamp(from.y || g.y + 1, g.y + .3, g.y + g.h), g.z);
   if (g.flat) { if (g.hp > 0 && g.hp < g.max * .6) { const b = g.parts[0]; b.q.multiply(tmpQ.setFromEuler(new THREE.Euler(rand(-.05, .05), rand(-.04, .04), rand(-.05, .05)))); b.p.y = b.home.p.y - rand(.02, .07); show3(b); } }
   else if (g.hp > 0 && dmg > 5) { const a = Math.atan2(from.x - g.x, from.z - g.z); q.x += Math.sin(a) * g.r * .8; q.z += Math.cos(a) * g.r * .8; chunks(q, 2, wood ? .22 : .16, wood ? 'wood' : 'stone', wood ? ['#6b5238', '#4d3a28'] : STONE, { x: g.x, z: g.z }, 3); smoke(q, 1, DUST, .5, .7); if (wood) for (let i = 0; i < 8; i++) leaf(g); }
   if ((g.type === 'pillar' || g.type === 'gate') && g.hp > 0) { const keep = Math.ceil(g.parts.length * (g.type === 'gate' ? 1 : .35 + .65 * g.hp / g.max)); while (g.parts.filter(b => b.fixed).length > keep) loosen([...g.parts].reverse().find(b => b.fixed), from, 3); const n = g.parts.filter(b => b.fixed); g.h = n.at(-1).p.y - g.y + .5; }

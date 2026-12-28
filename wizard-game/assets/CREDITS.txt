@@ -1,7 +1,7 @@
 Third-party material in this folder
 ===================================
 
-hall_statue.data.json  (the seated colossus in the duelling hall)
+hall_statue.data.json  (the four seated colossi of the duelling hall: one scan, used four times, twice mirrored)
   Work:     "George Washington", marble, 1840, by Horatio Greenough (1805-1852).
             Smithsonian American Art Museum, transfer from the U.S. Capitol, object 1910.10.3.
   3D scan:  Smithsonian Digitization Program Office, 3D package 789cf90a-4387-4ac1-9e96-c7d6a7b9d26f
@@ -13,5 +13,11 @@ hall_statue.data.json  (the seated colossus in the duelling hall)
             Checked 2026-12-28 through https://api.si.edu/openaccess/api/v1.0/content/edanmdm:saam_1910.10.3
             Open Access terms: https://www.si.edu/openaccess  -  no permission, fee or credit is required.
   Changes:  geometry only (no textures): vertices welded and quantised to 16 bits, 20,000 triangles, stored as base64.
+            In the game (js/hall.js) the figure is scaled up to a colossus, turned to face along +z, mirrored for two of the four,
+            and cut into sixteen blocks so that it can be broken. What makes each one a different god is not part of the scan and is
+            not third-party: the beards, hair, laurel, helmet and crest, crowns, golden mask, thunderbolt, spear, shield, trident and
+            sun are plain shapes built in code by this game.
+  Not used: other scans were looked at on 2026-12-28 (Smithsonian 3D API). None was taken: nothing else there was a god-like figure
+            whose CC0 status could be confirmed that day (the Open Access API was rate-limited), so only this one scan ships.
 
 Everything else named hall_*.jpg was made by the owner of this game.

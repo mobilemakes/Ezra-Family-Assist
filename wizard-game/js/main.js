@@ -357,7 +357,7 @@ function tick(raw) {
   if (story.on) stepStory(raw);
   if (playing) {
     castT -= raw; p.mana = Math.min(p.maxMana, p.mana + p.regen * dt * (p.fx.cold ? .4 : 1)); for (const k in p.fx) if ((p.fx[k].t -= dt) <= 0) { delete p.fx[k]; }
-    if (target && !target.dead && ![...touch.values()].some(q => q.mode === 'look')) { const m = mid(target), dx = m.x - p.pos.x, dz = m.z - p.pos.z, k = 1 - Math.exp(-raw * 5); yaw += angDiff(Math.atan2(-dx, -dz), yaw) * k; pitch += (clamp(Math.atan2(m.y - p.pos.y, Math.hypot(dx, dz)) - .03, -.7, .7) - pitch) * k; }
+    if (target && !target.dead && ![...touch.values()].some(q => q.mode === 'look')) { const m = mid(target), dx = m.x - p.pos.x, dz = m.z - p.pos.z, k = 1 - Math.exp(-raw * 5); yaw += angDiff(Math.atan2(-dx, -dz), yaw) * k; pitch += (clamp(Math.atan2(m.y - p.pos.y, Math.hypot(dx, dz)) + (HALL.on ? .07 : -.03), -.7, .7) - pitch) * k; }
     if (keys.ArrowLeft) yaw += raw * 2.2; if (keys.ArrowRight) yaw -= raw * 2.2; if (keys.ArrowUp) pitch = Math.min(1.1, pitch + raw * 1.4); if (keys.ArrowDown) pitch = Math.max(-.9, pitch - raw * 1.4);
     if (game.roam) roamMove(dt, raw, moveVec(), p.speed * (p.fx.haste ? 1.55 : 1)); else if (roam.air) airMove(dt, raw, moveVec()); else {
     const m = moveVec(), sp = p.speed * (p.fx.haste ? 1.55 : 1), sy = Math.sin(yaw), cy = Math.cos(yaw); p.vx = lerp(p.vx || 0, (m[0] * cy + m[1] * sy) * sp, Math.min(1, dt * 11)); p.vz = lerp(p.vz || 0, (-m[0] * sy + m[1] * cy) * sp, Math.min(1, dt * 11));
