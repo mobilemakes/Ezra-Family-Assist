@@ -318,7 +318,7 @@ function sagaGoals() { // [name, where, colour], the first is the most pressing
   if (v.mode === 'stars') { for (const t of starsOf(v.set)) l.push([t.n, v3(t.x, siteOf(t) + 3.4, t.z), '#ffd060']); l.sort((a, b) => a[1].distanceTo(player.pos) - b[1].distanceTo(player.pos)); return l.slice(0, 2); }
   if (v.mode === 'sky') { if (ringOn()) l.push(['Golden ring', saga.trail[saga.ring], '#ffd060']); else { const c = v.isles.length, I = c < 4 ? v.calm > c && ISLES[c] : v.up && PEAK; if (I) l.push([I.n, v3(I.x, I.y + 4, I.z), '#ffd060']); } } return l;
 }
-const sagaMarks = () => sagaGoals().map(([n, p, col]) => ({ n, x: p.x, z: p.z, r: 0, col }));
+let sagaMarks = () => sagaGoals().map(([n, p, col]) => ({ n, x: p.x, z: p.z, r: 0, col }));
 function pointers(W, H) { // an arrow to the next thing, wherever it is, and a small mark on it when it is in view
   if (story.on || roam.act || bannerT > 0 && !roam.fly) return; ox.textAlign = 'center'; for (const [n, p, col, F] of sagaGoals()) { const d = p.distanceTo(player.pos); if (d < (n === 'Golden ring' ? 9 : n === 'Lamb' || saga.v.mode === 'stars' ? 7 : 34) || F && raid.siege === F) continue; const s = screenOf(p); ox.save(); ox.fillStyle = col; ox.strokeStyle = 'rgba(6,18,30,.7)'; ox.lineWidth = 3;
     if (s.front && Math.abs(s.nx) < .9 && Math.abs(s.ny) < .86) { const y = s.y - (n === 'Golden ring' ? 0 : 16), r = 7; ox.beginPath(); ox.moveTo(s.x, y - r); ox.lineTo(s.x + r, y); ox.lineTo(s.x, y + r); ox.lineTo(s.x - r, y); ox.closePath(); ox.stroke(); ox.fill(); ox.font = '600 16px "Mountains of Christmas",Georgia,serif'; const t = F ? `${Math.round(d / 5) * 5} m, fire ${Math.ceil(F.hp)}%` : `${Math.round(d / 5) * 5} m`; ox.strokeText(t, s.x, y + 24); ox.fillText(t, s.x, y + 24); }
