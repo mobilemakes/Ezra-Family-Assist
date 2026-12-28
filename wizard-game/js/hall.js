@@ -192,7 +192,7 @@ function hallHit(g, dmg, from, sch) {
 // cracks, its runes go out and it tips in its bed; a stone broken out is gone, and its pieces fly as rubble (hallFloorHit). Under the stones
 // lies a bed of earth and broken footing, a second shape that is only drawn once something is broken: where a stone is out it is dug down,
 // deeper for a heavier blow, never past .6 m, and what walks or rolls there goes down into the hole with it (hallDip).
-const HALL_FR = 28.38, HALL_FN = 128, HALL_FS = 58 / (HALL_FN - 1), HALL_FC = ['#8d877b', '#7c766b', '#9a9386', '#6f6a61'];
+const HALL_FR = 28.38, HALL_FN = 160, HALL_FS = 58 / (HALL_FN - 1), HALL_FC = ['#8d877b', '#7c766b', '#9a9386', '#6f6a61'];
 function hallFloor(g) {
   const RN = 19, W = HALL_FR / RN, rad = (k, a) => k === 0 ? 0 : k === RN ? HALL_FR : k * W + .13 * Math.sin(a * 7 + k * 2.4) + .09 * Math.sin(a * 13 + k * 5.1), pt = (k, a) => { const r = rad(k, a); return [Math.sin(a) * r, Math.cos(a) * r]; }, E = [], base = [];
   let n = 0; for (let k = 0; k < RN; k++) { const m = k ? Math.round(TAU * (k + .5) * W / 1.6) : 5, off = hash2(k, 1.7), e = []; for (let j = 0; j < m; j++) e.push((j + off + (hash2(k * 3.1, j + 9) - .5) * .3) / m * TAU % TAU); e.sort((a, b) => a - b); E.push(e); base.push(n); n += m; }
@@ -202,7 +202,7 @@ function hallFloor(g) {
   for (let k = 0; k < RN; k++) { const e = E[k], m = e.length, uni = q => [...(q > 0 ? E[q - 1] : []), ...(q < RN ? E[q] : [])]; for (let j = 0; j < m; j++) { const a0 = e[j], span = ((e[(j + 1) % m] - a0) % TAU + TAU) % TAU, o = a => ((a - a0) % TAU + TAU) % TAU, edge = q => q === 0 ? [[0, 0]] : uni(q).filter(a => o(a) <= span + 1e-9).sort((a, b) => o(a) - o(b)).map(a => pt(q, a)), P = [...edge(k), ...edge(k + 1).reverse()], id = base[k] + j;
       let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } x /= P.length; z /= P.length; cx[id] = x; cz[id] = z;
       P.forEach((p, i) => { const q = P[(i + 1) % P.length], up = (p[1] - z) * (q[0] - x) - (p[0] - x) * (q[1] - z) > 0, [b, c] = up ? [p, q] : [q, p]; put(x, 0, z, 0, 1, 0, id, 1, x, z); put(b[0], 0, b[1], 0, 1, 0, id, 0, x, z); put(c[0], 0, c[1], 0, 1, 0, id, 0, x, z); wall(p, q, x, z, -.28, 0, id, x, z); }); } }
-  for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, q = (r, t) => [Math.sin(t) * r, Math.cos(t) * r], p0 = q(28.2, a), p1 = q(28.2, b), p2 = q(29.9, b), p3 = q(29.9, a); for (const p of [p0, p1, p2, p0, p2, p3]) put(p[0], -.012, p[1], 0, 1, 0, n, .5, 0, 0); wall(p0, p1, p0[0] * 2, p0[1] * 2, -.7, -.012, n, 0, 0); } /* under the ring wall the floor is one piece, and stands */
+  for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, q = (r, t) => [Math.sin(t) * r, Math.cos(t) * r], p0 = q(28.2, a), p1 = q(28.2, b), p2 = q(29.9, b), p3 = q(29.9, a); for (const p of [p0, p1, p2, p0, p2, p3]) put(p[0], -.012, p[1], 0, 1, 0, n, .5, 0, 0); wall(p0, p1, p0[0] * 2, p0[1] * 2, -1.9, -.012, n, 0, 0); } /* under the ring wall the floor is one piece, and stands */
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(Uu, 2)); ge.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); ge.setAttribute('aE', new THREE.Float32BufferAttribute(Ee, 1));
   const data = new Uint8Array(64 * 64 * 4), tex = new THREE.DataTexture(data, 64, 64); tex.needsUpdate = true;
   const fm = new THREE.MeshStandardMaterial({ map: hallTex('floor'), roughness: .6, metalness: 0, envMapIntensity: .8 });
@@ -226,16 +226,19 @@ function hallFloor(g) {
     if (i < N - 1 && j < N - 1 && Math.hypot(x + HALL_FS / 2, z + HALL_FS / 2) < 28.7) I.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); }
   const sg = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(sp, 3); pos.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('position', pos); const ao = new THREE.BufferAttribute(new Float32Array(N * N).fill(1), 1); ao.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aO', ao); sg.setIndex(I);
   const sm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .96, metalness: 0, flatShading: true, envMapIntensity: .15 });
-  sm.onBeforeCompile = s => { Object.assign(s.uniforms, { uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uAlb: { value: albTex } });
-    s.vertexShader = 'varying vec3 vWP;varying float vAo;attribute float aO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vAo=aO;');
-    s.fragmentShader = 'varying vec3 vWP;varying float vAo;uniform highp sampler2DArray uAlb;\n' + GLSL_NOISE + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `{float nn=fbm(vWP.xz*.8),st=smoothstep(.42,.6,fbm(vWP.xz*1.9+40.)),dp=clamp((-vWP.y-.2)/.4,0.,1.);
-      vec3 so=texture(uAlb,vec3(vWP.xz*.42,5.)).rgb*vec3(1.,.8,.58),ro=texture(uAlb,vec3(vWP.xz*.3,13.)).rgb*vec3(1.1,1.,.86),c=mix(so,ro,st)*1.9*mix(.7,1.15,nn);
-      c*=mix(1.,.6,dp)*(1.-.75*smoothstep(.1,.9,vAo));vec4 mk=markAt(vWP.xz);c*=mix(1.,.2,smoothstep(.12,.55,mk.r+(nn-.5)*.4));c=mix(c,vec3(.6,.72,.8),smoothstep(.15,.6,mk.g)*.6);diffuseColor.rgb=c;}`).replace('#include <opaque_fragment>', 'outgoingLight=totalDiffuse+totalSpecular*.1;\n#include <opaque_fragment>'); }; sm.customProgramCacheKey = () => 'hallbed';
+  sm.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: time, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uAlb: { value: albTex } });
+    s.vertexShader = 'varying vec3 vWP;varying float vAo;attribute float aO;\n' + GLSL_MARK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y-=markAt(position.xz).a*' + MARK.D.toFixed(2) + '*(1.-aO);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vAo=aO;'); /* craters: the same depths the open ground keeps (crater, js/breakables.js), wherever the stones are gone */
+    s.fragmentShader = 'varying vec3 vWP;varying float vAo;uniform highp sampler2DArray uAlb;uniform float uTime;vec4 hMk;\n' + GLSL_NOISE + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `{vec2 q=vWP.xz+vWP.y*vec2(.6,.45);float nn=fbm(q*.8),dp=-vWP.y+(nn-.5)*.3,k1=smoothstep(.4,.62,dp),k2=smoothstep(.95,1.3,dp),bl=smoothstep(.42,.6,fbm(q*1.9+40.));
+      vec3 fo=texture(uAlb,vec3(q*.5,0.)).rgb*vec3(1.25,1.2,1.1)*mix(.75,1.25,bl),so=texture(uAlb,vec3(q*.42,5.)).rgb*vec3(1.,.78,.55),ro=texture(uAlb,vec3(q*.3,13.)).rgb*vec3(.9,.86,.8),c=mix(mix(fo,so,k1),mix(so,ro,.35+.65*bl),k2)*1.9*mix(.7,1.15,nn); /* broken footing, then earth, then rock */
+      c*=mix(1.,.42,clamp((dp-.25)/1.2,0.,1.))*(1.-.7*smoothstep(.1,.9,vAo));hMk=markAt(vWP.xz);c*=mix(1.,.2,smoothstep(.12,.55,hMk.r+(nn-.5)*.4));c=mix(c,vec3(.6,.72,.8),smoothstep(.15,.6,hMk.g)*.6);diffuseColor.rgb=c;}`)
+      .replace('#include <emissivemap_fragment>', '{float eb=smoothstep(.76,.97,hMk.r)*smoothstep(.45,.7,vn(vWP.xz*3.1+vec2(0.,uTime*.25)));totalEmissiveRadiance+=vec3(1.6,.42,.06)*eb*(.7+.3*sin(uTime*5.+vWP.x*7.+vWP.z*5.))*(1.-vAo);}') /* embers, while the burn is fresh */
+      .replace('#include <opaque_fragment>', 'outgoingLight=totalDiffuse+totalSpecular*.1+totalEmissiveRadiance;\n#include <opaque_fragment>'); }; sm.customProgramCacheKey = () => 'hallbed';
   const sub = new THREE.Mesh(sg, sm); sub.receiveShadow = true; sub.frustumCulled = false; sub.visible = false; g.add(sub);
   HALL.fl = { n, cx, cz, hp: new Float32Array(n), max: Float32Array.from({ length: n }, (_, i) => 22 + 10 * hash2(i, 3.3)), out: new Uint8Array(n), dep: new Float32Array(n), data, tex, nt, pos, ao, sub, w: new Float32Array(N * N), wr: new Float32Array(N * N), nb: 0, kS: null }; HALL.fl.hp.set(HALL.fl.max);
 }
-// How far below the floor you stand here: nothing, until the stones are broken out.
-function hallDip(x, z) { const F = HALL.fl; if (!F || !F.nb) return 0; const N = HALL_FN, u = (x + 29) / HALL_FS, v = (z + 29) / HALL_FS; if (!(u >= 0 && v >= 0 && u < N - 1 && v < N - 1)) return 0; const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, W = F.w; return (W[k] * (1 - f) + W[k + 1] * f) * (1 - g) + (W[k + N] * (1 - f) + W[k + N + 1] * f) * g; }
+// How far below the floor you stand here: nothing, until the stones are broken out; then the bed under them, and under that whatever craters have been dug
+// (the same record of craters the open ground keeps: 1.6 m of depth in the alpha of the marks, never deeper than about a metre).
+function hallDip(x, z) { const F = HALL.fl; if (!F || !F.nb) return 0; const N = HALL_FN, u = (x + 29) / HALL_FS, v = (z + 29) / HALL_FS; if (!(u >= 0 && v >= 0 && u < N - 1 && v < N - 1)) return 0; const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, W = F.w, A = F.ao.array, c = markAt(x, z, 3); return (W[k] * (1 - f) + W[k + 1] * f) * (1 - g) + (W[k + N] * (1 - f) + W[k + N + 1] * f) * g - (c ? c * MARK.D * (1 - ((A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + N] * (1 - f) + A[k + N + 1] * f) * g)) : 0); }
 HALL.dip = hallDip;
 // The bed is dug again wherever stones have just gone, and the height you walk at is taken from it, smoothed, so that you step down into a hole and not off a cliff.
 function hallFloorGrid(x0, z0, x1, z1) {
@@ -254,12 +257,24 @@ function hallFloorHit(p, r, sch, dmg) {
   for (let i = 0; i < F.n; i++) { const dx = F.cx[i] - px, dz = F.cz[i] - pz, q = (dx * dx + dz * dz + py * py) / R2; if (q >= 1) continue; const d = d0 * (1 - .8 * q);
     if (F.out[i]) { if (d > 12 && F.dep[i] < .55) { F.dep[i] = Math.min(.56, F.dep[i] + d * .0012); deep = 1; } continue; }
     F.hp[i] -= d; ch = 1; if (F.hp[i] <= 0) { F.out[i] = 1; F.nb++; D[i * 4 + 1] = 255; F.dep[i] = clamp(.24 + .0035 * d + .1 * hash2(i, 5.1), .24, .56); list.push(i); } else { const c = 1.25 * (1 - F.hp[i] / F.max[i]); if (c > .1) D[i * 4] = Math.min(255, c * 255); } }
-  if (!ch && !deep) return; F.tex.needsUpdate = true; const n = list.length, pw = 2 + Math.min(7, d0 * .07); if (n || deep) hallFloorGrid(px - R - 1.6, pz - R - 1.6, px + R + 1.6, pz + R + 1.6);
+  if (ch || deep) hallFloorSpill(list, px, pz, R, d0, deep);
+}
+// Stones have just gone: dig the bed where they lay, and throw some of them.
+function hallFloorSpill(list, px, pz, R, d0, deep) {
+  const F = HALL.fl; F.tex.needsUpdate = true; const n = list.length, pw = 2 + Math.min(7, d0 * .07); if (n || deep) hallFloorGrid(px - R - 1.6, pz - R - 1.6, px + R + 1.6, pz + R + 1.6);
   for (let j = 0, m = Math.min(n, 9); j < m; j++) { const i = list[j * n / m | 0], x = F.cx[i], z = F.cz[i], dx = x - px, dz = z - pz, L = Math.hypot(dx, dz) || 1;
     for (let u = 0; u < 2; u++) { const s = rand(.42, .72), kk = F.kS[(i + u) % 2], b = body((kk.m.visible = true, kk), { x: x + rand(-.4, .4), y: .12, z: z + rand(-.4, .4), ry: rand(TAU), rx: rand(-.3, .3), s: [s, rand(.15, .21), s * rand(.7, 1)], r: .13, c: pick(HALL_FC), chip: 1 }); b.flr = 1; wake(b, dx / L * pw * rand(.3, 1) + rand(-1, 1), pw * rand(.6, 1.3), dz / L * pw * rand(.3, 1) + rand(-1, 1)); }
     if (j < 5) smoke(hallW.set(x, .1, z), 1, DUST, 1.3, 1); }
   const L = Math.hypot(px, pz), k = L > 27 ? 27 / L : 1; hallW.set(px * k, .15, pz * k); if (n) { chunks(hallW, Math.min(8, 2 + n), .2, 'stone', HALL_FC, null, 3 + Math.min(5, d0 * .05)); sfx('stone', Math.min(.7, .25 + n * .05), hallW); } else if (d0 > 6) chunks(hallW, 1, .1, 'stone', HALL_FC, null, 3);
   if (n >= 10) { shake(.2); if (time.value - (F.ooh ?? -9) > 3) { F.ooh = time.value; hallCheer(.8, hallW, 0, 'ooh'); } }
+}
+// A crater has just been dug (crater, js/breakables.js, the same call and the same depths as on the open ground). No stone stays over a crater:
+// every flagstone it reaches is broken out, and those round its rim are cracked and tipped.
+function hallCrater(x, z, r) {
+  const F = HALL.fl; if (!F || !F.kS) return; const R = r * 1.3 + 1, D = F.data, list = []; let ch = 0;
+  for (let i = 0; i < F.n; i++) { const cx = F.cx[i], cz = F.cz[i], dx = cx - x, dz = cz - z, q = dx * dx + dz * dz; if (q > R * R || F.out[i]) continue; const c = Math.max(markAt(cx, cz, 3), markAt(cx + .5, cz, 3), markAt(cx - .5, cz, 3), markAt(cx, cz + .5, 3), markAt(cx, cz - .5, 3)) * MARK.D;
+    if (c > .07) { F.out[i] = 1; F.nb++; F.hp[i] = 0; D[i * 4 + 1] = 255; F.dep[i] = .24 + .1 * hash2(i, 5.1); list.push(i); ch = 1; } else if (q < R * R * .8) { const k = Math.min(255, 150 + 90 * hash2(i, 2.2)); if (D[i * 4] < k) { D[i * 4] = k; F.hp[i] = Math.min(F.hp[i], F.max[i] * .35); ch = 1; } } }
+  if (ch) hallFloorSpill(list, x, z, R, 60, 0); else hallFloorGrid(x, z, x, z); /* the bed is drawn from now on, even if nothing new broke */
 }
 function hallFloorMend() { const F = HALL.fl; if (!F) return; F.hp.set(F.max); F.out.fill(0); F.dep.fill(0); F.data.fill(0); F.tex.needsUpdate = true; F.nb = 0; F.w.fill(0); F.wr.fill(0); const a = F.pos.array; for (let k = 1; k < a.length; k += 3) a[k] = -.21; F.pos.needsUpdate = true; F.ao.array.fill(1); F.ao.needsUpdate = true; F.sub.visible = false; for (const k of F.kS || []) { k.n = 0; k.use.length = 0; k.m.visible = false; } }
 

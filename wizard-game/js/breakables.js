@@ -95,7 +95,7 @@ function mark(sch, x, z, r, k = 1) {
   else if (sch === 'water') stamp(x, z, r * 1.1, (d, i, a) => { up8(d, i + 2, a * k * 235); if (d[i] > 180) d[i] = 180; d[i] *= 1 - .12 * a; });
   else if (sch === 'light' || sch === 'summon') stamp(x, z, r, (d, i, a) => { d[i] *= 1 - .6 * a; d[i + 1] *= 1 - .4 * a; }); // new growth
 }
-function crater(x, z, r, depth) { stamp(x, z, r, (d, i, a, X, Z) => { const e = LAND.on ? 1 : smooth(8.6, 10.2, Math.hypot(X, Z)); d[i + 3] = Math.min(165, d[i + 3] + a * a * e * depth / MARK.D * 255); }); }
+function crater(x, z, r, depth) { stamp(x, z, r, (d, i, a, X, Z) => { const e = LAND.on ? 1 : HALL.on ? smooth(28.5, 27.6, Math.hypot(X, Z)) : smooth(8.6, 10.2, Math.hypot(X, Z)); d[i + 3] = Math.min(165, d[i + 3] + a * a * e * depth / MARK.D * 255); }); if (HALL.on) hallCrater(x, z, r); } // in the hall the floor is torn out over it (js/hall.js)
 
 // ---- damage. Every spell that touches the ground or a prop ends up here.
 const TOUGH = { earth: 1.5, storm: 1.2, fire: .8, water: .7, air: .8, ice: .8, light: .6, shadow: .9, summon: .8, alter: .5 };
