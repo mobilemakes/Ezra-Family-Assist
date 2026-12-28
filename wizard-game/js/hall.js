@@ -1,10 +1,11 @@
 // The Grand Hall: a deep marble bowl under a full moon, where duels are fought, and four seated gods look down into it.
 // Real: the rune floor, the high ring wall with its braziers and banners, the stepped tiers and everyone standing on them, the columns and
-// cornice of the arcade, the face of the great arch and the colonnade behind it, and the colossi. Everything of cut stone can be broken (js/breakables.js).
+// cornice of the arcade, the face of the great arch and the colonnade behind it, and the colossi. Everything of cut stone can be broken (js/breakables.js):
+// the ring wall, its piers and braziers, the banners, the tall pylons, the gods, and the floor itself, flagstone by flagstone (hallFloor, hallFloorHit).
 // Beyond the great arch a real colonnade runs back into the night: hundreds of columns, its own braziers, and mist at the far end of it.
 // Pictures (the owner's own paintings, assets/hall_*.jpg): the arcade wall in shadow behind its columns, more of the crowd in the shadow of
 // each step, and the night sky. The seated colossus is a public-domain scan (assets/CREDITS.txt).
-// The crowd's voice is made here from filtered noise (hallRoar, hallBed): there are no recordings of it.
+// The crowd's voice is recorded (assets/sfx/crowd*.mp3, see hallVoice and hallHum). Nothing here is made from noise.
 Object.assign(HALL, { g: null, set: { props: [], bodies: [], solids: [] }, own: null, hid: [], GATE: .25, WH: 6, WALK: 4.9, TER: 6.5, cheer: { value: 0 }, cheerP: { value: v3() }, hit: 0, folk: [], fogWas: [45, 430], t: 0, img: {}, scan: null, segs: [], gods: [], braz: [], burn: [], fires: [], ch: { value: [new THREE.Vector4(0, 0, -99, 0), new THREE.Vector4(0, 0, -99, 0)] }, bz: { value: new Float32Array(17).fill(1) }, ck: 0, cd: 0, greet: 0, idle: 4, hp: 0, eh: 0, casts: 0 });
 for (const n of ['floor', 'sky', 'arcade', 'crowd']) { const i = HALL.img[n] = new Image(); i.src = `assets/hall_${n}.jpg`; } // fetched behind the menu, so the first duel does not wait
 fetch('assets/hall_statue.data.json').then(r => r.json()).then(d => { HALL.scan = d; hallGods(); }).catch(() => 0);
@@ -13,7 +14,7 @@ const HALL_ARCS = [[.66, 1.74], [2.26, TAU - 2.26], [TAU - 1.74, TAU - .66]], HA
 const hallSeg = d => ((Math.floor((d + Math.PI) / TAU * 48) % 48) + 48) % 48;
 function hallKeep(e, r) { if (r) for (const s of solids) { const dx = e.x - s.x, dz = e.z - s.z, L = Math.hypot(dx, dz) || .01; if (L < s.r + r) { e.x = s.x + dx / L * (s.r + r); e.z = s.z + dz / L * (s.r + r); } } const L = Math.hypot(e.x, e.z), R = HALL.R - r; if (L > R) { e.x *= R / L; e.z *= R / L; } }
 // How high the ground stands behind the ring wall: the walk, the steps of the tiers, the terraces of the gods.
-function hallFloorAt(x, z) { const L = Math.hypot(x, z); if (L < 29.9) return 0; const a = Math.abs(Math.atan2(-x, -z)); if (a < HALL.GATE) return 0; if (a < .66 || a > 1.74 && a < 2.26) return L > 60 ? 6.5 + (L - 60) * 3 : 6.5; return L < 31.4 ? 4.9 : L < 35.6 ? 4.9 + (Math.floor((L - 31.4) / .7) + 1) * HALL_STEP : L < 37.2 ? 12.28 : 12.28 + (L - 37.2) * 4; }
+function hallFloorAt(x, z) { const L = Math.hypot(x, z); if (L < 29.9) return hallDip(x, z); const a = Math.abs(Math.atan2(-x, -z)); if (a < HALL.GATE) return 0; if (a < .66 || a > 1.74 && a < 2.26) return L > 60 ? 6.5 + (L - 60) * 3 : 6.5; return L < 31.4 ? 4.9 : L < 35.6 ? 4.9 + (Math.floor((L - 31.4) / .7) + 1) * HALL_STEP : L < 37.2 ? 12.28 : 12.28 + (L - 37.2) * 4; }
 const hallOut = p => { const L = Math.hypot(p.x, p.z); if (L < 29.9) return false; if (Math.abs(Math.atan2(-p.x, -p.z)) < HALL.GATE) return p.z < -37 && (Math.abs(p.x) > 3 || p.y > 12 || p.z < -52); return p.y < hallFloorAt(p.x, p.z) + .15 || L > 64 || p.y > 70; }; // a spell that meets the stone behind the wall ends there
 const HALL_M = ['#d8d2c8', '#c6bfb3', '#b3ac9f', '#8f897e'], HALL_B = new THREE.BoxGeometry(1, 1, 1), HALL_C = new THREE.CylinderGeometry(1, 1, 1, 10);
 function hallTex(n, rep) { const i = HALL.img[n], t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = THREE.RepeatWrapping; if (i.complete && i.naturalWidth) t.needsUpdate = true; else i.addEventListener('load', () => { t.needsUpdate = true; }); return t; }
@@ -102,27 +103,28 @@ function hallColonnade(g) {
   const cm = new THREE.InstancedMesh(col, mat, N * 4), m = new THREE.Matrix4(); let n = 0; for (let i = 0; i < N; i++) for (const x of [-XO, -XI, XI, XO]) cm.setMatrixAt(n++, m.makeTranslation(x, 0, Z0 - i * D)); cm.computeBoundingSphere(); g.add(cm, new THREE.Mesh(mergeParts(S, 'plain'), mat), hallFlames(fl));
 }
 // ---- the crowd's excitement. k is how much (a murmur .2, a roar 1); p is where it starts, and it spreads out from there raggedly.
-function hallCheer(k, p, mute) {
+// kind is what they do with their voices: nothing for a cheer, 'ooh' for a gasp at a heavy blow or at something great coming down, 'roar' for the win.
+function hallCheer(k, p, mute, kind) {
   if (!HALL.on) return; const now = time.value, C = HALL.ch.value, left = c => c.w * Math.max(0, 1 - (now - c.z) / (1 + 2.2 * c.w)), c = left(C[0]) <= left(C[1]) ? C[0] : C[1];
-  if (left(c) < k) c.set(p ? p.x : rand(-8, 8), p ? p.z : rand(-8, 8), now, k); if (p && k >= .5) HALL.cheerP.value.copy(p); HALL.t = Math.max(HALL.t, .5 + 1.6 * k); HALL.ck = Math.max(HALL.ck, k); if (!mute) hallRoar(k);
+  if (left(c) < k) c.set(p ? p.x : rand(-8, 8), p ? p.z : rand(-8, 8), now, k); if (p && k >= .5) HALL.cheerP.value.copy(p); HALL.t = Math.max(HALL.t, .5 + 1.6 * k); HALL.ck = Math.max(HALL.ck, k); if (!mute) hallVoice(k, kind);
 }
-// The voice of the crowd is made, not recorded: bands of noise swelling and falling like many throats, with a few single whoops over the top.
-function hallNoise() { const c = snd.ctx; if (!HALL.nz) { const b = HALL.nz = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = l * .96 + w * .2; d[i] = w * .35 + l; } } const s = c.createBufferSource(); s.buffer = HALL.nz; s.loop = true; s.playbackRate.value = rand(.75, 1.3); return s; }
-function hallRoar(k) {
-  const c = snd.ctx; if (!c || !snd.on || !snd.out) return; const now = c.currentTime; if (now - (HALL.roarT ?? -9) < .3) return; HALL.roarT = now;
-  try { const T = 1.1 + 2.6 * k, up = rand(.18, .4), out = c.createGain(), pk = .75 * k * (.55 + .45 * k) * rand(.85, 1.1); out.gain.setValueAtTime(.0001, now); out.gain.linearRampToValueAtTime(pk, now + up); out.gain.linearRampToValueAtTime(pk * rand(.6, .85), now + up + T * .3); out.gain.setTargetAtTime(0, now + up + T * .35, T * .22); out.connect(snd.out);
-    if (snd.wet) { const w = c.createGain(); w.gain.value = .25; out.connect(w); w.connect(snd.wet); }
-    [[430, .7, 1], [980, .9, .8], [2100, 1.3, .28 + .3 * k]].forEach(([f0, q, gn], i) => { const s = hallNoise(), b = c.createBiquadFilter(), a = c.createGain(), lf = c.createOscillator(), la = c.createGain(), fr = f0 * rand(.85, 1.2); b.type = 'bandpass'; b.Q.value = q;
-      b.frequency.setValueAtTime(fr * .72, now); b.frequency.linearRampToValueAtTime(fr * (1.05 + .2 * k), now + up + .25); b.frequency.linearRampToValueAtTime(fr * .8, now + T + 1); a.gain.value = gn; lf.frequency.value = rand(2.5, 7); la.gain.value = gn * .3; lf.connect(la); la.connect(a.gain);
-      s.connect(b); b.connect(a); a.connect(out); s.start(now, rand(0, 2)); lf.start(now); s.stop(now + T * 1.6 + 1.2); lf.stop(now + T * 1.6 + 1.2); });
-    for (let i = 0, n = k < .4 ? 0 : 2 + (k * 5 | 0); i < n; i++) { const o = c.createOscillator(), a = c.createGain(), b = c.createBiquadFilter(), t0 = now + rand(.05, T * .6), f0 = rand(420, 760), len = rand(.35, .8); o.type = 'sawtooth'; b.type = 'bandpass'; b.frequency.value = f0 * 2; b.Q.value = 2;
-      o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f0 * rand(1.25, 1.8), t0 + len * .4); o.frequency.linearRampToValueAtTime(f0 * rand(.9, 1.2), t0 + len); a.gain.setValueAtTime(.0001, t0); a.gain.linearRampToValueAtTime(rand(.015, .04) * k, t0 + len * .3); a.gain.linearRampToValueAtTime(.0001, t0 + len); o.connect(b); b.connect(a); a.connect(out); o.start(t0); o.stop(t0 + len + .05); }
-  } catch (e) { }
+// The voice of the crowd is recorded (assets/sfx/crowd*.mp3, loaded with every other effect in js/fx.js), and goes out the way every effect does,
+// so the Sound switch silences it. One voice at a time: a cheer waits for the last to pass, a gasp or the roar may come over the top of one.
+function hallVoice(k, kind) {
+  const c = snd.ctx; if (!c || !snd.on || !snd.out || game.mode === 'pause' || game.mode === 'menu') return; const now = c.currentTime, rank = kind === 'roar' ? 2 : kind === 'ooh' ? 1 : 0, since = now - (HALL.vT ?? -99);
+  if (rank < 2 && since < (rank > HALL.vR ? .45 : rank ? 2.6 : k < .36 ? 9 : 2.4)) return; let n = kind === 'roar' ? 'crowdroar' : kind === 'ooh' ? 'crowdooh' : 'crowd' + (1 + (Math.random() * 3 | 0)); if (!rank && n === HALL.vN) n = 'crowd' + (+n[5] % 3 + 1);
+  const b = snd.buf[n]; if (!b) return; HALL.vT = now; HALL.vR = rank; HALL.vN = n; HALL.vLog?.push([n, +k.toFixed(2)]);
+  try { const s = c.createBufferSource(), a = c.createGain(), rate = rank === 2 ? rand(.97, 1.03) : rand(.92, 1.08), g = (rank === 2 ? .8 : rank ? .4 + .18 * k : .09 + .4 * k * k) * rand(.88, 1.06), T = b.duration / rate; s.buffer = b; s.playbackRate.value = rate;
+    a.gain.setValueAtTime(g, now); a.gain.setValueAtTime(g, now + T - .45); a.gain.linearRampToValueAtTime(0, now + T - .03); s.connect(a); a.connect(snd.out); if (snd.wet) { const w = c.createGain(); w.gain.value = .12; a.connect(w); w.connect(snd.wet); } s.start(now); s.stop(now + T); } catch (e) { }
 }
-// A very quiet murmur for as long as you are in the hall; it lifts a little with every cheer.
-function hallBed(on) {
-  const c = snd.ctx; if (!on) { const b = HALL.bed; HALL.bed = null; if (b) try { b.g.gain.setTargetAtTime(0, c.currentTime, .15); b.s.stop(c.currentTime + .8); } catch (e) { } return; } if (HALL.bed || !c || !snd.out) return;
-  try { const s = hallNoise(), lp = c.createBiquadFilter(), bp = c.createBiquadFilter(), g = c.createGain(); s.playbackRate.value = .8; lp.type = 'lowpass'; lp.frequency.value = 900; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = .5; g.gain.value = 0; s.connect(lp); lp.connect(bp); bp.connect(g); g.connect(snd.out); s.start(); HALL.bed = { s, g }; } catch (e) { }
+// A quiet murmur for as long as the duel is on: one recording, each pass of it faded in under the end of the last so that the join cannot be heard.
+// It stops with the Sound switch, on the pause and game-over screens, and on leaving the hall.
+const HALL_HUM = [0, 1].map(d => Float32Array.from({ length: 33 }, (_, i) => Math.sin((d ? 1 - i / 32 : i / 32) * Math.PI / 2)));
+function hallHum(on) {
+  const c = snd.ctx, b = snd.buf.crowdhum; let h = HALL.hum; if (!c) return; const t = c.currentTime;
+  if (!on || !snd.on || !snd.out || !b) { if (h) { HALL.hum = null; try { h.g.gain.setTargetAtTime(0, t, .12); for (const s of h.src) s.stop(t + .7); } catch (e) { } } return; }
+  try { if (!h) { const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = 0; g.gain.setTargetAtTime(.3, t, .6); lp.connect(g); g.connect(snd.out); h = HALL.hum = { g, lp, src: [], next: t }; }
+    if (t > h.next - .6) { const X = 2.2, D = b.duration, st = Math.max(t, h.next), s = c.createBufferSource(), e = c.createGain(); s.buffer = b; e.gain.value = 0; e.gain.setValueCurveAtTime(HALL_HUM[0], st, X); e.gain.setValueCurveAtTime(HALL_HUM[1], st + D - X - .05, X); s.connect(e); e.connect(h.lp); s.start(st); s.stop(st + D); h.next = st + D - X - .05; h.src.push(s); if (h.src.length > 3) h.src.shift(); } } catch (e) { }
 }
 
 // ---- the colossi. One scanned marble, four gods: each is given his own crown or helm, his own weapon, and a place to sit.
@@ -169,38 +171,106 @@ function hallGodHit(g, dmg, from) {
   if (dmg > 5) { hallV.set(g.x + ix * g.r, clamp(from.y || 0, g.y + 2, g.y + g.h * .6), g.z + iz * g.r); chunks(hallV, 3, .5, 'stone', HALL_M, { x: g.x, z: g.z }, 7); smoke(hallV, 2, DUST, 2.5, 1.2); }
   while (G.st < st) { G.st++; if (G.st === 1) for (const b of G.B) if (b.fixed && !b.gone) { b.q.multiply(tmpQ.setFromEuler(new THREE.Euler(rand(-.022, .022), rand(-.022, .022), rand(-.022, .022)))); b.p.x += rand(-.12, .12); b.p.z += rand(-.12, .12); show3(b); }
     for (const i of HALL_STAGE[G.st]) { const b = G.B[i]; if (!b.fixed || b.gone) continue; b.fixed = 0; const L = Math.hypot(b.p.x, b.p.z), v = (L - rand(15, 27)) / Math.sqrt(2 * Math.max(4, b.p.y - 2) / 17); wake(b, ix * v + rand(-2, 2), rand(0, 3), iz * v + rand(-2, 2)); smoke(b.p, 3, DUST, 4 + b.r, 1.6); chunks(b.p, 2, .55, 'stone', HALL_M, { x: g.x, z: g.z }, 9); }
-    boom(.4 + .2 * G.st); shake(.2 + .12 * G.st); hallCheer(1, hallQ.set(g.x * .7, 3, g.z * .7)); let h = 1; for (const b of g.parts) if (b.fixed) h = Math.max(h, b.top - g.y); g.h = h; }
+    boom(.4 + .2 * G.st); shake(.2 + .12 * G.st); hallCheer(1, hallQ.set(g.x * .7, 3, g.z * .7), 0, 'ooh'); let h = 1; for (const b of g.parts) if (b.fixed) h = Math.max(h, b.top - g.y); g.h = h; }
   if (g.hp <= 0 && !g.dead) { g.dead = 1; game.broken = (game.broken || 0) + 1; }
 }
-// Anything else of the hall is struck: a length of wall or a pier sheds its upper blocks as it weakens; a banner burns, or is torn down.
+// Anything else of the hall is struck: a length of wall, a pier or a pylon sheds its upper blocks as it weakens; a banner burns, or is torn down.
 function hallHit(g, dmg, from, sch) {
   if (g.type === 'hgod') return hallGodHit(g, dmg, from); if (g.type === 'hfoot') { const q = g.link; if (!q.dead) { q.hp -= dmg * .6; hallGodHit(q, dmg, from); } return; } if (g.dead) return;
   if (g.type === 'hbanner') { g.dead = 1; if (sch === 'fire' || sch === 'storm') { g.burn = 1; HALL.burn.push(g); } else { g.parts[0].fixed = 0; loosen(g.parts[0], hallQ.set(g.x * 1.3, 0, g.z * 1.3), 2.5); } return; }
   const n = g.parts.length, keep = g.hp > 0 ? Math.ceil(n * (.25 + .75 * g.hp / g.max)) : 0, out = hallQ.set(g.x * 1.3, from.y || 1, g.z * 1.3); let k = 0; for (const b of g.parts) if (b.fixed) k++;
   hallV.set(g.x * .975, clamp(from.y || 1, g.y + .4, g.y + g.h), g.z * .975); if (dmg > 5) { chunks(hallV, 2, .2, 'stone', HALL_M, out, 4); smoke(hallV, 1, DUST, .8, .8); }
   for (let i = n - 1; i >= 0 && k > keep; i--) { const b = g.parts[i]; if (b.fixed) { loosen(b, out, 3.2); k--; smoke(b.p, 2, DUST, 1.4, 1); } }
-  g.h = .2; for (const b of g.parts) if (b.fixed) g.h = Math.max(g.h, b.top); if (g.hp > 0) return;
-  g.dead = 1; game.broken = (game.broken || 0) + 1; chunks(hallV, 7, .36, 'stone', HALL_M, out, 5); smoke(hallV, 6, DUST, 2.2, 1.5); boom(.35); shake(.2); hallCheer(.75, hallV.set(g.x, 3, g.z));
+  g.h = .2; for (const b of g.parts) if (b.fixed) g.h = Math.max(g.h, b.top); if (g.type === 'hpylon') for (const q of g.kids) if (!q.dead && g.h < q.y + q.h) { q.dead = 1; q.parts[0].fixed = 0; loosen(q.parts[0], out, 2); } if (g.hp > 0) return;
+  g.dead = 1; game.broken = (game.broken || 0) + 1; chunks(hallV, 7, .36, 'stone', HALL_M, out, 5); smoke(hallV, 6, DUST, 2.2, 1.5); boom(.35); shake(.2); hallCheer(.75, hallV.set(g.x, 3, g.z), 0, g.type === 'hpylon' ? 'ooh' : 0);
   for (const q of g.kids || []) if (!q.dead) { q.dead = 1; q.parts[0].fixed = 0; loosen(q.parts[0], out, 2); } for (const m of HALL.folk) if (m.seg === g) m.drop = 1;
 }
 
+// ---- the floor. The painting of the rune floor is laid over some thousand flagstones: rings of them, each cut a little unevenly, each keeping
+// its own piece of the picture, so that the floor reads as one painting until it is struck. All of them are one shape and one draw. What has
+// become of each stone (how badly cracked, or broken out) is a texel in a small picture the shader reads: a cracked stone darkens along its
+// cracks, its runes go out and it tips in its bed; a stone broken out is gone, and its pieces fly as rubble (hallFloorHit). Under the stones
+// lies a bed of earth and broken footing, a second shape that is only drawn once something is broken: where a stone is out it is dug down,
+// deeper for a heavier blow, never past .6 m, and what walks or rolls there goes down into the hole with it (hallDip).
+const HALL_FR = 28.38, HALL_FN = 128, HALL_FS = 58 / (HALL_FN - 1), HALL_FC = ['#8d877b', '#7c766b', '#9a9386', '#6f6a61'];
+function hallFloor(g) {
+  const RN = 19, W = HALL_FR / RN, rad = (k, a) => k === 0 ? 0 : k === RN ? HALL_FR : k * W + .13 * Math.sin(a * 7 + k * 2.4) + .09 * Math.sin(a * 13 + k * 5.1), pt = (k, a) => { const r = rad(k, a); return [Math.sin(a) * r, Math.cos(a) * r]; }, E = [], base = [];
+  let n = 0; for (let k = 0; k < RN; k++) { const m = k ? Math.round(TAU * (k + .5) * W / 1.6) : 5, off = hash2(k, 1.7), e = []; for (let j = 0; j < m; j++) e.push((j + off + (hash2(k * 3.1, j + 9) - .5) * .3) / m * TAU % TAU); e.sort((a, b) => a - b); E.push(e); base.push(n); n += m; }
+  const Pp = [], Nn = [], Uu = [], T = [], Ee = [], cx = new Float32Array(n), cz = new Float32Array(n), put = (x, y, z, nx, ny, nz, id, e, tx, tz) => { Pp.push(x, y, z); Nn.push(nx, ny, nz); Uu.push(x / 59.8 + .5, -z / 59.8 + .5); T.push(tx, tz, id); Ee.push(e); };
+  const wall = (a, b, ox, oz, y0, y1, id, tx, tz) => { let nx = b[1] - a[1], nz = a[0] - b[0]; const L = Math.hypot(nx, nz) || 1, fl = nx * ((a[0] + b[0]) / 2 - ox) + nz * ((a[1] + b[1]) / 2 - oz) < 0; nx /= L; nz /= L; if (fl) { nx = -nx; nz = -nz; } const q = fl ? [b, a] : [a, b]; /* seen from outside, the two ends run so that the face is wound towards you */
+    for (const [p, y] of [[q[0], y0], [q[0], y1], [q[1], y1], [q[0], y0], [q[1], y1], [q[1], y0]]) put(p[0], y, p[1], nx, 0, nz, id, -1, tx, tz); };
+  for (let k = 0; k < RN; k++) { const e = E[k], m = e.length, uni = q => [...(q > 0 ? E[q - 1] : []), ...(q < RN ? E[q] : [])]; for (let j = 0; j < m; j++) { const a0 = e[j], span = ((e[(j + 1) % m] - a0) % TAU + TAU) % TAU, o = a => ((a - a0) % TAU + TAU) % TAU, edge = q => q === 0 ? [[0, 0]] : uni(q).filter(a => o(a) <= span + 1e-9).sort((a, b) => o(a) - o(b)).map(a => pt(q, a)), P = [...edge(k), ...edge(k + 1).reverse()], id = base[k] + j;
+      let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } x /= P.length; z /= P.length; cx[id] = x; cz[id] = z;
+      P.forEach((p, i) => { const q = P[(i + 1) % P.length], up = (p[1] - z) * (q[0] - x) - (p[0] - x) * (q[1] - z) > 0, [b, c] = up ? [p, q] : [q, p]; put(x, 0, z, 0, 1, 0, id, 1, x, z); put(b[0], 0, b[1], 0, 1, 0, id, 0, x, z); put(c[0], 0, c[1], 0, 1, 0, id, 0, x, z); wall(p, q, x, z, -.28, 0, id, x, z); }); } }
+  for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, b = (i + 1) / 96 * TAU, q = (r, t) => [Math.sin(t) * r, Math.cos(t) * r], p0 = q(28.2, a), p1 = q(28.2, b), p2 = q(29.9, b), p3 = q(29.9, a); for (const p of [p0, p1, p2, p0, p2, p3]) put(p[0], -.012, p[1], 0, 1, 0, n, .5, 0, 0); wall(p0, p1, p0[0] * 2, p0[1] * 2, -.7, -.012, n, 0, 0); } /* under the ring wall the floor is one piece, and stands */
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(Uu, 2)); ge.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); ge.setAttribute('aE', new THREE.Float32BufferAttribute(Ee, 1));
+  const data = new Uint8Array(64 * 64 * 4), tex = new THREE.DataTexture(data, 64, 64); tex.needsUpdate = true;
+  const fm = new THREE.MeshStandardMaterial({ map: hallTex('floor'), roughness: .6, metalness: 0, envMapIntensity: .8 });
+  fm.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: time, uCheer: HALL.cheer, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uAlb: { value: albTex }, uSt: { value: tex } });
+    s.vertexShader = 'varying vec3 vWP,vFl;attribute vec3 aT;attribute float aE;uniform highp sampler2D uSt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      {int ti=int(aT.z+.5);vec4 st=texelFetch(uSt,ivec2(ti&63,ti>>6),0);float hh=fract(aT.z*.618)*6.283;vFl=vec3(st.r,aE,fract(aT.z*.377));
+      if(st.g>.5)transformed=vec3(0.,-90.,0.);else transformed.y+=st.r*(dot(transformed.xz-aT.xy,vec2(cos(hh),sin(hh)))*.1-.05*vFl.z);}
+      vWP=(modelMatrix*vec4(transformed,1.)).xyz;`);
+    s.fragmentShader = 'varying vec3 vWP,vFl;uniform float uTime,uCheer;uniform highp sampler2DArray uAlb;vec3 fc;float rn,hLn=0.;vec4 mk;float hcr(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=fract(sin(vec2(dot(i+o,vec2(127.1,311.7)),dot(i+o,vec2(269.5,183.3))))*43758.5453);float d=length(o+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}\n' + GLSL_NOISE + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      fc=diffuseColor.rgb;{float hi=max(fc.r,max(fc.g,fc.b)),sat=hi-min(fc.r,min(fc.g,fc.b));rn=smoothstep(.05,.17,sat)*smoothstep(.16,.4,hi);}
+      diffuseColor.rgb*=mix(vec3(1.),texture(uAlb,vec3(vWP.xz*.45,10.)).rgb*6.4,.4*(1.-rn))*1.05;
+      if(vFl.y<-.5){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.58,.53),.7)*(.62+.6*fbm(vec2(vWP.x+vWP.z,vWP.y*5.)*2.))*smoothstep(-.42,-.04,vWP.y);rn=0.;} /* the cut side of a stone */
+      else if(vFl.x>.003){float ck=vFl.x,ln=max(smoothstep(.035+.06*ck,.008,hcr(vWP.xz*1.25+vFl.z*9.)),smoothstep(.45,.8,ck)*smoothstep(.07,.01,hcr(vWP.zx*2.7+vFl.z*5.))),ed=smoothstep(.1,.02,vFl.y)*min(1.,ck*3.);
+        diffuseColor.rgb*=(1.-.9*ln*min(1.,ck*2.5))*(1.-.7*ed)*(1.-.3*ck);rn*=(1.-.9*ck)*(1.-ln);hLn=ln*min(1.,ck*2.5)*.8+ed*.5;}
+      mk=markAt(vWP.xz);{float nn=fbm(vWP.xz*2.3);diffuseColor.rgb*=mix(1.,.1,smoothstep(.12,.55,mk.r+(nn-.5)*.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.82,.9),smoothstep(.15,.6,mk.g+(nn-.5)*.5)*.8);diffuseColor.rgb*=1.-.45*smoothstep(.1,.6,mk.b);}`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=fc*rn*(.42+.16*sin(uTime*1.4-length(vWP.xz)*.3)+2.2*uCheer)*(1.-smoothstep(.12,.55,mk.r));').replace('#include <opaque_fragment>', 'outgoingLight*=1.-hLn;\n#include <opaque_fragment>'); }; fm.customProgramCacheKey = () => 'hallfloor';
+  const f = new THREE.Mesh(ge, fm); f.receiveShadow = true; f.frustumCulled = false; g.add(f);
+  // the bed under the stones: a lattice of heights, one point every .46 m
+  const N = HALL_FN, sp = new Float32Array(N * N * 3), nt = new Int16Array(N * N), I = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = j * N + i, x = -29 + i * HALL_FS, z = -29 + j * HALL_FS, r = Math.hypot(x, z), a = (Math.atan2(x, z) + TAU) % TAU; sp[q * 3] = x; sp[q * 3 + 1] = -.21; sp[q * 3 + 2] = z;
+    let k = clamp(Math.floor(r / W), 0, RN - 1); if (k > 0 && r < rad(k, a)) k--; else if (k < RN - 1 && r >= rad(k + 1, a)) k++; const e = E[k]; let m = e.length - 1; for (let u = 0; u < e.length; u++) if (e[u] <= a) m = u; nt[q] = r < HALL_FR ? base[k] + m : -1;
+    if (i < N - 1 && j < N - 1 && Math.hypot(x + HALL_FS / 2, z + HALL_FS / 2) < 28.7) I.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); }
+  const sg = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(sp, 3); pos.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('position', pos); const ao = new THREE.BufferAttribute(new Float32Array(N * N).fill(1), 1); ao.setUsage(THREE.DynamicDrawUsage); sg.setAttribute('aO', ao); sg.setIndex(I);
+  const sm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .96, metalness: 0, flatShading: true, envMapIntensity: .15 });
+  sm.onBeforeCompile = s => { Object.assign(s.uniforms, { uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uAlb: { value: albTex } });
+    s.vertexShader = 'varying vec3 vWP;varying float vAo;attribute float aO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vAo=aO;');
+    s.fragmentShader = 'varying vec3 vWP;varying float vAo;uniform highp sampler2DArray uAlb;\n' + GLSL_NOISE + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `{float nn=fbm(vWP.xz*.8),st=smoothstep(.42,.6,fbm(vWP.xz*1.9+40.)),dp=clamp((-vWP.y-.2)/.4,0.,1.);
+      vec3 so=texture(uAlb,vec3(vWP.xz*.42,5.)).rgb*vec3(1.,.8,.58),ro=texture(uAlb,vec3(vWP.xz*.3,13.)).rgb*vec3(1.1,1.,.86),c=mix(so,ro,st)*1.9*mix(.7,1.15,nn);
+      c*=mix(1.,.6,dp)*(1.-.75*smoothstep(.1,.9,vAo));vec4 mk=markAt(vWP.xz);c*=mix(1.,.2,smoothstep(.12,.55,mk.r+(nn-.5)*.4));c=mix(c,vec3(.6,.72,.8),smoothstep(.15,.6,mk.g)*.6);diffuseColor.rgb=c;}`).replace('#include <opaque_fragment>', 'outgoingLight=totalDiffuse+totalSpecular*.1;\n#include <opaque_fragment>'); }; sm.customProgramCacheKey = () => 'hallbed';
+  const sub = new THREE.Mesh(sg, sm); sub.receiveShadow = true; sub.frustumCulled = false; sub.visible = false; g.add(sub);
+  HALL.fl = { n, cx, cz, hp: new Float32Array(n), max: Float32Array.from({ length: n }, (_, i) => 22 + 10 * hash2(i, 3.3)), out: new Uint8Array(n), dep: new Float32Array(n), data, tex, nt, pos, ao, sub, w: new Float32Array(N * N), wr: new Float32Array(N * N), nb: 0, kS: null }; HALL.fl.hp.set(HALL.fl.max);
+}
+// How far below the floor you stand here: nothing, until the stones are broken out.
+function hallDip(x, z) { const F = HALL.fl; if (!F || !F.nb) return 0; const N = HALL_FN, u = (x + 29) / HALL_FS, v = (z + 29) / HALL_FS; if (!(u >= 0 && v >= 0 && u < N - 1 && v < N - 1)) return 0; const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i, W = F.w; return (W[k] * (1 - f) + W[k + 1] * f) * (1 - g) + (W[k + N] * (1 - f) + W[k + N + 1] * f) * g; }
+HALL.dip = hallDip;
+// The bed is dug again wherever stones have just gone, and the height you walk at is taken from it, smoothed, so that you step down into a hole and not off a cliff.
+function hallFloorGrid(x0, z0, x1, z1) {
+  const F = HALL.fl, N = HALL_FN, q = v => clamp(Math.floor((v + 29) / HALL_FS), 0, N - 1), i0 = q(x0), i1 = q(x1) + 1, j0 = q(z0), j1 = q(z1) + 1, a = F.pos.array, c = v => clamp(v, 0, N - 1);
+  for (let j = j0; j <= Math.min(N - 1, j1); j++) for (let i = i0; i <= Math.min(N - 1, i1); i++) { const k = j * N + i, t = F.nt[k], o = t >= 0 && F.out[t]; F.wr[k] = o ? -F.dep[t] * .92 : 0; a[k * 3 + 1] = o ? -F.dep[t] * (.72 + .4 * noise2(i * .37 + 5, j * .37 + 9) + .14 * hash2(i * 1.3, j * 1.7)) : -.21; }
+  for (let j = c(j0 - 1); j <= c(j1 + 1); j++) for (let i = c(i0 - 1); i <= c(i1 + 1); i++) { let s = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const t = F.nt[c(j + v) * N + c(i + u)]; if (!(t >= 0 && F.out[t])) s++; } F.ao.array[j * N + i] = s / 9; } F.ao.needsUpdate = true; /* dark under the lip of the stones still standing */
+  for (let j = c(j0 - 1); j <= c(j1 + 1); j++) for (let i = c(i0 - 1); i <= c(i1 + 1); i++) { let s = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) s += F.wr[c(j + v) * N + c(i + u)]; F.w[j * N + i] = s / 9; }
+  F.pos.needsUpdate = true; F.sub.visible = F.nb > 0;
+}
+// A blow lands on the floor, or near enough above it. Each stone takes what reaches it: it cracks, and when it has taken all it can it is broken out.
+// A bolt cracks a stone or two and a few more break one out; a great spell tears out everything under it at once. Only some of the stones torn out
+// by one blow are thrown as slabs: there is a limit to how much loose stone the hall keeps (the oldest pieces go first).
+function hallFloorHit(p, r, sch, dmg) {
+  const F = HALL.fl; if (!F || !F.kS || !(dmg > 2)) return; const px = p.x, pz = p.z, py = Math.max(0, p.y || 0), R = r + .7; if (py >= R || Math.hypot(px, pz) - R > HALL_FR) return;
+  const d0 = dmg * (TOUGH[sch] || 1), R2 = R * R, D = F.data, list = []; let ch = 0, deep = 0;
+  for (let i = 0; i < F.n; i++) { const dx = F.cx[i] - px, dz = F.cz[i] - pz, q = (dx * dx + dz * dz + py * py) / R2; if (q >= 1) continue; const d = d0 * (1 - .8 * q);
+    if (F.out[i]) { if (d > 12 && F.dep[i] < .55) { F.dep[i] = Math.min(.56, F.dep[i] + d * .0012); deep = 1; } continue; }
+    F.hp[i] -= d; ch = 1; if (F.hp[i] <= 0) { F.out[i] = 1; F.nb++; D[i * 4 + 1] = 255; F.dep[i] = clamp(.24 + .0035 * d + .1 * hash2(i, 5.1), .24, .56); list.push(i); } else { const c = 1.25 * (1 - F.hp[i] / F.max[i]); if (c > .1) D[i * 4] = Math.min(255, c * 255); } }
+  if (!ch && !deep) return; F.tex.needsUpdate = true; const n = list.length, pw = 2 + Math.min(7, d0 * .07); if (n || deep) hallFloorGrid(px - R - 1.6, pz - R - 1.6, px + R + 1.6, pz + R + 1.6);
+  for (let j = 0, m = Math.min(n, 9); j < m; j++) { const i = list[j * n / m | 0], x = F.cx[i], z = F.cz[i], dx = x - px, dz = z - pz, L = Math.hypot(dx, dz) || 1;
+    for (let u = 0; u < 2; u++) { const s = rand(.42, .72), kk = F.kS[(i + u) % 2], b = body((kk.m.visible = true, kk), { x: x + rand(-.4, .4), y: .12, z: z + rand(-.4, .4), ry: rand(TAU), rx: rand(-.3, .3), s: [s, rand(.15, .21), s * rand(.7, 1)], r: .13, c: pick(HALL_FC), chip: 1 }); b.flr = 1; wake(b, dx / L * pw * rand(.3, 1) + rand(-1, 1), pw * rand(.6, 1.3), dz / L * pw * rand(.3, 1) + rand(-1, 1)); }
+    if (j < 5) smoke(hallW.set(x, .1, z), 1, DUST, 1.3, 1); }
+  const L = Math.hypot(px, pz), k = L > 27 ? 27 / L : 1; hallW.set(px * k, .15, pz * k); if (n) { chunks(hallW, Math.min(8, 2 + n), .2, 'stone', HALL_FC, null, 3 + Math.min(5, d0 * .05)); sfx('stone', Math.min(.7, .25 + n * .05), hallW); } else if (d0 > 6) chunks(hallW, 1, .1, 'stone', HALL_FC, null, 3);
+  if (n >= 10) { shake(.2); if (time.value - (F.ooh ?? -9) > 3) { F.ooh = time.value; hallCheer(.8, hallW, 0, 'ooh'); } }
+}
+function hallFloorMend() { const F = HALL.fl; if (!F) return; F.hp.set(F.max); F.out.fill(0); F.dep.fill(0); F.data.fill(0); F.tex.needsUpdate = true; F.nb = 0; F.w.fill(0); F.wr.fill(0); const a = F.pos.array; for (let k = 1; k < a.length; k += 3) a[k] = -.21; F.pos.needsUpdate = true; F.ao.array.fill(1); F.ao.needsUpdate = true; F.sub.visible = false; for (const k of F.kS || []) { k.n = 0; k.use.length = 0; k.m.visible = false; } }
+
 function buildHall() {
   const G = HALL.GATE, g = HALL.g = new THREE.Group(), S = [], [M0, M1, M2, M3] = HALL_M, at = (a, r, y = 0) => [Math.sin(a) * r, y, Math.cos(a) * r], inArc = d => HALL_ARCS.some(([a, b]) => { const q = (d % TAU + TAU) % TAU; return q > a + .03 && q < b - .03; }), W0 = HALL.WALK, T0 = HALL.TER, top = W0 + 6 * HALL_STEP;
-  // ---- the floor: the painted flagstones, with their runes burning and the marks of spells laid over them
-  { const fm = new THREE.MeshStandardMaterial({ map: hallTex('floor'), roughness: .6, metalness: 0, envMapIntensity: .8 });
-    fm.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: time, uCheer: HALL.cheer, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake, uAlb: { value: albTex } });
-      s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');
-      s.fragmentShader = 'varying vec3 vWP;uniform float uTime,uCheer;uniform highp sampler2DArray uAlb;vec3 fc;float rn;vec4 mk;\n' + GLSL_NOISE + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        fc=diffuseColor.rgb;{float hi=max(fc.r,max(fc.g,fc.b)),sat=hi-min(fc.r,min(fc.g,fc.b));rn=smoothstep(.05,.17,sat)*smoothstep(.16,.4,hi);}
-        diffuseColor.rgb*=mix(vec3(1.),texture(uAlb,vec3(vWP.xz*.45,10.)).rgb*6.4,.4*(1.-rn))*1.05;
-        mk=markAt(vWP.xz);{float nn=fbm(vWP.xz*2.3);diffuseColor.rgb*=mix(1.,.1,smoothstep(.12,.55,mk.r+(nn-.5)*.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.82,.9),smoothstep(.15,.6,mk.g+(nn-.5)*.5)*.8);diffuseColor.rgb*=1.-.45*smoothstep(.1,.6,mk.b);}`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=fc*rn*(.42+.16*sin(uTime*1.4-length(vWP.xz)*.3)+2.2*uCheer)*(1.-smoothstep(.12,.55,mk.r));'); }; fm.customProgramCacheKey = () => 'hallfloor';
-    const f = new THREE.Mesh(new THREE.CircleGeometry(29.9, 96).rotateX(-Math.PI / 2), fm); f.receiveShadow = true; g.add(f); }
-  // ---- stone that stands whatever happens: the road and the tunnel of the gate, the core behind the ring wall, the steps of the tiers, the terraces of the gods and the pylons beside them
+  hallFloor(g); // the painted flagstones, every one of which can be broken out
+  // ---- stone that stands whatever happens: the road and the tunnel of the gate, the core behind the ring wall, the steps of the tiers, the terraces of the gods
   const P = { m: 'plain', rough: .5 }; S.push([new THREE.PlaneGeometry(22, 30).rotateX(-Math.PI / 2), '#8a857b', { p: [0, -.02, -41], m: 'slab', rough: .55 }]);
   S.push(...hallRing([[28.6, .34], [28.38, .3], [28.38, 0]], M1, P), ...hallRing([[29.86, 0], [29.86, W0]], M3, { m: 'stone' }), ...hallRing([[29.86, W0], [31.4, W0]], M2, P));
   for (const [d0, d1] of HALL_ARCS) { for (let k = 0; k < 6; k++) S.push(...hallRing([[31.4 + .7 * k, W0 + (k + 1) * HALL_STEP], [32.1 + .7 * k, W0 + (k + 1) * HALL_STEP]], k % 2 ? M1 : M2, P, d0, d1)); S.push(...hallRing([[35.6, top], [37.2, top]], M1, P, d0, d1), ...hallRing([[37.25, 20], [36.5, 20.3], [36.5, 20.75], [36.15, 20.9], [36.15, 21.2], [36.85, 21.2], [36.85, 22], [37.4, 22]], [M0, M1], P, d0, d1));
-    for (const d of [d0, d1]) S.push(...hallPut([...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [HALL_B, i % 2 ? M0 : M1, { p: [0, 1.11 + i * 2.22, 0], s: [i % 2 ? 1.7 : 1.8, 2.22, i % 2 ? 8.3 : 8.4], ...P }]), [HALL_B, M0, { p: [0, 22.45, 0], s: [2.3, .5, 8.9] }], [HALL_B, M0, { p: [0, 12.4, -.1], s: [2.1, .4, 8.6] }], [HALL_B, M0, { p: [0, 14, -4.2], s: [2.4, 16, .5], ...P }], [HALL_B, M0, { p: [0, 6.6, -4.2], s: [2.7, 1.2, .8] }]], ...at(Math.PI + d, 34.1), Math.PI + d)); }
+ }
   for (const [d0, d1] of [[G - .05, .66], [-.66, .05 - G], [1.74, 2.26], [-2.26, -1.74]]) S.push(...hallRing([[29.86, W0], [29.86, T0]], M2, P, d0, d1), ...hallRing([[29.86, T0], [61, T0]], M2, { m: 'slab', rough: .6 }, d0, d1));
   // the arcade: a column standing clear of the wall before every painted one, and above them a cornice and parapet of real stone against the sky
   for (let n = 0; n < 22; n++) for (const c of [.1, .365, .635, .895]) { const d = (n + c - .5) / 21 * 5.783; if (!inArc(d) || !inArc(d - .05) || !inArc(d + .05)) continue;
@@ -256,7 +326,8 @@ vec4 wq=vec4(transformed,1.);`); }; mat.customProgramCacheKey = () => 'hallfolk'
 function hallProps() {
   const g = HALL.g, mat = HALL.mat, [M0, M1, M2] = HALL_M, at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r], hw = TAU / 96, mk = (ge, cap) => { const k = pool(ge, mat, cap, false); g.add(k.m); return k; }, fix = l => { for (const b of l) { b.fixed = 1; b.top = b.p.y + (b.hh || 0); } return l; }, fires = HALL.fires;
   const kC = mk(one(hallBlock(28.6, 29.9, 1.86, hw), '#fff', 'plain', { rough: .5 }), 96), kP = mk(mergeParts([[hallBlock(28.6, 29.9, 1.86, hw), M0, { m: 'plain', rough: .5 }], [hallBlock(28.5, 28.62, 1.3, hw * .78), M2, { m: 'slab', rough: .6 }], [hallBlock(28.54, 28.62, 1.62, hw * .9), M0, { m: 'plain', rough: .5 }]]), 48), kT = mk(mergeParts([[hallBlock(28.45, 30.05, .42, hw), M0, { m: 'plain', rough: .5 }], [hallBlock(28.52, 29.98, .1, hw), M1, { p: [0, -.26, 0] }]]), 48);
-  const kB = mk(one(HALL_B, '#fff', 'plain', { rough: .5 }), 80), kZ = mk(mergeParts([[HALL_B, M0, { p: [0, -.55, 0], s: [1.18, .18, 1.3], m: 'plain', rough: .5 }], [new THREE.CylinderGeometry(.6, 1, 1, 8), M0, { p: [0, -.2, 0], s: [.4, .55, .4] }], [hallBowl(), '#c9a04a', { p: [0, 0, 0], s: 1.1 }], [new THREE.SphereGeometry(1, 10, 6), '#ff9a3a', { p: [0, .54, 0], s: [.8, .16, .8], g: 2.5, m: 'plain' }]]), 28), kF = mk(mergeParts([[HALL_B, '#7c1c1c', { s: [1, 1, .06], m: 'cloth' }], [HALL_B, '#d8a850', { p: [0, .12, .04], s: [.36, .17, .04] }], [HALL_B, '#d8a850', { p: [0, .49, 0], s: [1.12, .03, .1] }]], 'cloth'), 32);
+  const kB = mk(one(HALL_B, '#fff', 'plain', { rough: .5 }), 350), kZ = mk(mergeParts([[HALL_B, M0, { p: [0, -.55, 0], s: [1.18, .18, 1.3], m: 'plain', rough: .5 }], [new THREE.CylinderGeometry(.6, 1, 1, 8), M0, { p: [0, -.2, 0], s: [.4, .55, .4] }], [hallBowl(), '#c9a04a', { p: [0, 0, 0], s: 1.1 }], [new THREE.SphereGeometry(1, 10, 6), '#ff9a3a', { p: [0, .54, 0], s: [.8, .16, .8], g: 2.5, m: 'plain' }]]), 28), kF = mk(mergeParts([[HALL_B, '#7c1c1c', { s: [1, 1, .06], m: 'cloth' }], [HALL_B, '#d8a850', { p: [0, .12, .04], s: [.36, .17, .04] }], [HALL_B, '#d8a850', { p: [0, .49, 0], s: [1.12, .03, .1] }]], 'cloth'), 32);
+  HALL.fl.kS = [5, 6].map(n => { const ge = new THREE.CylinderGeometry(1, 1, 1, n), q = ge.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = .68 + .5 * hash2(Math.round(x * 50) + n, Math.round(z * 50)); q.setX(i, x * k); q.setZ(i, z * k); } ge.computeVertexNormals(); const k = pool(one(ge, '#fff', 'slab'), stoneMat, 64, false); g.add(k.m); return k; }); /* pieces of flagstone */
   // the ring wall, forty-odd lengths of it, each three courses and a capstone
   for (let j = 0; j < 48; j++) { const a = (j + .5) / 48 * TAU, [x, z] = at(a, 29.25); if (Math.abs(angDiff(a, Math.PI)) < HALL.GATE + hw) continue; const o = { x, z, ry: a, r: 1 };
     HALL.segs[j] = prop('hwall', x, z, { r: 1.95, h: HALL.WH, hp: 80, hall: 1, kids: [], parts: fix([body(kC, { ...o, y: .93, c: M1 }), body(kP, { ...o, y: 2.79 }), body(kC, { ...o, y: 4.65, c: M0 }), body(kT, { ...o, y: 5.79, r: .85 })].map((b, i) => { b.hh = i < 3 ? .93 : .21; return b; })) }); }
@@ -266,8 +337,12 @@ function hallProps() {
   for (let i = 0; i < 16; i++) { if (i === 8) continue; const a = i / 16 * TAU, [x, z] = at(a, 29.15); pier(x, z, a, 0, 3, 1.75, 1, 90); const b = a - .094, [bx, bz] = at(b, 28.44), q = prop('hbanner', bx, bz, { y: 1.9, r: .9, h: 3.3, hp: 8, hall: 1, parts: fix([body(kF, { x: bx, z: bz, y: 3.55, ry: b + Math.PI, s: [1.5, 3.3, 1], r: .5, lay: 1 })]) }); HALL.segs[hallSeg(b - Math.PI)]?.kids.push(q); }
   for (const k of [1, -1]) { const a = Math.PI + k * HALL.GATE, [x, z] = at(a, 28.6); pier(x, z, a, 0, 3, 2.2, 1.35, 110); }
   for (const D of HALL_GODS) { const fx = Math.sin(D.yaw), fz = Math.cos(D.yaw); for (const s of [-1, 1]) pier(D.x + fx * D.S * .425 + fz * s * D.S * .2, D.z + fz * D.S * .425 - fx * s * D.S * .2, D.yaw, HALL.TER, 1, 2, 1.7, 80); }
-  // long banners down the face of every pylon
-  for (const [d0, d1] of HALL_ARCS) for (const d of [d0, d1]) { const a = Math.PI + d, [x, z] = at(a, 29.6); prop('hbanner', x, z, { y: 9, r: 1, h: 9, hp: 8, hall: 1, parts: fix([body(kF, { x, z, y: 13.5, ry: a + Math.PI, s: [1.7, 9, 1], r: .6, lay: 1 })]) }); }
+  // the tall pylons at either end of every bank of seats: ten courses of three blocks, a band, a cap, a facing towards the floor and a long banner down it.
+  // A pylon sheds its upper stones as it weakens, like the wall; a block of it that comes down inside the ring breaks up where it lands, and breaks the floor.
+  for (const [d0, d1] of HALL_ARCS) for (const d of [d0, d1]) { const a = Math.PI + d, sn = Math.sin(a), cs = Math.cos(a), P = [], put = (lz, y, s, r, c) => { const b = body(kB, { x: sn * (34.1 + lz), z: cs * (34.1 + lz), y, ry: a, s, r, c }); b.hh = s[1] / 2; b.god = 1; b.brk = 1; P.push(b); };
+    for (let i = 0; i < 10; i++) for (const u of [-1, 0, 1]) put(u * 2.78, 1.11 + i * 2.22, [i % 2 ? 1.7 : 1.8, 2.22, i % 2 ? 2.77 : 2.8], 1.35, i % 2 ? M0 : M1); for (let i = 0; i < 8; i++) put(-4.2, 7 + i * 2, [2.4, 2, .5], .8, M0);
+    put(-4.2, 6.6, [2.7, 1.2, .8], .8, M0); for (const u of [-1, 0, 1]) { put(u * 2.87 - .1, 12.4, [2.1, .4, 2.87], .8, M0); put(u * 2.97, 22.45, [2.3, .5, 2.97], .9, M0); } P.sort((p, q) => p.p.y - q.p.y);
+    const [x, z] = at(a, 29.6), q = prop('hbanner', x, z, { y: 9, r: 1, h: 9, hp: 8, hall: 1, parts: fix([body(kF, { x, z, y: 13.5, ry: a + Math.PI, s: [1.7, 9, 1], r: .6, lay: 1 })]) }); prop('hpylon', sn * 32.2, cs * 32.2, { y: 0, r: 2.3, h: 22.7, hp: 240, hall: 1, kids: [q], parts: fix(P) }); }
   for (const m of HALL.folk) m.seg = HALL.segs[hallSeg(m.d)];
   // ---- flames and their glow: squares that always face you
   { const fm = hallFlames(fires); HALL.fireG = fm.geometry; g.add(fm); }
@@ -280,34 +355,37 @@ function enterHall() {
   HALL.on = 1; HALL.cheer.value = 0; HALL.hit = 0; HALL.t = HALL.ck = 0; for (const c of HALL.ch.value) c.set(0, 0, -99, 0); if (!HALL.own) { hallProps(); HALL.own = { props: [...props], bodies: [...bodies] }; } else { props.push(...HALL.own.props); bodies.push(...HALL.own.bodies); } hallGods(); hallMend(); hourTo = HALLH; setHour(HALLH, 1); bakeEnv();
 }
 function leaveHall() {
-  if (!HALL.on) return; hallMend(); HALL.on = 0; hallBed(0); for (const m of HALL.hid) m.visible = true; HALL.g.visible = false; [scene.fog.near, scene.fog.far] = HALL.fogWas;
+  if (!HALL.on) return; hallMend(); HALL.on = 0; hallHum(0); for (const m of HALL.hid) m.visible = true; HALL.g.visible = false; [scene.fog.near, scene.fog.far] = HALL.fogWas;
   for (const k of ['props', 'bodies', 'solids']) { const l = k === 'props' ? props : k === 'bodies' ? bodies : solids; l.length = 0; for (const x of HALL.set[k]) l.push(x); } if (hourTo === HALLH) hourTo = 0; setHour(hourTo, 1); bakeEnv();
 }
 // Mending the hall: marks wiped, rubble swept away, and every stone, flame, banner and god put back as it was.
 function hallMend() {
-  held = null; MARK.data.fill(0); markN = 0; markTex.needsUpdate = true; embers.length = fires.length = 0; for (let i = bodies.length - 1; i >= 0; i--) { const b = bodies[i]; unsolid(b); if (b.chip) { b.gone = 1; show3(b); bodies.splice(i, 1); } } for (const k of [...CH.stone, ...CH.wood]) { k.n = 0; k.use.length = 0; } if (!HALL.own) return;
-  for (const g of HALL.own.props) { g.dead = 0; g.hp = g.max; g.h = g.h0 ??= g.h; g.burn = 0; g.fire = 0; if (g.god) g.god.st = 0; for (const b of g.parts) { b.gone = 0; b.awake = 0; b.thrown = 0; b.hit = null; b.hitP = 0; b.still = 0; b.fixed = 1; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.p.copy(b.home.p); b.q.copy(b.home.q); if (b.s0) { b.s.copy(b.s0); b.k.m.setColorAt(b.i, hallC.set('#fff')); b.k.m.instanceColor.needsUpdate = true; } show3(b); } }
+  held = null; MARK.data.fill(0); markN = 0; markTex.needsUpdate = true; embers.length = fires.length = 0; for (let i = bodies.length - 1; i >= 0; i--) { const b = bodies[i]; unsolid(b); if (b.chip) { b.gone = 1; show3(b); bodies.splice(i, 1); } } for (const k of [...CH.stone, ...CH.wood]) { k.n = 0; k.use.length = 0; } hallFloorMend(); if (!HALL.own) return;
+  for (const g of HALL.own.props) { g.dead = 0; g.hp = g.max; g.h = g.h0 ??= g.h; g.burn = 0; g.fire = 0; if (g.god) g.god.st = 0; for (const b of g.parts) { b.gone = 0; b.awake = 0; b.thrown = 0; b.hit = null; b.hitP = 0; b.fh = 0; b.still = 0; b.fixed = 1; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.p.copy(b.home.p); b.q.copy(b.home.q); if (b.s0) { b.s.copy(b.s0); b.k.m.setColorAt(b.i, hallC.set('#fff')); b.k.m.instanceColor.needsUpdate = true; } show3(b); } }
   HALL.greet = 1.1; HALL.cd = 0; HALL.hp = player.hp; HALL.eh = 0; HALL.foe = null; HALL.casts = game.casts || 0; HALL.burn.length = 0; for (const z of HALL.braz) { z.s = 0; hallFire(z.i, z.b.home.p.x, z.y, z.b.home.p.z); } for (const m of HALL.folk) { m.drop = 0; const a = Math.PI + m.d; m.root.position.set(Math.sin(a) * 29.25, HALL.WH, Math.cos(a) * 29.25); }
 }
-const hallV = v3(), hallQ = v3(), hallC = new Col();
+const hallV = v3(), hallQ = v3(), hallW = v3(), hallC = new Col();
 // Loose stone in the hall: it cannot pass through the wall while the wall stands, nor through the core behind it, and a great block coming down on the wall breaks it.
 function hallHold(b, dt) {
-  const x = b.p.x, z = b.p.z, L = Math.hypot(x, z), P = player.pos; if (b.r > .9 && !b.hitP && b.p.y - b.r < P.y + .4 && b.v.lengthSq() > 16 && Math.hypot(x - P.x, z - P.z) < b.r * .8 + .4) { b.hitP = 1; hurtPlayer(8 + b.r * 4); shake(.4); } if (b.god && b.r > 1.3 && L < 29.6 && b.p.y < b.r * .72 + .1) { b.gone = 1; b.awake = 0; show3(b); hallV.copy(b.p).setY(b.r * .5); chunks(hallV, 3 + (b.r | 0), Math.min(.66, .4 + b.r * .08), 'stone', HALL_M, null, 7); smoke(hallV, 2, DUST, 1.2 + b.r * .5, 1.2); crater(x, z, b.r * 1.1, .2); boom(.7); shake(.5); hallCheer(.9, hallV); for (const e of near(b.p, b.r + 1)) hurt(e, 30, 'earth', { push: 8, st: ['stun', 1] }); return; }
+  const x = b.p.x, z = b.p.z, L = Math.hypot(x, z), P = player.pos; if (b.flr) { if (b.p.y < floorAt(x, z) + .35 && b.v.lengthSq() < 6) { const y = tmpS.set(0, 1, 0).applyQuaternion(b.q); b.q.premultiply(tmpQ.setFromUnitVectors(y, hallQ.set(0, y.y < 0 ? -1 : 1, 0)).slerp(Q0, Math.exp(-dt * 10))); } } /* a piece of flagstone comes to rest on its face */
+  else if (!b.chip && !b.fh && b.r > .8 && b.v.y < -8 && L < HALL_FR && b.p.y - b.r * .72 < .5) { b.fh = 1; hallFloorHit(hallQ.set(x, 0, z), b.r * 1.4, 'earth', 20 + b.r * 14); } /* a block of the wall coming down breaks the floor it lands on */
+  if (b.r > .9 && !b.hitP && b.p.y - b.r < P.y + .4 && b.v.lengthSq() > 16 && Math.hypot(x - P.x, z - P.z) < b.r * .8 + .4) { b.hitP = 1; hurtPlayer(8 + b.r * 4); shake(.4); } if (b.god && (b.r > 1.3 || b.brk) && L < 29.6 && b.p.y < b.r * .72 + .1) { b.gone = 1; b.awake = 0; show3(b); hallV.copy(b.p).setY(b.r * .5); chunks(hallV, 3 + (b.r | 0), Math.min(.66, .4 + b.r * .08), 'stone', HALL_M, null, 7); smoke(hallV, 2, DUST, 1.2 + b.r * .5, 1.2); crater(x, z, b.r * 1.1, .2); hallFloorHit(hallQ.set(x, 0, z), b.r * 1.3, 'earth', 70); hallV.copy(b.p).setY(b.r * .5); boom(.7); shake(.5); hallCheer(.9, hallV, 0, 'ooh'); for (const e of near(b.p, b.r + 1)) hurt(e, 30, 'earth', { push: 8, st: ['stun', 1] }); return; }
   if (L < 27.5) return;
   const d = Math.atan2(-x, -z); let lim = 99; if (Math.abs(d) < HALL.GATE + .03) lim = 31; else if (b.p.y < HALL.WALK + .3) { const g = HALL.segs[hallSeg(d)], up = g && !g.dead && b.p.y - b.r * .5 < g.h; if (up && b.r > 1.2 && !b.chip && b.v.y < -4 && L > 28.3) { hitProp(g, 140, b.p, 'earth'); return; } lim = (up ? 28.5 : 29.7) - b.r * .7; }
   if (L > lim) { const k = Math.max(lim, L - 9 * dt) / L, vr = (b.v.x * x + b.v.z * z) / L; b.p.x *= k; b.p.z *= k; if (vr > 0) { b.v.x -= 1.4 * vr * x / L; b.v.z -= 1.4 * vr * z / L; } }
 }
 function stepHall(raw) {
-  const t = time.value, c = HALL.cheer; if (impact.t > 0 && !HALL.hit && impact.p) hallCheer(1, impact.p); // a heavy blow, or stone coming down, brings the nearest of them to their feet
+  const t = time.value, c = HALL.cheer, imp = impact.t > 0 && !HALL.hit && impact.p; // a heavy blow, or stone coming down, brings the nearest of them to their feet
   // and so does a spell that lands on either of you, a great spell cast, the start of the duel and the end of it; and all the while somebody somewhere is shouting
-  { const e = foes.find(f => f.K && f.K.duel && !f.dead), hp = player.hp, eh = e ? Math.max(0, e.hp) : 0; HALL.cd -= raw; if (e !== HALL.foe) { if (HALL.foe && !e && hp > 0 && HALL.eh > 0) { hallCheer(1, HALL.fp); HALL.enc = .9; } HALL.foe = e; HALL.eh = eh; }
-    if (e) { (HALL.fp ||= v3()).set(e.x, 1, e.z); const d = HALL.eh - eh; if (eh <= 0 && HALL.eh > 0) { hallCheer(1, HALL.fp); HALL.enc = .9; } else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), HALL.fp); HALL.cd = .9; } HALL.eh = eh; }
-    { const d = HALL.hp - hp; if (hp <= 0 && HALL.hp > 0) hallCheer(.8, player.pos); else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), player.pos); HALL.cd = .9; } HALL.hp = hp; }
+  { const e = foes.find(f => f.K && f.K.duel && !f.dead), hp = player.hp, eh = e ? Math.max(0, e.hp) : 0; HALL.cd -= raw; if (e !== HALL.foe) { if (HALL.foe && !e && hp > 0 && HALL.eh > 0) { hallCheer(1, HALL.fp, 0, 'roar'); HALL.enc = .9; } HALL.foe = e; HALL.eh = eh; }
+    if (e) { (HALL.fp ||= v3()).set(e.x, 1, e.z); const d = HALL.eh - eh; if (eh <= 0 && HALL.eh > 0) { hallCheer(1, HALL.fp, 0, 'roar'); HALL.enc = .9; } else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), HALL.fp, 0, d >= 20 ? 'ooh' : 0); HALL.cd = .9; } HALL.eh = eh; }
+    { const d = HALL.hp - hp; if (hp <= 0 && HALL.hp > 0) hallCheer(.8, player.pos, 0, 'ooh'); else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), player.pos, 0, d >= 20 ? 'ooh' : 0); HALL.cd = .9; } HALL.hp = hp; }
     const n = game.casts || 0; if (n !== HALL.casts) { HALL.casts = n; if (lesson.cast === 'G' || game.lastCost >= 45) hallCheer(.5, player.pos); }
+    if (imp) hallCheer(1, impact.p, 0, 'ooh'); /* after the rest, so that the blow that ends the duel is answered with the roar alone */
     if (HALL.greet > 0 && (HALL.greet -= raw) <= 0) hallCheer(.85, null); if (HALL.enc > 0 && (HALL.enc -= raw) <= 0) hallCheer(.9, null);
     if ((HALL.idle -= raw) < 0) { HALL.idle = rand(2.5, 7); const a = rand(TAU); hallCheer(rand(.16, .34), hallQ.set(Math.sin(a) * 33, 8, Math.cos(a) * 33), Math.random() < .5); } }
   if (HALL.t > 1.5 && !HALL.up) for (const m of HALL.folk) m.atkT = rand(-.5, 0); HALL.up = HALL.t > 1.5; HALL.hit = impact.t > 0 ? 1 : 0; HALL.t = Math.max(0, HALL.t - raw); if (HALL.t <= 0) HALL.ck = 0; c.value = lerp(c.value, HALL.t > 0 ? HALL.ck * HALL.ck : 0, 1 - Math.exp(-raw * (HALL.t > 0 ? 9 : 2.5)));
-  hallBed(1); if (HALL.bed) HALL.bed.g.gain.value = lerp(HALL.bed.g.gain.value, .05 + .06 * c.value, Math.min(1, raw * 2)); { const B = HALL.bz.value, Z = HALL.braz; for (let i = 0; i < 17; i++) { const z = Z[i === 8 ? 16 : i === 16 ? 15 : i < 8 ? i : i - 1]; B[i] = z && z.s === 0 ? 1 : 0; } }
+  hallHum(game.mode === 'play'); { const B = HALL.bz.value, Z = HALL.braz; for (let i = 0; i < 17; i++) { const z = Z[i === 8 ? 16 : i === 16 ? 15 : i < 8 ? i : i - 1]; B[i] = z && z.s === 0 ? 1 : 0; } }
   for (const m of HALL.folk) { poseActor(m, t, 0, 0, 'hexer', 1, 0); if (m.drop) { const p = m.root.position, a = Math.PI + m.d, r = Math.min(30.7, Math.hypot(p.x, p.z) + raw * 3), y = hallFloorAt(Math.sin(a) * 30.7, Math.cos(a) * 30.7); p.set(Math.sin(a) * r, Math.max(y, p.y - raw * 7), Math.cos(a) * r); } }
   HALL.sky.position.set(camera.position.x, 0, camera.position.z);
   for (const b of bodies) if (b.awake && !b.gone && b !== held) hallHold(b, raw);

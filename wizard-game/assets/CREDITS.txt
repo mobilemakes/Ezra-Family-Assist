@@ -20,4 +20,9 @@ hall_statue.data.json  (the four seated colossi of the duelling hall: one scan, 
   Not used: other scans were looked at on 2026-12-28 (Smithsonian 3D API). None was taken: nothing else there was a god-like figure
             whose CC0 status could be confirmed that day (the Open Access API was rate-limited), so only this one scan ships.
 
+sfx/crowd1.mp3, crowd2.mp3, crowd3.mp3, crowdooh.mp3, crowdroar.mp3, crowdhum.mp3  (the voice of the crowd in the duelling hall)
+  Made for this game with ElevenLabs, as sound effects generated from written descriptions, like every other file in sfx/
+  (see CREDITS.md). Three short cheers, a gasp, a long roar for the win and a quiet murmur that loops; played by js/hall.js.
+  Nothing of the crowd's voice is synthesised in the game any more.
+
 Everything else named hall_*.jpg was made by the owner of this game.

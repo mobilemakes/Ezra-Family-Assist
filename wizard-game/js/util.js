@@ -29,7 +29,7 @@ function heapAt(x, z) { const W = LAND.R * 2, u = clamp(x + LAND.R - .5, 0, W - 
 function groundH(x, z) {
   if (LAND.sky) { const y = LAND.sky(x, z, 6); return y === null ? landH(x, z) : y; } // standing on an island
   if (LAND.on) return landH(x, z) - craterAt(x, z) + heapAt(x, z);
-  if (HALL.on) return 0;
+  if (HALL.on) return HALL.dip ? HALL.dip(x, z) : 0; // the floor of the hall, and the holes broken in it
   const r = Math.hypot(x, z) || .001;
   let h = ((noise2(x * .06 + 9, z * .06 + 4) - .5) * 2 + (noise2(x * .21, z * .21) - .5) * .3) * smooth(7, 18, r);
   const lake = smooth(.3, .72, -z / r);

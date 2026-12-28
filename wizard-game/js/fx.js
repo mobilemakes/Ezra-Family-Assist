@@ -151,7 +151,7 @@ function lightning(a, b, sch = 'storm', w = .07, life = .28) {
 
 // ---- sound: every effect is a recording (made with ElevenLabs), and music. Credits are on the settings screen and in assets/CREDITS.md
 const snd = { on: true, music: true, ctx: null, buf: {}, last: {}, now: null, el: null, walk: 0 };
-const SFX = 'fire,fire2,water,water2,earth,earth2,air,air2,storm,storm2,ice,ice2,light,light2,shadow,shadow2,summon,summon2,alter,alter2,god,build,boom,boom2,fall,stone,stone2,wood,wood2,glass,thud,rumble,gale,up,down,steam,zap,shield,break,hurt,hurt2,die,die2,roar,step,step2,step3,splash,wind,tap,nope,win,lose,horn,bell,note,low,lamb,gulp,tick'.split(',');
+const SFX = 'fire,fire2,water,water2,earth,earth2,air,air2,storm,storm2,ice,ice2,light,light2,shadow,shadow2,summon,summon2,alter,alter2,god,build,boom,boom2,fall,stone,stone2,wood,wood2,glass,thud,rumble,gale,up,down,steam,zap,shield,break,hurt,hurt2,die,die2,roar,step,step2,step3,splash,wind,tap,nope,win,lose,horn,bell,note,low,lamb,gulp,tick,crowd1,crowd2,crowd3,crowdooh,crowdroar,crowdhum'.split(',');
 const TAKES = {}; for (const k of SFX) (TAKES[k.replace(/\d$/, '')] ||= []).push(k); // several takes of one sound, so it does not repeat
 const volumes = () => { if (!snd.ctx) return; const n = snd.ctx.currentTime; snd.out.gain.setTargetAtTime(snd.on ? .55 : 0, n, .03); snd.mus?.gain.setTargetAtTime(snd.music ? .42 * (snd.duck || 1) : 0, n, .25); if (!snd.music) setTimeout(() => snd.music || snd.el?.pause(), 700); };
 const LOOPS = { wind: 11.65, rumble: 7.65, gale: 7.65 }, looped = (s, k) => { if (!LOOPS[k]) return; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOPS[k]; }; // these files run on a little past both ends, so the join is silent
