@@ -247,7 +247,7 @@ function drakeMind(e, dt) {
     if (e.mt > (rage ? 6.5 : 8)) { e.go = (e.go + 1) % 3; if (e.go) { go('swoop'); e.aim = P.clone(); e.dir = v3(P.x - e.x, 0, P.z - e.z).normalize(); roar(e); say('Here it comes!', 1, 'Move out of the way'); sayT = 1.8; if (skyFloor(P.x, P.z)) for (let i = -2; i < 3; i++) { const x = P.x + e.dir.x * i * 4.4, z = P.z + e.dir.z * i * 4.4; if (skyFloor(x, z) !== null) omen(x, z, 2.5, 'fire', e.K.dmg * 1.2, Math.max(.9, v3(x - e.x, 0, z - e.z).length() / 34), e); } } else go('land'); }
   } else if (e.mode === 'swoop') {
     v = sp * 1.75; if (!e.sub) { to = e.aim.clone().add(v3(0, 2.5, 0)).addScaledVector(e.dir, 4); if ((e.aim.x - e.x) * e.dir.x + (e.aim.z - e.z) * e.dir.z < 2) { e.sub = 1; e.mt = 0; } } else { to = pos.clone().addScaledVector(e.dir, 30).setY(PEAK.y + 24); if (e.mt > 2) { e.ang = Math.atan2(e.x - PEAK.x, e.z - PEAK.z); e.shot = 1.6; go('circle'); } }
-    const o = jaws(e), w = P.clone().sub(o), L = w.length(), f = e.vel.clone().normalize(); if (!e.sub && L < 30) { for (let i = 0; i < 3; i++) puff('fire', o, 1, 1, { v: f.clone().add(rndDir(.16)).multiplyScalar(rand(26, 38)), life: .6, size: 1.6, grav: 0, end: 1.9 }); if (L < 13 && w.dot(f) / L > .72 && !(e.bite > time.value)) { e.bite = time.value + .45; player.fx.dome || hurtPlayer(e.K.dmg * .9, e); } }
+    const o = jaws(e), w = P.clone().sub(o), L = w.length(), f = e.vel.clone().normalize(); if (!e.sub && L < 30) { for (let i = 0; i < 3; i++) puff('fire', o, 1, 1, { v: f.clone().add(rndDir(.16)).multiplyScalar(rand(26, 38)), life: .6, size: 1.6, grav: 0, end: 1.9 }); if (L < 13 && w.dot(f) / L > .72 && !(e.bite > time.value)) { e.bite = time.value + .45; player.fx.dome || hurtPlayer(e.K.dmg * .9, e, 'fire'); } }
   } else { // down on the snow, tired, and open to you
     const g = groundH(PEAK.x, PEAK.z); to = v3(PEAK.x, g, PEAK.z); if (!e.sub) { v = Math.min(sp, 4 + pos.distanceTo(to) * .9); if (pos.distanceTo(to) < 1.4) { e.sub = 1; e.mt = 0; e.swept = 0; boom(.5); shake(.4); shock(v3(PEAK.x, g, PEAK.z), 9, 'air'); smoke(v3(PEAK.x, g + .5, PEAK.z), 14, '#e8edf4', 2.6, 6); banner('The dragon has landed', 'Strike now!'); setTarget(e); } }
     else { e.soft = 1.7; v = 0; e.x = lerp(e.x, PEAK.x, dt * 4); e.z = lerp(e.z, PEAK.z, dt * 4); e.alt = lerp(e.alt, g, dt * 5); e.vel.multiplyScalar(Math.exp(-dt * 5)); e.face += angDiff(Math.atan2(P.x - e.x, P.z - e.z), e.face) * Math.min(1, dt * 1.6); if (e.mt > 2.6 + e.swept * 3 && e.swept < 2) { e.swept++; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; omen(e.x + Math.sin(a) * 8, e.z + Math.cos(a) * 8, 2.2, 'storm', e.K.dmg, 1.2, e); } } if (e.mt > 8.5) { e.vel.set(0, 12, 0); e.ang = e.face; e.shot = 2.4; roar(e); smoke(v3(e.x, g + .5, e.z), 12, '#e8edf4', 2.6, 7); go('circle'); } }
@@ -269,10 +269,10 @@ function stepSaga(dt, raw) {
   if (v.mode === 'night' && !LAND.sky) stepNight(dt, raw);
   if (!v.mode && !game.learn && !roam.act && !raid.p && !saga.offered && !saga.fight) { const s = i => (gate(i) ? starsOf(i).length > 4 - STARS_ASKED : !v.pass[i] && starsOf(i).length) && 'stars' + i, k = !v.queen ? toFree().every(p => roam.free.has(p.id)) && (s(0) || 'night') : !v.dragon ? s(1) || 'sky' : s(2); if (k && (saga.wait -= raw) < 0) offerChapter(k); }
 }
-// In the app the star puzzles open the next chapter: three of each four, so one that is too hard never stops the story. On the website any chapter can be picked.
-const STARS_ASKED = 3, gate = i => shop.on && i < 2;
+// The star puzzles open the next chapter: three of each four, so one that is too hard never stops the story.
+const STARS_ASKED = 3, gate = i => i < 2;
 function shutBy(k) { // what still has to be done before a chapter opens, or '' when it is open
-  if (!shop.on || k !== 'night' && k !== 'sky' || begun(k) || saga.v.mode === k) return ''; const i = k === 'night' ? 0 : 1, got = 4 - starsOf(i).length;
+  if (k !== 'night' && k !== 'sky' || begun(k) || saga.v.mode === k) return ''; const i = k === 'night' ? 0 : 1, got = 4 - starsOf(i).length;
   if (i ? !saga.v.queen : (begun('one') || 0) < toFree().length) return i ? 'Finish The Long Night first' : 'Save all nine towns first'; return got < STARS_ASKED ? `Find ${STARS_ASKED} Wishing Stars to open this: ${got} so far` : '';
 }
 function notNow() { if (typeof saga.card !== 'string') return; const s = saga.card.startsWith('stars') && saga.card[5]; if (s && !gate(+s)) { saga.v.pass[s] = 1; saga.wait = 14; saveRoam(); } else saga.wait = 240; } // asked again after some roaming
