@@ -336,7 +336,7 @@ pOut = pass({ dof: { value: null }, dz: { value: null }, foc: { value: 8 }, dofK
   uniform sampler2D dof;uniform float dofK;${GLSL_COC}
   uniform sampler2D b0,b1,b2,r,ao;uniform vec2 apx;uniform float hurt,low,ex,tm;uniform vec3 wash;
   void main(){vec2 c=u-.5;float v=dot(c,c);vec3 x;
-    float ab=hurt*.02;x.r=texture2D(t,u+c*ab).r;x.g=texture2D(t,u).g;x.b=texture2D(t,u-c*ab).b;float bl=dofK*smoothstep(.0007,.0026,coc(lin(u)));x=mix(x,texture2D(dof,u).rgb,bl);
+    float ab=hurt*.02;x.r=texture2D(t,u+c*ab).r;x.g=texture2D(t,u).g;x.b=texture2D(t,u-c*ab).b;float zl=lin(u),bl=mix(dofK,1.,smoothstep(60.,110.,zl)*smoothstep(340.,250.,zl))*smoothstep(.0007,.0026,coc(zl));x=mix(x,texture2D(dof,u).rgb,bl);
     float oc=0.;for(int i=0;i<4;i++)oc+=texture2D(ao,u+(vec2(float(i-2*(i/2)),float(i/2))*2.-1.)*apx).r*.25;x*=mix(oc,1.,smoothstep(.8,2.2,max(x.r,max(x.g,x.b))));
     x+=texture2D(b0,u).rgb*.10+texture2D(b1,u).rgb*.12+texture2D(b2,u).rgb*.16+texture2D(r,u).rgb*.1+wash;
     x*=ex;mat3 I=mat3(.842479,.0423283,.0423756,.0784336,.878469,.0784336,.0792237,.0791661,.879142),O=mat3(1.19688,-.0528969,-.0529716,-.0980209,1.1519,-.0980434,-.0990297,-.0989612,1.15107);

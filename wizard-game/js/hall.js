@@ -1,10 +1,12 @@
 // The Grand Hall: a deep marble bowl under a full moon, where duels are fought, and four seated gods look down into it.
 // Real: the rune floor, the high ring wall with its braziers and banners, the stepped tiers and everyone standing on them, the columns and
-// cornice of the arcade, the piers and tunnel of the great arch, and the colossi. Everything of cut stone can be broken (js/breakables.js).
-// Pictures (the owner's own paintings, assets/hall_*.jpg): the arcade wall behind its columns, the face of the great arch and the corridor far
-// down its tunnel, more of the crowd in the shadow of each step, and the night sky. The seated colossus is a public-domain scan (assets/CREDITS.txt).
-Object.assign(HALL, { g: null, set: { props: [], bodies: [], solids: [] }, own: null, hid: [], GATE: .25, WH: 6, WALK: 4.9, TER: 6.5, cheer: { value: 0 }, cheerP: { value: v3() }, hit: 0, folk: [], fogWas: [45, 430], t: 0, img: {}, scan: null, segs: [], gods: [], braz: [], burn: [], fires: [] });
-for (const n of ['floor', 'sky', 'arch', 'arcade', 'crowd']) { const i = HALL.img[n] = new Image(); i.src = `assets/hall_${n}.jpg`; } // fetched behind the menu, so the first duel does not wait
+// cornice of the arcade, the face of the great arch and the colonnade behind it, and the colossi. Everything of cut stone can be broken (js/breakables.js).
+// Beyond the great arch a real colonnade runs back into the night: hundreds of columns, its own braziers, and mist at the far end of it.
+// Pictures (the owner's own paintings, assets/hall_*.jpg): the arcade wall in shadow behind its columns, more of the crowd in the shadow of
+// each step, and the night sky. The seated colossus is a public-domain scan (assets/CREDITS.txt).
+// The crowd's voice is made here from filtered noise (hallRoar, hallBed): there are no recordings of it.
+Object.assign(HALL, { g: null, set: { props: [], bodies: [], solids: [] }, own: null, hid: [], GATE: .25, WH: 6, WALK: 4.9, TER: 6.5, cheer: { value: 0 }, cheerP: { value: v3() }, hit: 0, folk: [], fogWas: [45, 430], t: 0, img: {}, scan: null, segs: [], gods: [], braz: [], burn: [], fires: [], ch: { value: [new THREE.Vector4(0, 0, -99, 0), new THREE.Vector4(0, 0, -99, 0)] }, bz: { value: new Float32Array(17).fill(1) }, ck: 0, cd: 0, greet: 0, idle: 4, hp: 0, eh: 0, casts: 0 });
+for (const n of ['floor', 'sky', 'arcade', 'crowd']) { const i = HALL.img[n] = new Image(); i.src = `assets/hall_${n}.jpg`; } // fetched behind the menu, so the first duel does not wait
 fetch('assets/hall_statue.data.json').then(r => r.json()).then(d => { HALL.scan = d; hallGods(); }).catch(() => 0);
 // Angles here are measured from the gate (d = 0), which lies towards -z. The tiers and the arcade stop where a god sits.
 const HALL_ARCS = [[.66, 1.74], [2.26, TAU - 2.26], [TAU - 1.74, TAU - .66]], HALL_STEP = 7.38 / 6;
@@ -34,6 +36,7 @@ function hallBowl() { return new THREE.LatheGeometry([[0, 0], [.3, .02], [.62, .
 function hallWatcher(wand, lo) {
   const W = '#ffffff', n = lo ? 6 : 8, p = [[new THREE.LatheGeometry((lo ? [[.33, 0], [.24, .8], [.25, 1.1], [.28, 1.32], [.09, 1.5]] : [[.3, 0], [.27, .12], [.2, .8], [.18, 1.05], [.22, 1.3], [.17, 1.42], [.07, 1.5]]).map(q => new THREE.Vector2(...q)), n), W, { m: 'cloth' }], [lo ? new THREE.IcosahedronGeometry(.135, 0) : new THREE.SphereGeometry(.125, 8, 5), '#e0b89a', { p: [0, 1.6, .03], m: 'skin' }]];
   if (!lo) p.push([new THREE.SphereGeometry(.15, 8, 5), W, { p: [0, 1.62, -.035], m: 'cloth' }]);
+  for (const s of [-1, 1]) p.push([new THREE.CylinderGeometry(.065, .05, .62, lo ? 3 : 4, 1, true), W, { p: [s * .25, 1, .02], g: s < 0 ? .004 : .008, m: 'cloth' }]); /* arms: the faint glow only tells the shader which side each is on */
   if (wand) p.push([new THREE.ConeGeometry(.15, .44, lo ? 5 : 9), W, { p: [0, 1.93, -.03], r: [-.12, 0, 0], m: 'cloth' }]); if (wand && !lo) p.push([new THREE.CylinderGeometry(.27, .27, .02, 8), W, { p: [0, 1.73, -.02], m: 'cloth' }], [new THREE.CylinderGeometry(.04, .05, .6, 6), W, { p: [.25, 1.55, .12], r: [.4, 0, -.45], m: 'cloth' }], [new THREE.SphereGeometry(.035, 6, 4), '#fff0d0', { p: [.38, 1.86, .24], g: 6, m: 'plain' }]);
   return mergeParts(p, 'cloth');
 }
@@ -41,6 +44,86 @@ function hallWatcher(wand, lo) {
 const HALL_MIST = 'vec3 mist(vec3 c,vec3 w,float k){float d=length(w-cameraPosition);return mix(c,vec3(.07,.1,.19),k*(1.-exp(-d*d*.00008)));}float warm(vec3 w){return pow(.5+.5*cos(atan(w.x,w.z)*16.),5.)*exp(-max(0.,length(w.xz)-29.)*.16)*smoothstep(26.,7.,w.y);}';
 function hallPic(frag, uni, o = {}) { return new THREE.ShaderMaterial({ uniforms: { uTime: time, uCheer: HALL.cheer, uCheerP: HALL.cheerP, ...uni }, side: o.side ?? THREE.FrontSide, transparent: !!o.clear, depthWrite: !o.clear, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, alphaToCoverage: !!o.cut,
   vertexShader: o.vert || 'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'varying vec2 vU;varying vec3 vW;uniform float uTime,uCheer;uniform vec3 uCheerP;uniform sampler2D map;' + GLSL_NOISE + HALL_MIST + frag }); }
+
+// Polished marble, laid over the stone material: clouding and veins that belong to each block, a honed face that takes a highlight, grime
+// in streaks and at the foot of every wall, and the light of the nearest brazier, warm on the stone and bright where it glances off.
+function hallMarble(mat, sc, key) { const f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.uniforms.uBz = HALL.bz;
+  s.vertexShader = 'varying vec3 vMo;\n' + s.vertexShader.replace('vWP=(modelMatrix*wq).xyz;', `vWP=(modelMatrix*wq).xyz;vMo=vOP*${sc.toFixed(1)};
+    #ifdef USE_INSTANCING
+    {float id=float(gl_InstanceID);vMo+=vec3(fract(id*.618)*37.,fract(id*.377)*29.,fract(id*.731)*41.);}
+    #endif`);
+  s.fragmentShader = 'varying vec3 vMo;uniform float uBz[17];float hmK=0.;\n' + s.fragmentShader.replace('diffuseColor.rgb=mix(diffuseColor.rgb,uTint,uTintA);', `hmK=(met<.5&&vGlow<.5&&(lay==6.||lay==10.||lay==0.))?1.:0.;
+    if(hmK>0.){vec2 ma=vMo.xy*.4+vMo.z*.35,mb=vMo.zy*.95+vMo.x*.7+5.,mc=vec2((vMo.x+vMo.z)*2.8,vMo.y*.35);float w=vn(ma)*.62+vn(ma*2.1+13.)*.38,w2=vn(mb)*.62+vn(mb*2.1+13.)*.38,v1=abs(fbm(vMo.xy*.5+vMo.zx*.42+w*2.2)-.5),v2=abs(fbm(vMo.yz*1.3+vMo.x*1.1+w2*1.5+9.)-.5),vein=min(1.,smoothstep(.04,0.,v1)*.8+smoothstep(.022,0.,v2)*.45);
+      float ny=normalize(inverseTransformDirection(vNormal,viewMatrix)).y,hl=length(vWP.xz),base=hl<29.9?0.:vWP.y<6.4?4.9:6.5,side=1.-abs(ny);
+      float gr=smoothstep(1.3,0.,vWP.y-base+(w-.5)*.9)*step(base-.1,vWP.y)*side*.55+smoothstep(.55,.85,vn(mc)*.62+vn(mc*2.1+13.)*.38)*side*.3;
+      vec3 c=diffuseColor.rgb*.92*mix(.8,1.1,w)*mix(vec3(1.04,1.,.94),vec3(.93,.98,1.06),w2);c=mix(c,c*vec3(.48,.52,.6),vein*.7);c*=mix(vec3(1.),vec3(.5,.47,.42),gr);diffuseColor.rgb=c;
+      rgh=clamp(mix(.14,.36,w2)+vein*.1+gr*.45,.08,1.);dN=dN*.4+vec3(w-.5,0.,w2-.5)*.05;}
+    diffuseColor.rgb=mix(diffuseColor.rgb,uTint,uTintA);`)
+    .replace('float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);', `float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
+    {vec3 nW=inverseTransformDirection(normal,viewMatrix),hV=normalize(cameraPosition-vWP),bp;float a=atan(vWP.x,vWP.z),k=floor(a/.3927+.5),on;
+      if(abs(k)>7.5){bp=vec3(vWP.x>0.?7.07:-7.07,8.4,-27.7);on=vWP.x>0.?uBz[8]:uBz[16];}else{bp=vec3(sin(k*.3927)*29.15,7.9,cos(k*.3927)*29.15);on=uBz[int(mod(k+16.,16.)+.5)];}
+      vec3 Lv=bp-vWP;float d2=dot(Lv,Lv);Lv*=inversesqrt(d2);float att=on*20./(d2+10.)*(.88+.12*sin(uTime*9.+k*2.)),nl=max(0.,dot(nW,Lv)),gl=1.-roughnessFactor,sp=pow(max(0.,dot(nW,normalize(Lv+hV))),8.+gl*gl*380.)*(.15+gl*gl*7.)*nl;
+      totalEmissiveRadiance+=vec3(1.,.5,.17)*att*(diffuseColor.rgb*nl*.85+mix(vec3(.07),diffuseColor.rgb*1.5,metalnessFactor)*sp);}`); }; mat.customProgramCacheKey = () => key; return mat; }
+// Flames and their glow: squares that always face you. Each fire is [x, y, z, size].
+function hallFlames(list) {
+  const Pp = [], C = [], U = [], I = []; list.forEach(([x, y, z, s], i) => { for (const [k, w, h] of [[0, 9 * Math.sqrt(s), 9 * Math.sqrt(s)], [1, 1.5 * s, 2.5 * s]]) { const o = Pp.length / 3; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { Pp.push(x, y + (k ? 0 : .6), z); C.push((a - .5) * w, k ? b * h - .1 : (b - .5) * h, k + i * .37 % 1 * .9); U.push(a, b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } });
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); fg.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fg.setIndex(I);
+  HALL.fireM ||= hallPic(`varying float vK;void main(){float sd=fract(vK)*9.,x=(vU.x-.5)*2.,y=vU.y;vec3 c;if(vK<1.){float r=length(vU-.5)*2.;c=vec3(1.,.42,.1)*exp(-r*r*5.)*.2*(.85+.15*sin(uTime*11.+sd*7.)+uCheer*.5);}
+      else{float n=vn(vec2(x*2.+sd*9.,y*3.-uTime*3.2))*.6+vn(vec2(x*5.-sd,y*7.-uTime*5.5))*.4,w=(1.-y)*(.5+.42*n)*smoothstep(-.02,.12,y),f=smoothstep(w,w*.25,abs(x+(n-.5)*.7*y))*smoothstep(1.,.25,y+n*.35);c=mix(vec3(2.4,.42,.04),vec3(3.6,2.3,.8),f*f)*f;}
+      vec3 dv=vW-cameraPosition;gl_FragColor=vec4(c*exp(-dot(dv,dv)*.000022),1.);}`, {}, { clear: 1, add: 1, vert: 'attribute vec3 aC;varying float vK;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vK=aC.z;vW=(modelMatrix*vec4(position,1.)).xyz;vec4 mv=viewMatrix*vec4(vW,1.);mv.xy+=aC.xy;gl_Position=projectionMatrix*mv;}' });
+  const fm = new THREE.Mesh(fg, HALL.fireM); fm.frustumCulled = false; return fm;
+}
+// ---- the colonnade beyond the great arch. All of it is real: four rows of fluted columns under their beams, open to the sky, the moon behind
+// them laying their shadows down the floor towards you, a brazier burning every few bays, and the night mist taking the far end of it.
+// It costs three draws: the columns (one shape, many places), everything else of stone, and the flames.
+function hallColonnade(g) {
+  const D = 4.8, N = 64, Z0 = -41.5, XI = 3.6, XO = 6.45, XW = 7.85, ZF = -38.8, PZ = D * 4, ZB = Z0 - D * 1.5, NB = 16, L = N * D + 4, zc = ZF - L / 2, W = '#cfc9be', f = n => n.toFixed(2);
+  const col = mergeParts([[new THREE.LatheGeometry([[.98, .45], [1, .6], [.84, .78], [.74, .9], [.75, 4.6], [.63, 12.5], [.72, 12.66], [.66, 12.8], [.96, 13.42], [1, 13.6]].map(p => new THREE.Vector2(...p)), 8), W, { g: .5, m: 'plain' }], [HALL_B, W, { p: [0, .225, 0], s: [2.1, .45, 2.1], m: 'plain' }], [HALL_B, W, { p: [0, 13.9, 0], s: [2.15, .6, 2.15], m: 'plain' }]], 'plain');
+  const S = [[new THREE.PlaneGeometry(XW * 2, L).rotateX(-Math.PI / 2), W, { p: [0, 0, zc] }], [HALL_B, W, { p: [0, 8.2, ZF - L], s: [XW * 2, 16.4, .6] }]], fl = [];
+  for (const k of [-1, 1]) { S.push([HALL_B, W, { p: [k * (XW + .17), 8.2, zc], s: [.34, 16.4, L] }]); for (const x of [XI, XO]) S.push([HALL_B, W, { p: [k * x, 15.2, zc], s: [1.7, 2, L] }]);
+    for (let j = 0; j < NB; j++) { const z = ZB - j * PZ; S.push([HALL_C, '#5a5650', { p: [k * 2.2, .95, z], s: [.11, 1.9, .11] }], [new THREE.LatheGeometry([[.1, 0], [.5, .12], [.72, .5], [.6, .5]].map(p => new THREE.Vector2(...p)), 8), '#c9a04a', { p: [k * 2.2, 1.9, z], g: .25 }], [new THREE.SphereGeometry(1, 6, 3), '#ff9a3a', { p: [k * 2.2, 2.4, z], s: [.56, .14, .56], g: 3 }]); fl.push([k * 2.2, 2.5, z, 1.15]); } }
+  for (let i = 0; i < N; i += 2) S.push([HALL_B, W, { p: [0, 15.75, Z0 - i * D], s: [XO * 2, .9, .9] }]);
+  const mat = hallPic(`varying vec3 vN,vC,vL;varying float vG;const vec3 MOON=vec3(.224,.431,-.874);
+    float rowSh(vec3 p){float s=1.;for(int i=0;i<5;i++){float xr=i==0?-${f(XO)}:i==1?-${f(XI)}:i==2?${f(XI)}:i==3?${f(XO)}:${f(XW)},t=(xr-p.x)/MOON.x;if(t>.9){float y=p.y+t*MOON.y,z=p.z+t*MOON.z,dz=abs(fract((z-(${f(Z0)}))/${f(D)}+.5)-.5)*${f(D)};s*=1.-(i==4?step(y,16.4):max(smoothstep(1.5,.55,dz)*step(y,14.3),smoothstep(13.9,14.3,y)*step(y,16.2)));}}return s;}
+    void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 V=normalize(cameraPosition-vW),alb=vC;float rough=.5,flr=step(.9,n.y)*step(vW.y,.05);
+      if(vG>.4&&vG<.6&&vL.y>.95&&vL.y<12.45){float a=atan(vL.x,vL.z)*20.;n=normalize(n+vec3(n.z,0.,-n.x)*sin(a)*.5);alb*=.8+.2*cos(a);} /* flutes */
+      if(flr>0.){vec2 q=vW.xz/2.4,e=abs(fract(q)-.5);float chk=mod(floor(q.x)+floor(q.y),2.);alb=mix(vec3(.2,.21,.235),vec3(.5,.48,.45),chk)*(.8+.4*vn(vW.xz*.8))*smoothstep(.5,.485,max(e.x,e.y));rough=.22;}
+      else alb*=.78+.34*fbm(vec2(vW.x+vW.y*.4,vW.z*.21+vW.y*.3))-.3*smoothstep(1.6,0.,vW.y);
+      float met=step(.2,vG)*step(vG,.3);vec3 c=alb*(vec3(.13,.18,.29)*(.5+.5*n.y)+vec3(.5,.64,1.)*max(0.,dot(n,MOON)*.72+.28)*rowSh(vW+n*.05)*(1.-.7*met));
+      c+=vec3(.5,.64,1.)*pow(max(0.,dot(n,normalize(MOON+V))),60.)*.5*(1.-flr); /* the moon along the edge of each shaft */
+      float kz=clamp(floor((${f(ZB)}-vW.z)/${f(PZ)}),0.,${NB - 2}.);for(int i=0;i<4;i++){float kk=kz+float(i/2);vec3 Lv=vec3(i-i/2*2==0?-2.2:2.2,2.6,${f(ZB)}-kk*${f(PZ)})-vW;float d2=dot(Lv,Lv);Lv*=inversesqrt(d2);
+        float att=16./(d2+7.)*(.86+.14*sin(uTime*9.+kk*2.3+float(i))),nl=max(0.,dot(n,Lv)),sp=pow(max(0.,dot(n,normalize(Lv+V))),mix(40.,260.,flr))*mix(1.5,9.,flr);c+=vec3(1.,.5,.17)*att*(alb*nl+mix(vec3(.08),alb*3.,met)*sp*step(0.,nl));}
+      if(flr>0.)c=mix(c,vec3(.1,.15,.27),.5*pow(1.-V.y,6.)); /* the far floor takes the colour of the night */
+      if(vG>1.)c=vC*vG;float d=length(vW-cameraPosition);gl_FragColor=vec4(mix(c,vec3(.07,.1,.19),1.-exp(-d*d*.000028)),1.);}`, {}, { side: THREE.DoubleSide, vert: `attribute vec3 color;attribute float glow;varying vec2 vU;varying vec3 vW,vN,vC,vL;varying float vG;void main(){vU=vec2(0.);vC=color;vG=glow;vL=position;vN=normal;vec4 p=vec4(position,1.);
+    #ifdef USE_INSTANCING
+    p=instanceMatrix*p;
+    #endif
+    vec4 w=modelMatrix*p;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}` });
+  const cm = new THREE.InstancedMesh(col, mat, N * 4), m = new THREE.Matrix4(); let n = 0; for (let i = 0; i < N; i++) for (const x of [-XO, -XI, XI, XO]) cm.setMatrixAt(n++, m.makeTranslation(x, 0, Z0 - i * D)); cm.computeBoundingSphere(); g.add(cm, new THREE.Mesh(mergeParts(S, 'plain'), mat), hallFlames(fl));
+}
+// ---- the crowd's excitement. k is how much (a murmur .2, a roar 1); p is where it starts, and it spreads out from there raggedly.
+function hallCheer(k, p, mute) {
+  if (!HALL.on) return; const now = time.value, C = HALL.ch.value, left = c => c.w * Math.max(0, 1 - (now - c.z) / (1 + 2.2 * c.w)), c = left(C[0]) <= left(C[1]) ? C[0] : C[1];
+  if (left(c) < k) c.set(p ? p.x : rand(-8, 8), p ? p.z : rand(-8, 8), now, k); if (p && k >= .5) HALL.cheerP.value.copy(p); HALL.t = Math.max(HALL.t, .5 + 1.6 * k); HALL.ck = Math.max(HALL.ck, k); if (!mute) hallRoar(k);
+}
+// The voice of the crowd is made, not recorded: bands of noise swelling and falling like many throats, with a few single whoops over the top.
+function hallNoise() { const c = snd.ctx; if (!HALL.nz) { const b = HALL.nz = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = l * .96 + w * .2; d[i] = w * .35 + l; } } const s = c.createBufferSource(); s.buffer = HALL.nz; s.loop = true; s.playbackRate.value = rand(.75, 1.3); return s; }
+function hallRoar(k) {
+  const c = snd.ctx; if (!c || !snd.on || !snd.out) return; const now = c.currentTime; if (now - (HALL.roarT ?? -9) < .3) return; HALL.roarT = now;
+  try { const T = 1.1 + 2.6 * k, up = rand(.18, .4), out = c.createGain(), pk = .75 * k * (.55 + .45 * k) * rand(.85, 1.1); out.gain.setValueAtTime(.0001, now); out.gain.linearRampToValueAtTime(pk, now + up); out.gain.linearRampToValueAtTime(pk * rand(.6, .85), now + up + T * .3); out.gain.setTargetAtTime(0, now + up + T * .35, T * .22); out.connect(snd.out);
+    if (snd.wet) { const w = c.createGain(); w.gain.value = .25; out.connect(w); w.connect(snd.wet); }
+    [[430, .7, 1], [980, .9, .8], [2100, 1.3, .28 + .3 * k]].forEach(([f0, q, gn], i) => { const s = hallNoise(), b = c.createBiquadFilter(), a = c.createGain(), lf = c.createOscillator(), la = c.createGain(), fr = f0 * rand(.85, 1.2); b.type = 'bandpass'; b.Q.value = q;
+      b.frequency.setValueAtTime(fr * .72, now); b.frequency.linearRampToValueAtTime(fr * (1.05 + .2 * k), now + up + .25); b.frequency.linearRampToValueAtTime(fr * .8, now + T + 1); a.gain.value = gn; lf.frequency.value = rand(2.5, 7); la.gain.value = gn * .3; lf.connect(la); la.connect(a.gain);
+      s.connect(b); b.connect(a); a.connect(out); s.start(now, rand(0, 2)); lf.start(now); s.stop(now + T * 1.6 + 1.2); lf.stop(now + T * 1.6 + 1.2); });
+    for (let i = 0, n = k < .4 ? 0 : 2 + (k * 5 | 0); i < n; i++) { const o = c.createOscillator(), a = c.createGain(), b = c.createBiquadFilter(), t0 = now + rand(.05, T * .6), f0 = rand(420, 760), len = rand(.35, .8); o.type = 'sawtooth'; b.type = 'bandpass'; b.frequency.value = f0 * 2; b.Q.value = 2;
+      o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f0 * rand(1.25, 1.8), t0 + len * .4); o.frequency.linearRampToValueAtTime(f0 * rand(.9, 1.2), t0 + len); a.gain.setValueAtTime(.0001, t0); a.gain.linearRampToValueAtTime(rand(.015, .04) * k, t0 + len * .3); a.gain.linearRampToValueAtTime(.0001, t0 + len); o.connect(b); b.connect(a); a.connect(out); o.start(t0); o.stop(t0 + len + .05); }
+  } catch (e) { }
+}
+// A very quiet murmur for as long as you are in the hall; it lifts a little with every cheer.
+function hallBed(on) {
+  const c = snd.ctx; if (!on) { const b = HALL.bed; HALL.bed = null; if (b) try { b.g.gain.setTargetAtTime(0, c.currentTime, .15); b.s.stop(c.currentTime + .8); } catch (e) { } return; } if (HALL.bed || !c || !snd.out) return;
+  try { const s = hallNoise(), lp = c.createBiquadFilter(), bp = c.createBiquadFilter(), g = c.createGain(); s.playbackRate.value = .8; lp.type = 'lowpass'; lp.frequency.value = 900; bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = .5; g.gain.value = 0; s.connect(lp); lp.connect(bp); bp.connect(g); g.connect(snd.out); s.start(); HALL.bed = { s, g }; } catch (e) { }
+}
 
 // ---- the colossi. One scanned marble, four gods: each is given his own crown or helm, his own weapon, and a place to sit.
 // The figure is cut into blocks when it is made. Whole, the blocks sit where the sculptor left them; struck hard enough, they come away one stage at a time.
@@ -69,7 +152,7 @@ function hallGod(D) {
   const fx = Math.sin(D.yaw), fz = Math.cos(D.yaw), U = { ch: { value: new Float32Array(N * 16) }, cc: { value: new Float32Array(N * 3) }, up: { value: new THREE.Vector4(fx, fz, y0, 1) } }; C.forEach((q, k) => q.toArray(U.cc.value, k * 3));
   const mat = creatureMat({ tile: .5, bump: .8, rim: .45, env: .6, side: THREE.DoubleSide }), f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.uniforms.uCh = U.ch; s.uniforms.uCc = U.cc; s.uniforms.uUp = U.up;
     s.vertexShader = `uniform mat4 uCh[${N}];uniform vec3 uCc[${N}];attribute float aCh;\n` + s.vertexShader.replace('#include <defaultnormal_vertex>', 'objectNormal=mat3(uCh[int(aCh+.5)])*objectNormal;\n#include <defaultnormal_vertex>').replace('vec4 wq=vec4(transformed,1.);', 'vOP=position+uCc[int(aCh+.5)];transformed=(uCh[int(aCh+.5)]*vec4(transformed,1.)).xyz;\nvec4 wq=vec4(transformed,1.);');
-    s.fragmentShader = 'uniform vec4 uUp;\n' + s.fragmentShader.replace('totalEmissiveRadiance+=vColor*(vGlow', '{vec3 nW=inverseTransformDirection(normal,viewMatrix);float hh=clamp((vWP.y-uUp.z)/26.,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.46,.15)*uUp.w*(max(0.,dot(nW,normalize(vec3(uUp.x*.7,-.8,uUp.y*.7))))*.5+.04)*(1.-hh)*(1.-hh)*(.9+.1*sin(uTime*9.+vWP.x))+diffuseColor.rgb*vec3(.5,.62,.9)*.4*max(0.,dot(nW,normalize(vec3(uUp.x*.7+uUp.y*.45,.5,uUp.y*.7-uUp.x*.45))));}\ntotalEmissiveRadiance+=vColor*(vGlow'); }; mat.customProgramCacheKey = () => 'hallgod';
+    s.fragmentShader = 'uniform vec4 uUp;\n' + s.fragmentShader.replace('totalEmissiveRadiance+=vColor*(vGlow', '{vec3 nW=inverseTransformDirection(normal,viewMatrix);float hh=clamp((vWP.y-uUp.z)/26.,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.46,.15)*uUp.w*(max(0.,dot(nW,normalize(vec3(uUp.x*.7,-.8,uUp.y*.7))))*.5+.04)*(1.-hh)*(1.-hh)*(.9+.1*sin(uTime*9.+vWP.x))+diffuseColor.rgb*vec3(.5,.62,.9)*.4*max(0.,dot(nW,normalize(vec3(uUp.x*.7+uUp.y*.45,.5,uUp.y*.7-uUp.x*.45))));}\ntotalEmissiveRadiance+=vColor*(vGlow'); }; hallMarble(mat, 28, 'hallgod');
   const mesh = new THREE.Mesh(M, mat); mesh.frustumCulled = false; HALL.g.add(mesh);
   const k = { cap: N, n: 0, use: [], m: { setMatrixAt: (i, m) => m.toArray(U.ch.value, i * 16), instanceMatrix: {} } }, B = [], P = [];
   for (let i = 0; i < N; i++) { const q = C[i], lx = q.x * S, lz = q.z * S, b = body(k, { x: D.x + lx * fz + lz * fx, y: y0 + q.y * S, z: D.z - lx * fx + lz * fz, ry: D.yaw, s: S, r: i === 15 ? 1.5 : clamp(R[i] * S * .5, .8, 4.2), lay: i === 15 && (D.n === 'war' || D.n === 'sea') }); B.push(b); b.fixed = 1; b.god = 1; b.top = y0 + top[i] * S; if (cnt[i]) P.push(b); else { b.gone = 1; show3(b); } }
@@ -86,7 +169,7 @@ function hallGodHit(g, dmg, from) {
   if (dmg > 5) { hallV.set(g.x + ix * g.r, clamp(from.y || 0, g.y + 2, g.y + g.h * .6), g.z + iz * g.r); chunks(hallV, 3, .5, 'stone', HALL_M, { x: g.x, z: g.z }, 7); smoke(hallV, 2, DUST, 2.5, 1.2); }
   while (G.st < st) { G.st++; if (G.st === 1) for (const b of G.B) if (b.fixed && !b.gone) { b.q.multiply(tmpQ.setFromEuler(new THREE.Euler(rand(-.022, .022), rand(-.022, .022), rand(-.022, .022)))); b.p.x += rand(-.12, .12); b.p.z += rand(-.12, .12); show3(b); }
     for (const i of HALL_STAGE[G.st]) { const b = G.B[i]; if (!b.fixed || b.gone) continue; b.fixed = 0; const L = Math.hypot(b.p.x, b.p.z), v = (L - rand(15, 27)) / Math.sqrt(2 * Math.max(4, b.p.y - 2) / 17); wake(b, ix * v + rand(-2, 2), rand(0, 3), iz * v + rand(-2, 2)); smoke(b.p, 3, DUST, 4 + b.r, 1.6); chunks(b.p, 2, .55, 'stone', HALL_M, { x: g.x, z: g.z }, 9); }
-    boom(.4 + .2 * G.st); shake(.2 + .12 * G.st); HALL.t = 2.2; HALL.cheerP.value.set(g.x * .7, 3, g.z * .7); let h = 1; for (const b of g.parts) if (b.fixed) h = Math.max(h, b.top - g.y); g.h = h; }
+    boom(.4 + .2 * G.st); shake(.2 + .12 * G.st); hallCheer(1, hallQ.set(g.x * .7, 3, g.z * .7)); let h = 1; for (const b of g.parts) if (b.fixed) h = Math.max(h, b.top - g.y); g.h = h; }
   if (g.hp <= 0 && !g.dead) { g.dead = 1; game.broken = (game.broken || 0) + 1; }
 }
 // Anything else of the hall is struck: a length of wall or a pier sheds its upper blocks as it weakens; a banner burns, or is torn down.
@@ -97,7 +180,7 @@ function hallHit(g, dmg, from, sch) {
   hallV.set(g.x * .975, clamp(from.y || 1, g.y + .4, g.y + g.h), g.z * .975); if (dmg > 5) { chunks(hallV, 2, .2, 'stone', HALL_M, out, 4); smoke(hallV, 1, DUST, .8, .8); }
   for (let i = n - 1; i >= 0 && k > keep; i--) { const b = g.parts[i]; if (b.fixed) { loosen(b, out, 3.2); k--; smoke(b.p, 2, DUST, 1.4, 1); } }
   g.h = .2; for (const b of g.parts) if (b.fixed) g.h = Math.max(g.h, b.top); if (g.hp > 0) return;
-  g.dead = 1; game.broken = (game.broken || 0) + 1; chunks(hallV, 7, .36, 'stone', HALL_M, out, 5); smoke(hallV, 6, DUST, 2.2, 1.5); boom(.35); shake(.2); HALL.t = 1.6; HALL.cheerP.value.set(g.x, 3, g.z);
+  g.dead = 1; game.broken = (game.broken || 0) + 1; chunks(hallV, 7, .36, 'stone', HALL_M, out, 5); smoke(hallV, 6, DUST, 2.2, 1.5); boom(.35); shake(.2); hallCheer(.75, hallV.set(g.x, 3, g.z));
   for (const q of g.kids || []) if (!q.dead) { q.dead = 1; q.parts[0].fixed = 0; loosen(q.parts[0], out, 2); } for (const m of HALL.folk) if (m.seg === g) m.drop = 1;
 }
 
@@ -122,24 +205,29 @@ function buildHall() {
   // the arcade: a column standing clear of the wall before every painted one, and above them a cornice and parapet of real stone against the sky
   for (let n = 0; n < 22; n++) for (const c of [.1, .365, .635, .895]) { const d = (n + c - .5) / 21 * 5.783; if (!inArc(d) || !inArc(d - .05) || !inArc(d + .05)) continue;
     S.push(...hallPut([[HALL_B, M0, { p: [0, top + .52, 0], s: [1, 1.05, 1], ...P }], [HALL_C, M0, { p: [0, top + 3.8, 0], s: [.3, 5.5, .3], ...P }], [HALL_B, M0, { p: [0, top + 6.72, 0], s: [.8, .34, .8] }], [HALL_B, M1, { p: [0, top + 7.35, .1], s: [.9, .95, 1] }], [HALL_B, M0, { p: [0, 21.75, .15], s: [.8, 1.3, .8], ...P }]], ...at(Math.PI + d, 36.6), Math.PI + d)); }
-  // the great arch: wing walls out to the ring wall, four columns before its painted face, its cornice, and the tunnel behind the opening
+  // the great arch: wing walls out to the ring wall, four columns before its face, and its cornice
   for (const k of [1, -1]) { const a = Math.PI + k * G; S.push(...hallPut([...[0, 1, 2, 3, 4].map(i => [HALL_B, i % 2 ? M0 : M1, { p: [0, 1.6 + i * 1.1, -.4], s: [i % 2 ? 1.42 : 1.5, 1.1, i % 2 ? 8.72 : 8.8], m: 'plain', rough: .5 }]), [HALL_B, M0, { p: [0, 6.75, -.4], s: [1.9, .5, 9.2] }], [HALL_B, M0, { p: [0, .5, -.4], s: [1.8, 1, 9.1] }]], ...at(a, 33.6), a));
-    for (const x of [.078, .255]) S.push(...hallPut([[HALL_B, M0, { p: [0, .7, 0], s: [1.5, 1.4, 1.5], ...P }], [HALL_C, M0, { p: [0, 5.45, 0], s: [.43, 8.1, .43], ...P }], [HALL_B, M0, { p: [0, 9.7, 0], s: [1.15, .4, 1.15] }]], k * (.5 - x) * 16.4, 0, -36.2));
-    S.push([HALL_B, M0, { p: [k * 5.5, 10.15, -36.5], s: [5.3, .5, 1.5], ...P }], [HALL_B, M3, { p: [k * 3.35, 6, -44.6], s: [.5, 12, 14.8], m: 'stone' }]); for (const z of [-40.5, -44.5, -48.5]) S.push([HALL_B, M2, { p: [k * 3, 6, z], s: [.5, 12, .9], ...P }]); }
-  S.push([HALL_B, M0, { p: [0, 17.95, -36.7], s: [16.9, .55, 1.5], ...P }], [new THREE.CylinderGeometry(3.1, 3.1, 14.8, 14, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), M3, { p: [0, 11.98, -44.6], m: 'stone' }]); for (const z of [-40.5, -44.5, -48.5]) S.push([new THREE.TorusGeometry(2.9, .3, 5, 14, Math.PI), M2, { p: [0, 11.98, z], ...P }]);
-  const smat = HALL.mat = creatureMat({ world: 1, dry: 1, tile: .3, bump: .8, rim: 0, env: .75, side: THREE.DoubleSide }), body = new THREE.Mesh(mergeParts(S, 'stone'), smat); body.receiveShadow = true; body.frustumCulled = false; g.add(body);
+    for (const x of [.078, .255]) S.push(...hallPut([[HALL_B, M0, { p: [0, .7, 0], s: [1.5, 1.4, 1.5], ...P }], [HALL_C, M0, { p: [0, 5.45, 0], s: [.43, 8.1, .43], ...P }], [HALL_B, M0, { p: [0, 9.7, 0], s: [1.15, .4, 1.15] }], [HALL_C, '#d8a850', { p: [0, 9.32, 0], s: [.48, .2, .48] }], [HALL_C, '#d8a850', { p: [0, 1.52, 0], s: [.5, .16, .5] }]], k * (.5 - x) * 16.4, 0, -36.2));
+    S.push([HALL_B, M0, { p: [k * 5.5, 10.15, -36.5], s: [5.3, .5, 1.5], ...P }]); }
+  S.push([HALL_B, M0, { p: [0, 17.95, -36.7], s: [16.9, .55, 1.5], ...P }]);
+  // the face of the great arch, cut from one slab: the opening, a deep niche either side with a gilded urn standing in it, a keystone and two gilded wreaths above
+  { const sh = new THREE.Shape(), niche = x => { const h = new THREE.Path(); h.moveTo(x - .95, 2.6); h.lineTo(x - .95, 7); h.absarc(x, 7, .95, Math.PI, 0, true); h.lineTo(x + .95, 2.6); h.closePath(); sh.holes.push(h); };
+    sh.moveTo(-8.2, 0); sh.lineTo(-3.05, 0); sh.lineTo(-3.05, 11.98); sh.absarc(0, 11.98, 3.05, Math.PI, 0, true); sh.lineTo(3.05, 0); sh.lineTo(8.2, 0); sh.lineTo(8.2, 18); sh.lineTo(-8.2, 18); sh.closePath(); niche(-5.45); niche(5.45);
+    S.push([new THREE.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: false, curveSegments: 9 }), M1, { p: [0, 0, -38.8], ...P }], [new THREE.TorusGeometry(3.4, .3, 5, 16, Math.PI), M0, { p: [0, 11.98, -37.15], ...P }], [HALL_B, M0, { p: [0, 15.6, -37.1], s: [1.1, 1.9, .55], ...P }], [HALL_B, '#d8a850', { p: [0, 17.55, -37], s: [16.5, .14, .5] }]);
+    for (const k of [-1, 1]) S.push([new THREE.CylinderGeometry(.95, .95, 4.4, 8, 1, true, Math.PI / 2, Math.PI), '#6f6a62', { p: [k * 5.45, 4.8, -37.85], ...P }], [new THREE.SphereGeometry(.95, 8, 4, Math.PI, Math.PI, 0, Math.PI / 2), '#6f6a62', { p: [k * 5.45, 7, -37.85], ...P }], [HALL_B, M0, { p: [k * 5.45, 2.45, -37.6], s: [2.3, .3, 1.3], ...P }],
+      [new THREE.LatheGeometry([[0, 0], [.28, 0], [.2, .12], [.14, .3], [.42, .75], [.5, 1.15], [.36, 1.6], [.2, 1.8], [.3, 2], [.34, 2.05], [0, 2.05]].map(p => new THREE.Vector2(...p)), 10), '#c9a04a', { p: [k * 5.45, 2.6, -37.75], s: 1.3 }],
+      [new THREE.TorusGeometry(1.05, .13, 6, 18), '#d8a850', { p: [k * 5.5, 14, -37.12] }], [new THREE.CylinderGeometry(.92, .92, .12, 18).rotateX(Math.PI / 2), M2, { p: [k * 5.5, 14, -37.2], ...P }]); }
+  const smat = HALL.mat = hallMarble(creatureMat({ world: 1, dry: 1, tile: .3, bump: .8, rim: 0, env: 1.1, side: THREE.DoubleSide }), 1, 'hallstone'), body = new THREE.Mesh(mergeParts(S, 'stone'), smat); body.receiveShadow = true; body.frustumCulled = false; g.add(body);
   // ---- more of the crowd, painted in the shadow at the back of every step, behind the people who really stand there
   { const st = []; for (let k = 0; k < 6; k++) st.push([31.4 + .7 * k, W0 + k * HALL_STEP, W0 + (k + 1) * HALL_STEP, k / 6 * .8 + .05, (k + 1) / 6 * .8 + .05]);
     const bank = new THREE.Mesh(hallBand(st, 5 / 5.783), hallPic(`void main(){vec3 t=texture2D(map,vU).rgb;float fire=smoothstep(.25,.6,t.r-t.b)*smoothstep(.45,.8,t.r);t*=vec3(.82,.9,1.08)*.62*(.75+.25*smoothstep(0.,.5,fract(vU.y*7.5-.375)));t+=t*fire*.8;t*=1.+vec3(2.2,.9,.2)*warm(vW)*(.8+.2*vn(vec2(vW.x+vW.z,uTime*6.)));gl_FragColor=vec4(mist(t,vW,.6),1.);}`, { map: { value: hallTex('crowd', 1) } }, { side: THREE.DoubleSide })); bank.frustumCulled = false; g.add(bank); }
   // ---- the wall of the arcade, painted, its arches cut open to the real sky
   { const arc = new THREE.Mesh(hallBand([[37.2, top, 20.02, 0, .9]], 21 / 5.783), hallPic(`void main(){vec2 u=vec2(vU.x+.5,vU.y);vec3 t=texture2D(map,u).rgb;float sky=smoothstep(.02,.07,t.b-t.r*1.1)*smoothstep(.34,.2,t.r+t.g);if(sky>.5)discard;
-      float fire=smoothstep(.25,.55,t.r-t.b)*smoothstep(.5,.85,t.r)*step(vU.y,.4);t*=vec3(.8,.9,1.1)*1.05;t+=t*fire*(1.5+vn(vec2(vU.x*43.,uTime*7.)));gl_FragColor=vec4(mist(t,vW,.6),1.);}`, { map: { value: hallTex('arcade', 1) } }, { side: THREE.DoubleSide })); arc.frustumCulled = false; g.add(arc); }
-  // ---- the great arch: its painted face with the opening cut out of it, and the corridor beyond painted again at the far end of the tunnel
-  { const W = 16.4, H = W * 634 / 577, tex = { value: hallTex('arch') }, face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), hallPic(`void main(){float v=1.-vU.y,dx=(vU.x-.497)*${W.toFixed(1)},dy=(vU.y-.665)*${H.toFixed(2)};if(v<.03||v<.37&&abs(vU.x-.499)>.443||abs(vU.x-.5)>.492||abs(dx)<3.05&&(dy<0.||dx*dx+dy*dy<9.3))discard;vec3 t=texture2D(map,vU).rgb;
-      t*=vec3(.86,.93,1.1)*1.15;t+=t*smoothstep(.3,.6,t.r-t.b)*step(vU.y,.2)*2.;gl_FragColor=vec4(mist(t,vW,.45),1.);}`, { map: tex })); face.position.set(0, H / 2 - .05, -37.2); g.add(face); HALL.gateH = H;
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 15.4), hallPic(`void main(){vec2 u=vec2(.497+(vU.x-.5)*.4,vU.y*.85);vec3 t=texture2D(map,u).rgb;float glow=exp(-(pow((vU.x-.48)*3.4,2.)+pow((vU.y-.16)*5.,2.)));t*=vec3(.86,.93,1.1)*1.1;t+=vec3(.5,.7,1.1)*glow*(.34+.06*sin(uTime*.7))+t*smoothstep(.3,.6,t.r-t.b)*step(vU.y,.2)*2.;gl_FragColor=vec4(mist(t,vW,.35),1.);}`, { map: tex })); far.position.set(0, 7.65, -52); g.add(far);
-    const Pp = [], U = [], I = [], quad = (pts, fl) => { const o = Pp.length / 3; Pp.push(...pts); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }; quad([-3, .04, -52, 3, .04, -52, 9, .04, -14, -9, .04, -14]); for (const z of [-36.6, -33, -29.6]) quad([-9, 0, z, 9, 0, z, 9, 16, z, -9, 16, z]);
-    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hg.setIndex(I); // pale light out of the corridor: lying on the road, and hanging in the air before the arch
+      float fire=smoothstep(.25,.55,t.r-t.b)*smoothstep(.5,.85,t.r)*step(vU.y,.4);t=mix(vec3(dot(t,vec3(.3,.6,.1))),t,.7)*vec3(.8,.9,1.1)*.62;t+=t*fire*(1.5+vn(vec2(vU.x*43.,uTime*7.)));gl_FragColor=vec4(mist(t,vW,.6),1.);}`, { map: { value: hallTex('arcade', 1) } }, { side: THREE.DoubleSide })); arc.frustumCulled = false; g.add(arc); }
+  // ---- beyond the great arch: the colonnade, and its pale light lying on the road and hanging in the air before the arch
+  { hallColonnade(g); HALL.gateH = 18;
+    const Pp = [], U = [], I = [], quad = (pts, fl) => { const o = Pp.length / 3; Pp.push(...pts); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }; quad([-3, .04, -38, 3, .04, -38, 9, .04, -14, -9, .04, -14]); for (const z of [-36.6, -33, -29.6]) quad([-9, 0, z, 9, 0, z, 9, 16, z, -9, 16, z]);
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hg.setIndex(I);
     const haze = new THREE.Mesh(hg, hallPic(`void main(){vec3 c;if(vW.y<.1){float x=abs(vU.x-.5)*2.;c=vec3(.5,.68,1.05)*smoothstep(1.,.2,x)*pow(1.-vU.y,1.6)*(.8+.2*vn(vec2(vU.x*9.,vU.y*5.)))*.22;}
       else{vec2 q=vec2((vU.x-.5)*18./4.,(vU.y*16.-3.)/5.);float n=vn(vec2(vU.x*5.+uTime*.05+vW.z,vU.y*3.-uTime*.03))*.6+vn(vec2(vU.x*11.-uTime*.04,vU.y*7.+vW.z))*.4;c=vec3(.5,.66,1.)*exp(-dot(q,q))*.05*(.5+n)*smoothstep(3.,12.,length(vW-cameraPosition));}gl_FragColor=vec4(c,1.);}`, {}, { clear: 1, add: 1 })); haze.frustumCulled = false; g.add(haze); }
   // ---- the night sky: the painting with the moon behind the gate, and its moonless half twice more to close the ring
@@ -148,7 +236,16 @@ function buildHall() {
     const dome = HALL.sky = new THREE.Mesh(sg, hallPic(`varying float vK;void main(){float u=vK<.5?vU.x:vK<1.5?.03+vU.x*.47:.5-vU.x*.47;vec3 t=texture2D(map,vec2(u,vU.y)).rgb;float l=dot(t,vec3(.3,.6,.1));t*=.9+2.6*smoothstep(.55,.95,l);
       float a=smoothstep(0.,.09,vU.x)*smoothstep(1.,.91,vU.x)*smoothstep(1.,.8,vU.y);gl_FragColor=vec4(t,a);}`, { map: { value: hallTex('sky') } }, { clear: 1, side: THREE.DoubleSide, vert: 'attribute float aK;varying float vK;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vK=aK;vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}' })); dome.renderOrder = -9; dome.frustumCulled = false; g.add(dome); }
   // ---- everyone watching: the front row behind the parapet, row on row up the steps behind them, and six of the school on the wall itself
-  { const mat = creatureMat({ tile: 2, rim: .5, env: .6, side: THREE.DoubleSide }), f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.uniforms.uCheer = HALL.cheer; s.uniforms.uCheerP = HALL.cheerP; s.vertexShader = 'uniform float uCheer,uTime;uniform vec3 uCheerP;\n' + s.vertexShader.replace('vec4 wq=vec4(transformed,1.);', '{vec3 ip=instanceMatrix[3].xyz;float ph=ip.x*1.7+ip.z*2.3,up=max(0.,position.y-.3),ch=uCheer*(.3+.7*smoothstep(34.,10.,distance(ip.xz,uCheerP.xz)));transformed.x+=sin(uTime*1.3+ph)*.03*up;transformed.z+=cos(uTime*1.1+ph*1.3)*.02*up;transformed.y+=abs(sin(uTime*9.+ph))*.22*ch+sin(uTime*1.7+ph)*.012*up;}\nvec4 wq=vec4(transformed,1.);'); }; mat.customProgramCacheKey = () => 'hallfolk';
+  { const mat = creatureMat({ tile: 2, rim: .5, env: .6, side: THREE.DoubleSide }), f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.uniforms.uCheer = HALL.cheer; s.uniforms.uCheerP = HALL.cheerP; s.uniforms.uCh = HALL.ch;
+      // nobody here moves in step with a neighbour: each has a pace, a height, a lag and a way of cheering drawn from where they stand. Some jump, some sway, some lean out; most throw their arms up
+      s.vertexShader = 'uniform float uCheer,uTime;uniform vec3 uCheerP;uniform vec4 uCh[2];\n' + s.vertexShader.replace('vec4 wq=vec4(transformed,1.);', `{vec3 ip=instanceMatrix[3].xyz;vec4 hh=fract(sin(vec4(dot(ip.xz,vec2(127.1,311.7)),dot(ip.xz,vec2(269.5,183.3)),dot(ip.xz,vec2(419.2,371.9)),dot(ip.xz,vec2(97.3,157.1))))*43758.5453);
+        float up=max(0.,position.y-.3),e=0.,sp=6.5+5.*hh.x,ph=hh.y*6.283,jump=step(hh.w,.42),sway=step(.72,hh.w);
+        for(int i=0;i<2;i++){vec4 c=uCh[i];float d=distance(ip.xz,c.xy),t=uTime-c.z-d*.02-hh.y*(.2+d*.025),len=(1.+2.2*c.w)*(.55+.9*hh.z);e=max(e,step(hh.z*.92+.04*hh.x,c.w*(.3+.7*smoothstep(48.,8.,d)))*smoothstep(0.,.15+.3*hh.x,t)*(1.-smoothstep(len*.55,len,t))*(.55+.45*c.w));}
+        {float tb=uTime/(4.+7.*hh.x)+hh.y*7.,fb=fract(tb);e=max(e,step(fract(sin(floor(tb)*91.7+hh.z*311.)*43758.5),.07)*smoothstep(0.,.07,fb)*(1.-smoothstep(.2,.36,fb))*.7);} /* now and then someone is carried away alone */
+        transformed.x+=sin(uTime*(.7+1.1*hh.z)+ph)*(.012+.03*hh.x)*up;transformed.z+=cos(uTime*(.6+.9*hh.w)+ph*1.7)*(.01+.02*hh.z)*up;
+        if(glow>.002&&glow<.01){float sd=glow<.006?-1.:1.,A=sd*e*(2.05+.8*hh.z+.4*sin(uTime*sp*.7+ph+sd))*(sd<0.&&hh.x<.3?.12:1.),cA=cos(A),sA=sin(A);vec2 q=transformed.xy-vec2(sd*.25,1.3);transformed.xy=vec2(sd*.25,1.3)+vec2(q.x*cA-q.y*sA,q.x*sA+q.y*cA);}
+        transformed.y+=jump*pow(abs(sin(uTime*sp+ph)),.7)*(.1+.22*hh.z)*e+sin(uTime*(1.2+hh.x)+ph)*.012*up;transformed.x+=sway*sin(uTime*sp*.45+ph)*.17*up*e;transformed.z+=(1.-jump)*(1.-sway)*e*.13*up*(.6+.4*sin(uTime*sp*.5+ph));}
+vec4 wq=vec4(transformed,1.);`); }; mat.customProgramCacheKey = () => 'hallfolk';
     const spots = [[], [], [], []], o = new THREE.Object3D(), tints = ['#8a3a30', '#5a3a6a', '#34486e', '#3c5c48', '#7a643e', '#4a4a56', '#94703a', '#6a2a3a', '#2c3c4c', '#8a8072']; for (let i = 0; i < 250; i++) { const d = (i + rand(.15, .85)) / 250 * TAU; if (!inArc(d) || Math.random() < .1) continue; spots[Math.random() < .28 ? 1 : 0].push([Math.PI + d, 30.75 + rand(-.15, .25), W0]); }
     for (let k = 0; k < 6; k++) { const r = 31.75 + .7 * k, n = Math.round(TAU * r / .64); for (let i = 0; i < n; i++) { const d = (i + rand(.2, .8)) / n * TAU; if (!inArc(d) || Math.random() < .07) continue; spots[Math.random() < .22 ? 3 : 2].push([Math.PI + d, r + rand(-.12, .12), W0 + (k + 1) * HALL_STEP]); } }
     spots.forEach((L, k) => { const m = new THREE.InstancedMesh(hallWatcher(k & 1, k > 1), mat, L.length), c = new Col(); L.forEach(([a, r, y], i) => { o.position.set(...at(a, r, y)); o.rotation.y = a + Math.PI + rand(-.4, .4); o.scale.setScalar(rand(.94, 1.1)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const w = Math.pow(.5 + .5 * Math.cos(a * 16), 5) * Math.exp(-(r - 29) * .16); c.set(pick(tints)).lerp(hallC.set('#6a6a70'), .3).multiplyScalar((k & 1 ? .95 : .72) * rand(.7, 1.1)); c.r *= 1 + 2.4 * w; c.g *= 1 + 1 * w; c.b *= 1 + .2 * w; m.setColorAt(i, c); }); m.frustumCulled = false; g.add(m); });
@@ -173,39 +270,44 @@ function hallProps() {
   for (const [d0, d1] of HALL_ARCS) for (const d of [d0, d1]) { const a = Math.PI + d, [x, z] = at(a, 29.6); prop('hbanner', x, z, { y: 9, r: 1, h: 9, hp: 8, hall: 1, parts: fix([body(kF, { x, z, y: 13.5, ry: a + Math.PI, s: [1.7, 9, 1], r: .6, lay: 1 })]) }); }
   for (const m of HALL.folk) m.seg = HALL.segs[hallSeg(m.d)];
   // ---- flames and their glow: squares that always face you
-  { const Pp = [], C = [], U = [], I = []; fires.forEach(([x, y, z, s], i) => { for (const [k, w, h] of [[0, 9 * Math.sqrt(s), 9 * Math.sqrt(s)], [1, 1.5 * s, 2.5 * s]]) { const o = Pp.length / 3; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { Pp.push(x, y + (k ? 0 : .6), z); C.push((a - .5) * w, k ? b * h - .1 : (b - .5) * h, k + i * .37 % 1 * .9); U.push(a, b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } });
-    const fg = HALL.fireG = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); fg.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fg.setIndex(I);
-    const fm = new THREE.Mesh(fg, hallPic(`varying float vK;void main(){float sd=fract(vK)*9.,x=(vU.x-.5)*2.,y=vU.y;vec3 c;if(vK<1.){float r=length(vU-.5)*2.;c=vec3(1.,.42,.1)*exp(-r*r*5.)*.2*(.85+.15*sin(uTime*11.+sd*7.)+uCheer*.5);}
-      else{float n=vn(vec2(x*2.+sd*9.,y*3.-uTime*3.2))*.6+vn(vec2(x*5.-sd,y*7.-uTime*5.5))*.4,w=(1.-y)*(.5+.42*n)*smoothstep(-.02,.12,y),f=smoothstep(w,w*.25,abs(x+(n-.5)*.7*y))*smoothstep(1.,.25,y+n*.35);c=mix(vec3(2.4,.42,.04),vec3(3.6,2.3,.8),f*f)*f;}
-      gl_FragColor=vec4(c,1.);}`, {}, { clear: 1, add: 1, vert: 'attribute vec3 aC;varying float vK;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vK=aC.z;vW=(modelMatrix*vec4(position,1.)).xyz;vec4 mv=viewMatrix*vec4(vW,1.);mv.xy+=aC.xy;gl_Position=projectionMatrix*mv;}' })); fm.frustumCulled = false; g.add(fm); }
+  { const fm = hallFlames(fires); HALL.fireG = fm.geometry; g.add(fm); }
 }
 function hallFire(i, x, y, z) { const f = HALL.fires[i], p = HALL.fireG.attributes.position; f[0] = x; f[1] = y; f[2] = z; for (let j = 0; j < 8; j++) p.setXYZ(i * 8 + j, x, y + (j < 4 ? .6 : 0), z); p.needsUpdate = true; }
 function enterHall() {
   if (HALL.on) return; if (!HALL.g) buildHall();
   for (const [k, l] of [['props', props], ['bodies', bodies], ['solids', solids]]) { HALL.set[k] = [...l]; l.length = 0; } fires.length = embers.length = 0; MARK.data.fill(0); markTex.needsUpdate = true;
   HALL.hid = arenaMeshes.filter(m => m.visible); for (const m of HALL.hid) m.visible = false; HALL.g.visible = true; HALL.fogWas = [scene.fog.near, scene.fog.far]; scene.fog.near = 30; scene.fog.far = 330;
-  HALL.on = 1; HALL.cheer.value = 0; HALL.hit = 0; if (!HALL.own) { hallProps(); HALL.own = { props: [...props], bodies: [...bodies] }; } else { props.push(...HALL.own.props); bodies.push(...HALL.own.bodies); } hallGods(); hallMend(); hourTo = HALLH; setHour(HALLH, 1); bakeEnv();
+  HALL.on = 1; HALL.cheer.value = 0; HALL.hit = 0; HALL.t = HALL.ck = 0; for (const c of HALL.ch.value) c.set(0, 0, -99, 0); if (!HALL.own) { hallProps(); HALL.own = { props: [...props], bodies: [...bodies] }; } else { props.push(...HALL.own.props); bodies.push(...HALL.own.bodies); } hallGods(); hallMend(); hourTo = HALLH; setHour(HALLH, 1); bakeEnv();
 }
 function leaveHall() {
-  if (!HALL.on) return; hallMend(); HALL.on = 0; for (const m of HALL.hid) m.visible = true; HALL.g.visible = false; [scene.fog.near, scene.fog.far] = HALL.fogWas;
+  if (!HALL.on) return; hallMend(); HALL.on = 0; hallBed(0); for (const m of HALL.hid) m.visible = true; HALL.g.visible = false; [scene.fog.near, scene.fog.far] = HALL.fogWas;
   for (const k of ['props', 'bodies', 'solids']) { const l = k === 'props' ? props : k === 'bodies' ? bodies : solids; l.length = 0; for (const x of HALL.set[k]) l.push(x); } if (hourTo === HALLH) hourTo = 0; setHour(hourTo, 1); bakeEnv();
 }
 // Mending the hall: marks wiped, rubble swept away, and every stone, flame, banner and god put back as it was.
 function hallMend() {
   held = null; MARK.data.fill(0); markN = 0; markTex.needsUpdate = true; embers.length = fires.length = 0; for (let i = bodies.length - 1; i >= 0; i--) { const b = bodies[i]; unsolid(b); if (b.chip) { b.gone = 1; show3(b); bodies.splice(i, 1); } } for (const k of [...CH.stone, ...CH.wood]) { k.n = 0; k.use.length = 0; } if (!HALL.own) return;
   for (const g of HALL.own.props) { g.dead = 0; g.hp = g.max; g.h = g.h0 ??= g.h; g.burn = 0; g.fire = 0; if (g.god) g.god.st = 0; for (const b of g.parts) { b.gone = 0; b.awake = 0; b.thrown = 0; b.hit = null; b.hitP = 0; b.still = 0; b.fixed = 1; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.p.copy(b.home.p); b.q.copy(b.home.q); if (b.s0) { b.s.copy(b.s0); b.k.m.setColorAt(b.i, hallC.set('#fff')); b.k.m.instanceColor.needsUpdate = true; } show3(b); } }
-  HALL.burn.length = 0; for (const z of HALL.braz) { z.s = 0; hallFire(z.i, z.b.home.p.x, z.y, z.b.home.p.z); } for (const m of HALL.folk) { m.drop = 0; const a = Math.PI + m.d; m.root.position.set(Math.sin(a) * 29.25, HALL.WH, Math.cos(a) * 29.25); }
+  HALL.greet = 1.1; HALL.cd = 0; HALL.hp = player.hp; HALL.eh = 0; HALL.foe = null; HALL.casts = game.casts || 0; HALL.burn.length = 0; for (const z of HALL.braz) { z.s = 0; hallFire(z.i, z.b.home.p.x, z.y, z.b.home.p.z); } for (const m of HALL.folk) { m.drop = 0; const a = Math.PI + m.d; m.root.position.set(Math.sin(a) * 29.25, HALL.WH, Math.cos(a) * 29.25); }
 }
 const hallV = v3(), hallQ = v3(), hallC = new Col();
 // Loose stone in the hall: it cannot pass through the wall while the wall stands, nor through the core behind it, and a great block coming down on the wall breaks it.
 function hallHold(b, dt) {
-  const x = b.p.x, z = b.p.z, L = Math.hypot(x, z), P = player.pos; if (b.r > .9 && !b.hitP && b.p.y - b.r < P.y + .4 && b.v.lengthSq() > 16 && Math.hypot(x - P.x, z - P.z) < b.r * .8 + .4) { b.hitP = 1; hurtPlayer(8 + b.r * 4); shake(.4); } if (b.god && b.r > 1.3 && L < 29.6 && b.p.y < b.r * .72 + .1) { b.gone = 1; b.awake = 0; show3(b); hallV.copy(b.p).setY(b.r * .5); chunks(hallV, 3 + (b.r | 0), Math.min(.66, .4 + b.r * .08), 'stone', HALL_M, null, 7); smoke(hallV, 2, DUST, 1.2 + b.r * .5, 1.2); crater(x, z, b.r * 1.1, .2); boom(.7); shake(.5); HALL.t = 2; HALL.cheerP.value.copy(hallV); for (const e of near(b.p, b.r + 1)) hurt(e, 30, 'earth', { push: 8, st: ['stun', 1] }); return; }
+  const x = b.p.x, z = b.p.z, L = Math.hypot(x, z), P = player.pos; if (b.r > .9 && !b.hitP && b.p.y - b.r < P.y + .4 && b.v.lengthSq() > 16 && Math.hypot(x - P.x, z - P.z) < b.r * .8 + .4) { b.hitP = 1; hurtPlayer(8 + b.r * 4); shake(.4); } if (b.god && b.r > 1.3 && L < 29.6 && b.p.y < b.r * .72 + .1) { b.gone = 1; b.awake = 0; show3(b); hallV.copy(b.p).setY(b.r * .5); chunks(hallV, 3 + (b.r | 0), Math.min(.66, .4 + b.r * .08), 'stone', HALL_M, null, 7); smoke(hallV, 2, DUST, 1.2 + b.r * .5, 1.2); crater(x, z, b.r * 1.1, .2); boom(.7); shake(.5); hallCheer(.9, hallV); for (const e of near(b.p, b.r + 1)) hurt(e, 30, 'earth', { push: 8, st: ['stun', 1] }); return; }
   if (L < 27.5) return;
   const d = Math.atan2(-x, -z); let lim = 99; if (Math.abs(d) < HALL.GATE + .03) lim = 31; else if (b.p.y < HALL.WALK + .3) { const g = HALL.segs[hallSeg(d)], up = g && !g.dead && b.p.y - b.r * .5 < g.h; if (up && b.r > 1.2 && !b.chip && b.v.y < -4 && L > 28.3) { hitProp(g, 140, b.p, 'earth'); return; } lim = (up ? 28.5 : 29.7) - b.r * .7; }
   if (L > lim) { const k = Math.max(lim, L - 9 * dt) / L, vr = (b.v.x * x + b.v.z * z) / L; b.p.x *= k; b.p.z *= k; if (vr > 0) { b.v.x -= 1.4 * vr * x / L; b.v.z -= 1.4 * vr * z / L; } }
 }
 function stepHall(raw) {
-  const t = time.value, c = HALL.cheer; if (impact.t > 0 && !HALL.hit && impact.p) { HALL.cheerP.value.copy(impact.p); HALL.t = 1.6; } if (HALL.t > 1.5 && !HALL.up) for (const m of HALL.folk) m.atkT = rand(-.5, 0); HALL.up = HALL.t > 1.5; HALL.hit = impact.t > 0 ? 1 : 0; HALL.t = Math.max(0, HALL.t - raw); c.value = lerp(c.value, HALL.t > 0 ? 1 : 0, 1 - Math.exp(-raw * (HALL.t > 0 ? 9 : 2.5))); // a heavy blow, or stone coming down, brings the nearest of them to their feet
+  const t = time.value, c = HALL.cheer; if (impact.t > 0 && !HALL.hit && impact.p) hallCheer(1, impact.p); // a heavy blow, or stone coming down, brings the nearest of them to their feet
+  // and so does a spell that lands on either of you, a great spell cast, the start of the duel and the end of it; and all the while somebody somewhere is shouting
+  { const e = foes.find(f => f.K && f.K.duel && !f.dead), hp = player.hp, eh = e ? Math.max(0, e.hp) : 0; HALL.cd -= raw; if (e !== HALL.foe) { if (HALL.foe && !e && hp > 0 && HALL.eh > 0) { hallCheer(1, HALL.fp); HALL.enc = .9; } HALL.foe = e; HALL.eh = eh; }
+    if (e) { (HALL.fp ||= v3()).set(e.x, 1, e.z); const d = HALL.eh - eh; if (eh <= 0 && HALL.eh > 0) { hallCheer(1, HALL.fp); HALL.enc = .9; } else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), HALL.fp); HALL.cd = .9; } HALL.eh = eh; }
+    { const d = HALL.hp - hp; if (hp <= 0 && HALL.hp > 0) hallCheer(.8, player.pos); else if (d >= 3 && HALL.cd < 0) { hallCheer(clamp(.28 + d / 45, .3, .85), player.pos); HALL.cd = .9; } HALL.hp = hp; }
+    const n = game.casts || 0; if (n !== HALL.casts) { HALL.casts = n; if (lesson.cast === 'G' || game.lastCost >= 45) hallCheer(.5, player.pos); }
+    if (HALL.greet > 0 && (HALL.greet -= raw) <= 0) hallCheer(.85, null); if (HALL.enc > 0 && (HALL.enc -= raw) <= 0) hallCheer(.9, null);
+    if ((HALL.idle -= raw) < 0) { HALL.idle = rand(2.5, 7); const a = rand(TAU); hallCheer(rand(.16, .34), hallQ.set(Math.sin(a) * 33, 8, Math.cos(a) * 33), Math.random() < .5); } }
+  if (HALL.t > 1.5 && !HALL.up) for (const m of HALL.folk) m.atkT = rand(-.5, 0); HALL.up = HALL.t > 1.5; HALL.hit = impact.t > 0 ? 1 : 0; HALL.t = Math.max(0, HALL.t - raw); if (HALL.t <= 0) HALL.ck = 0; c.value = lerp(c.value, HALL.t > 0 ? HALL.ck * HALL.ck : 0, 1 - Math.exp(-raw * (HALL.t > 0 ? 9 : 2.5)));
+  hallBed(1); if (HALL.bed) HALL.bed.g.gain.value = lerp(HALL.bed.g.gain.value, .05 + .06 * c.value, Math.min(1, raw * 2)); { const B = HALL.bz.value, Z = HALL.braz; for (let i = 0; i < 17; i++) { const z = Z[i === 8 ? 16 : i === 16 ? 15 : i < 8 ? i : i - 1]; B[i] = z && z.s === 0 ? 1 : 0; } }
   for (const m of HALL.folk) { poseActor(m, t, 0, 0, 'hexer', 1, 0); if (m.drop) { const p = m.root.position, a = Math.PI + m.d, r = Math.min(30.7, Math.hypot(p.x, p.z) + raw * 3), y = hallFloorAt(Math.sin(a) * 30.7, Math.cos(a) * 30.7); p.set(Math.sin(a) * r, Math.max(y, p.y - raw * 7), Math.cos(a) * r); } }
   HALL.sky.position.set(camera.position.x, 0, camera.position.z);
   for (const b of bodies) if (b.awake && !b.gone && b !== held) hallHold(b, raw);
