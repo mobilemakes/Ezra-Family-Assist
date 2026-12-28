@@ -180,7 +180,8 @@ function wdParts(d) { /* every part of a wand, bottom to top */
   if (tip === 'cage') { ring(.3065, .0024, .0013, am); prongs(4, .3075, .3548, rb(.3075), .0196, .0004, .001, .0008, .785, tb, am); ball(tb[0], .3556, tb[1], .0019, am, 8, { k: 'ring' }); }
   return P;
 }
-function wdGeo(W) { const list = wdParts(W.d).map(p => [wdTube(p), p.c, { m: p.m, rough: p.rough, g: p.g }]), g = mergeParts(list, 'wood'); for (const l of list) l[0].dispose(); return g; }
+const wdLit = c => { const k = new THREE.Color(c), h = {}; k.getHSL(h); return '#' + k.setHSL(h.h, Math.min(1, h.s * 1.25), Math.min(.93, h.l < .12 ? h.l * 1.15 : h.l * 1.55 + .03)).getHexString(); }; /* the scene's dusk light greys every colour, so the wand in the hand is painted brighter to look like its picture */
+function wdGeo(W) { const list = wdParts(W.d).map(p => [wdTube(p), wdLit(p.c), { m: p.m, rough: p.rough, g: p.g }]), g = mergeParts(list, 'wood'); for (const l of list) l[0].dispose(); return g; }
 const wdTipOf = W => { const b = wdBend(W.d)(WD_TIP); return [b[0], WD_TIP, b[1]]; };
 
 // ---- the wand in your hand, and what it gives. A bonus is folded into your numbers once when a run begins and taken out again whenever
