@@ -61,10 +61,10 @@ function drawPal() {
   const id = palId(), l = pals(), p = pal(); armed = 0;
   $('chips').innerHTML = l.map(k => `<button data-id="${k}" aria-pressed="${k === id}">${GIFTS[k] ? '★ ' : ''}${esc(recs[k].name)}</button>`).join('');
   const gift = !!GIFTS[id]; $('palsay').textContent = gift ? GIFTSAY[id] : 'Tap any spell to swap it.'; $('palname').hidden = $('shuffle').hidden = $('paldel').hidden = gift; $('palacts').classList.toggle('gift', gift); $('palnew').textContent = gift ? 'Make my own' : 'Copy';
-  const cell = g => `<button data-g="${g}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Quick press', G: 'Hold' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
+  const cell = g => `<button data-g="${g}" style="--k:${SCHOOL[keyOf(p.s[g])[0]].c2}" aria-label="${GNAME[g]}: ${esc(spellOf(p.s[g])[0])}"><em>${gestIcon(g)}${{ T: 'Quick press', G: 'Hold' }[g] || ''}</em>${spellIcon(p.s[g])}<b>${spellOf(p.s[g])[0]}</b></button>`;
   $('taps').innerHTML = cell('T') + cell('G');
   $('rose').innerHTML = ['UL', 'U', 'UR', 'L', '', 'R', 'DL', 'D', 'DR'].map(g => g ? cell(g) : '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17C7 8 10 7 10 12s3 6 5 1 3-5 5-3"/></svg>Slide</div>').join('');
-  $('palname').value = p.name; $('paldel').textContent = 'Delete'; $('paldel').disabled = l.length < 2; $('palnew').disabled = l.length >= PAL_MAX; drawShop();
+  $('palname').value = p.name; $('paldel').textContent = 'Delete'; $('paldel').disabled = l.length < 2; $('palnew').disabled = l.length >= PAL_MAX; drawShop(); if (!$('pal').hidden) $('chips').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); /* the chosen palette stays in sight when the row of them is longer than the screen */
 }
 function choosePal(id) { keep('choice', { pick: id }); drawPal(); menuPal(); }
 function saveName() { const v = $('palname').value.trim().slice(0, 18), p = pal(); if (v && v !== p.name) { keep(palId(), { ...p, name: v }); drawPal(); menuPal(); } else $('palname').value = p.name; }
