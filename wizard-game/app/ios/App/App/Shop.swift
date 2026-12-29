@@ -19,7 +19,7 @@ public class ShopPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "buy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
     ]
-    private static let items = ["legendary", "elementals", "builder"]
+    private static let items = ["legendary", "builder"]
     private static func productID(_ item: String) -> String { "com.mobilemakes.christiansworldofmagic." + item }
     private var updates: Task<Void, Never>?
 

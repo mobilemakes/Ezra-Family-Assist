@@ -6,7 +6,7 @@ const WARES = { // palette: the school it opens, its name at Apple, what the sho
   b1: { sch: 'build', id: 'builder', ask: 'Raise towers and cottages, dig, plant, and throw almost anything. Ten Builder spells, yours to keep.' },
 };
 const shop = { on: !!window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === 'ios', owned: {}, prices: {}, busy: '', note: '' };
-const OPEN_PACKS = { e1: 1 }; /* STAGING: the Elementals are open to everyone until their purchase is set up with Apple. Empty this before a live release. */
+const OPEN_PACKS = { e1: 1 }; /* the Elementals are free: part of the game for everyone, never sold */
 if (shop.on) shop.owned = store.get('owned', {});
 const wareOf = s => Object.keys(WARES).find(k => WARES[k].sch === s), shut = p => shop.on && !!WARES[p] && !(OPEN_PACKS[p]) && !shop.owned[WARES[p].id];
 const locked = s => shut(wareOf(s));
