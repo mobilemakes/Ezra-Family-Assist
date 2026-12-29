@@ -5,7 +5,7 @@
 // a duel, the open land, the broom, a monster cave. What that builds is kept for good (see `kept` in js/world.js). Nothing it does is saved, and everything is put back after.
 // An arena of its own (the Grand Hall, Tidewater, Cinder River) is made ready when it is first entered, behind a curtain, before the fight begins.
 Object.assign(warm, { ms: 0, frames: 0, arenas: {}, part: '', skipped: 0, log: [] }); /* log: [part, ms, frames drawn, shaders built] */
-const WARM_MAX = 40000, WARM_SLICE = 14; /* give up after this long and carry on (what is left is built as it is met, as before); work this long, then let the screen draw */
+const WARM_MAX = 6000, WARM_SLICE = 14; /* give up after this long and carry on (what is left is built as it is met, as before); work this long, then let the screen draw */
 const warmWait = () => new Promise(ok => setTimeout(ok, 0)); /* back to the browser for a moment, so the loading screen can draw and nothing looks stuck */
 const warmPrograms = () => renderer.info.programs.length;
 // Every picture a material in the scene uses, sent to the graphics chip now. Drawing would send it too, but only once the thing is in view.
@@ -27,7 +27,7 @@ async function warmUp(say) {
 }
 async function warmRun(say) {
   const t0 = performance.now(), W = warm; let sliceT = t0, steps = 0; const TOTAL = 16, left = () => (window.WARM_ALL > 1 ? window.WARM_ALL : WARM_MAX) - (performance.now() - t0);
-  const note = () => { if (say) say.textContent = `Preparing the magic, ${Math.min(99, Math.round((steps + W.k) / TOTAL * 100))}%`; }; W.k = 0;
+  const note = () => { if (say) say.textContent = `Preparing the magic, ${Math.min(99, Math.round(Math.max((steps + W.k) / TOTAL, 1 - left() / (window.WARM_ALL > 1 ? window.WARM_ALL : WARM_MAX)) * 100))}%`; }; W.k = 0;
   const breathe = async () => { if (performance.now() - sliceT > WARM_SLICE) { note(); await warmWait(); sliceT = performance.now(); } };
   // what is switched off or set aside while the rehearsal runs, and given back after it
   const was = { sfx, song, audio, offerBoon, over, set: store.set, shop: shop.on, quality, game: { ...game }, player: { ...player }, pos: player.pos.clone(), yaw, pitch, known: [...known], tips, hourTo, ladder: { ...ladder }, den: { ...den }, raid: { ...raid }, impact: { ...impact }, snap: roam.snap, at: [...roam.at], rtips: roam.tips, mine, school, screens: [...document.querySelectorAll('.screen')].map(s => [s, s.hidden]), hud: $('hud').className, body: document.body.className, lesson: { ...lesson }, sagaAsk: saga.ask, storyAsk: story.ask, stats: roam.stats };
@@ -44,10 +44,7 @@ async function warmRun(say) {
     sfx = song = audio = offerBoon = over = () => { }; store.set = () => { }; shop.on = false; /* silent, nothing saved, no shop, no win or loss */
     quality = .05; resize(); shadowSize(64); /* drawn a few dots across: the shaders and pictures are the same ones, and drawing them costs almost nothing */
     await step('the castle', async () => { await warmScene(breathe); await run(2); });
-    // ---- the courtyard: every creature, then every spell of every school at them
-    await step('creatures', async () => { begin({ ...FROM }, 0, 0); game.queue = []; game.next = 1e9; await run(2); front(['gloom', 'hexer', 'bat', 'wraith', 'brute', 'king']); await run(24); });
-    for (const part of [['fire', 'ice', 'storm'], ['water', 'light', 'air'], ['earth', 'shadow'], ['summon', 'alter'], ['god'], ['elem'], ['build']]) await step('spells: ' + part, async () => { game.next = 1e9; game.queue = []; if (foes.filter(e => !e.dead).length < 4) front(['gloom', 'hexer', 'bat', 'wraith', 'brute']); await castAll(part, isGod(part[0]) || part[0] === 'build' ? 2 : 1); await run(part[0] === 'god' || part[0] === 'elem' ? 60 : 16); });
-    await step('falls', async () => { await run(30); const l = foes.filter(e => !e.dead); l.forEach((e, i) => { try { hurt(e, 1e12, SCHOOLS[i % SCHOOLS.length]); } catch { } }); try { hurtPlayer(1, null); } catch { } await run(40); });
+    /* in order of need, because the time allowed is short: the first duel, then the open land with its broom and cave. Whatever time is left goes on the other schools; what is not reached is built once when first met, and kept */
     // ---- a duel in the courtyard: the rival's own wards, bolts, blasts and omens in every school
     await step('duel', async () => {
       begin({ ...FROM, duel: 1 }, 1, 0); await run(6); const e = tough(foes.find(f => f.K.duel) || foes[0]); aim(e);
@@ -63,6 +60,10 @@ async function warmRun(say) {
       den.next = 1e9; if (denRise()) { const D = den.list[den.list.length - 1]; goTo(D.x + Math.sin(D.a) * 15, D.z + Math.cos(D.a) * 15); yaw = Math.atan2(-(D.x - player.pos.x), -(D.z - player.pos.z)); pitch = .05; await run(56); D.t = 0; await run(8); for (const k of ['gloom', 'bat', 'hexer', 'wraith', 'brute']) { const e = tough(spawnFoe(k, D.mouth.x + rand(-2, 2), D.mouth.z + rand(-2, 2))); e.den = D; } await run(10); D.sent = D.brood; /* no spells cast out here: what they break in the open land would stay broken */ for (const e of foes.slice()) if (!e.dead) { try { hurt(e, 1e12, 'light'); } catch { } } await run(24); try { denHit(D); denHit(D); denHit(D); } catch { } await run(30); }
       lurkers(); await run(8);
     });
+    // ---- the courtyard: every creature, then every spell of every school at them
+    await step('creatures', async () => { begin({ ...FROM }, 0, 0); game.queue = []; game.next = 1e9; await run(2); front(['gloom', 'hexer', 'bat', 'wraith', 'brute', 'king']); await run(24); });
+    for (const part of [['fire', 'ice', 'storm'], ['water', 'light', 'air'], ['earth', 'shadow'], ['summon', 'alter'], ['god'], ['elem'], ['build']]) await step('spells: ' + part, async () => { game.next = 1e9; game.queue = []; if (foes.filter(e => !e.dead).length < 4) front(['gloom', 'hexer', 'bat', 'wraith', 'brute']); await castAll(part, isGod(part[0]) || part[0] === 'build' ? 2 : 1); await run(part[0] === 'god' || part[0] === 'elem' ? 60 : 16); });
+    await step('falls', async () => { await run(30); const l = foes.filter(e => !e.dead); l.forEach((e, i) => { try { hurt(e, 1e12, SCHOOLS[i % SCHOOLS.length]); } catch { } }); try { hurtPlayer(1, null); } catch { } await run(40); });
   } catch (e) { console.warn('warm-up stopped: ' + (e?.message || e)); }
   // ---- the sounds: decoded off to one side since the scripts loaded; wait for the last of them, but not for ever
   W.part = 'sounds'; { const all = Promise.all([loadSfx(), snd.ctx && !store.get('story', 0) ? loadStory('intro') : 0 /* a new player is told the story first: have its voice ready too */]), until = performance.now() + Math.max(2000, Math.min(12000, left())); let over = 0; all.then(() => over = 1); while (!over && performance.now() < until) { W.k = (snd.got || 0) / (snd.want || 1); note(); await new Promise(ok => setTimeout(ok, 80)); } steps++; }
@@ -88,3 +89,5 @@ function warmArena() {
     warm.arenaMs = Math.round(performance.now() - t0); warm.on = 0; c.remove();
   })();
 }
+/* On the owner's own test page only: what the loading screen got through, so a real phone can say how long it takes. */
+if (window.LOCAL_TEST) { const warmTell = () => { if (!warm.done) return setTimeout(warmTell, 500); const r = document.querySelector('#set .row'); if (!r) return; const p = document.createElement('p'); p.style.cssText = 'font:12px/1.4 monospace;color:#cfd5f7;margin:8px 0 0;white-space:pre-wrap;text-align:left'; p.textContent = warm.skipped ? 'warm-up skipped' : `warm-up ${(warm.ms / 1000).toFixed(1)} s, ${warm.frames} frames, ${renderer.info.programs.length} shaders\n` + warm.log.map(l => `${l[0]}: ${(l[1] / 1000).toFixed(1)} s, +${l[3]}`).join('\n'); r.parentNode.append(p); }; warmTell(); }
