@@ -30,7 +30,23 @@ sfx/rain.mp3, thunder.mp3, thunder2.mp3, gcrack.mp3, gcrack2.mp3, gbreak.mp3, gb
   Made for this game with ElevenLabs, as sound effects generated from written descriptions, like every other file in sfx/
   (see CREDITS.md). Steady rain on wet stone and the low hum of a great tank of water, which loop; two rolls of distant thunder;
   thick glass cracking; a pane of it shattering; water bursting through; and the roar of water pouring out, which loops for as
-  long as it pours. Played by js/aqua.js. Everything seen in that place is drawn in code by this game.
+  long as it pours. Played by js/aqua.js.
+
+aq_floor.jpg, aq_floor_n.jpg, aq_stone.jpg, aq_stone_n.jpg, aq_patina.jpg, aq_patina_n.jpg, aq_sand.jpg
+  (the surfaces of the Tidewater Arena: its wet slate floor, its stone piers and the wall of its tank, its old bronze, its rocks and its sand)
+  Source:   Poly Haven, https://polyhaven.com - photo-scanned textures, 1k JPG maps fetched 2026-12-29 from dl.polyhaven.org
+            aq_floor*   "Dark Rock" by Amal Kumar              https://polyhaven.com/a/dark_rock
+            aq_stone*   "Seaworn Stone Tiles" by Dimitrios Savva  https://polyhaven.com/a/seaworn_stone_tiles
+            aq_patina*  "Lichen Rock" by Rico Cilliers         https://polyhaven.com/a/lichen_rock
+            aq_sand     "Coast Sand 01" by Rob Tuytel          https://polyhaven.com/a/coast_sand_01
+  Licence:  CC0 1.0 (public domain dedication), as is every asset on Poly Haven: https://polyhaven.com/license
+            No permission, fee or credit is required.
+  Changes:  resized (1024 px: aq_floor, aq_floor_n, aq_stone; 512 px: the rest) and saved again as JPG. aq_floor is brightened
+            twelve times and aq_patina two and a half times (both scans are very dark), and the game darkens them again.
+            Each _n file is put together from two of the scan's maps: red and green are its normal map (OpenGL), blue is its
+            roughness map. In the game (js/aqua.js) "Lichen Rock" is also what the bronze of the frame and the rocks in the
+            tank are covered with, and its roughness map is the film of dirt on the glass.
+  Everything else seen in that place (water, glass, fish, kelp, rain, sky, reflections) is drawn in code by this game.
 
 sfx/cinderrumble.mp3, cinderlava.mp3, cindererupt1.mp3, cindererupt2.mp3, cinderwhistle.mp3, cinderbomb.mp3, cinderhiss.mp3,
 sfx/cindercrack.mp3, cinderslab.mp3  (the sounds of the Cinder River, where the fire wizards are fought)

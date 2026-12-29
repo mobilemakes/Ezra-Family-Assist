@@ -7,7 +7,8 @@
 // floods ankle deep and drains over its edge. The frame is pooled blocks (js/breakables.js): bronze ribs (every fourth a carved stone pier with runes and
 // lanterns), transoms with a pointed arch under each, and the stone plinth under the glass. It holds together as a lattice: whatever is still joined to
 // the ground by any way round stands, the rest comes down (aquaSettle).
-// Nothing here is a picture: water, fish, kelp, the great shapes in the murk, rain, sky and reflections are all shaders and plain shapes.
+// The stone, the sand and the bronze are photographs of real ones (seven small pictures, assets/aq_*.jpg, from Poly Haven, CC0: see assets/CREDITS.txt).
+// Everything else is drawn here: water, fish, kelp, the great shapes in the murk, rain, sky, the film and the beads of rain on the glass, the reflections.
 // The sounds are recorded (assets/sfx/rain, thunder, gcrack, gbreak, gush, torrent, tankhum; loaded with every other effect in js/fx.js).
 const AQ_NB = 32, AQ_NR = 9, AQ_R = 32, AQ_Y0 = 1.2, AQ_PH = 9, AQ_TOP = AQ_Y0 + AQ_NR * AQ_PH, AQ_D = TAU / AQ_NB, AQ_RO = 74, AQ_SAND = .9, AQ_FULL = AQ_TOP - 1.6, AQ_NP = AQ_NB * AQ_NR;
 const AQUA = { on: 0, g: null, fl: null, own: null, frame: [], ps: [], tr: [], bs: [], level: AQ_FULL, flood: 0, wy: -.1, flow: 0, nb: 0, t0: 0, th: 6, flT: -9, thS: 0, thV: 0, loops: {}, act: [], flops: [], shN: 0, fxN: 0, walk: 0, em: 0, lens: 0, bay: new Uint8Array(AQ_NB * 4),
@@ -15,11 +16,30 @@ const AQUA = { on: 0, g: null, fl: null, own: null, frame: [], ps: [], tr: [], b
   U: { uTime: markU.uTime, uLevel: { value: AQ_FULL }, uFl: { value: 0 }, uFlD: { value: v3(0, .4, -1).normalize() }, uWy: { value: -.1 }, uSpk: { value: v3(0, 0, -99) }, uWv: { value: v3(0, 0, -99) }, uLens: { value: 0 }, uMany: { value: 0 }, uPn: { value: null }, uMark: markU.uMark, uMarkC: markU.uMarkC, uQuake: markU.uQuake } };
 const aqBay = a => ((Math.round(a / AQ_D) % AQ_NB) + AQ_NB) % AQ_NB, aqV = v3(), aqQ = v3(), aqC = new Col(), aqF = n => n.toFixed(2);
 const AQ_FC = ['#3d4650', '#343c46', '#46505a', '#2d343c'], AQ_TINT = ['#ffffff', '#e2efe8', '#f3e6d2', '#d6e6df'];
+// The photographs: stone, sand and weathered rock scanned from life (Poly Haven, CC0: assets/CREDITS.txt). Fetched behind the menu, as the hall's are,
+// so the first duel does not wait. In the _n pictures red and green are the surface's slope and blue is how rough it is.
+AQUA.img = {}; AQUA.T = {}; for (const n of ['floor', 'floor_n', 'stone', 'stone_n', 'patina', 'patina_n', 'sand']) { const i = AQUA.img[n] = new Image(); i.src = `assets/aq_${n}.jpg`; }
+function aqTex(n, srgb) { if (AQUA.T[n]) return AQUA.T[n]; const i = AQUA.img[n], t = AQUA.T[n] = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = srgb ? 8 : 4;
+  if (i.complete && i.naturalWidth) t.needsUpdate = true; else i.addEventListener('load', () => { t.needsUpdate = true; }); return t; }
+// The frame's material: the game's own (creatureMat), with its small shared surfaces swapped for the two photographs. Bronze is the weathered rock, dark
+// with pale green growth on it, which is what old bronze looks like; stone is sea-worn masonry. Each block starts at a different place in the picture.
+function aqFrameMat() {
+  const m = creatureMat({ rim: .1, tile: .5, bump: 1, env: .8, side: THREE.DoubleSide }), base = m.onBeforeCompile;
+  m.onBeforeCompile = s => { base(s); const a = 'alb=texture(uAlb,vec3(tp.zy,lay)).rgb*tw.x+texture(uAlb,vec3(tp.xz,lay)).rgb*tw.y+texture(uAlb,vec3(tp.xy,lay)).rgb*tw.z;', b = 'vec3 nx=texture(uNra,vec3(tp.zy,lay)).rgb,ny=texture(uNra,vec3(tp.xz,lay)).rgb,nz=texture(uNra,vec3(tp.xy,lay)).rgb;', c = 'vOP*=length(instanceMatrix[1].xyz);';
+    if (!s.fragmentShader.includes(a) || !s.fragmentShader.includes(b)) return; /* the shared material was rewritten: keep its own surfaces */
+    Object.assign(s.uniforms, { uAqS: { value: aqTex('stone', 1) }, uAqSn: { value: aqTex('stone_n') }, uAqP: { value: aqTex('patina', 1) }, uAqPn: { value: aqTex('patina_n') } });
+    s.vertexShader = s.vertexShader.replace(c, c + 'vOP+=vec3(float(gl_InstanceID%7)*1.37,float(gl_InstanceID%5)*2.11,float(gl_InstanceID%3)*.9);');
+    s.fragmentShader = 'uniform sampler2D uAqS,uAqSn,uAqP,uAqPn;\n' + s.fragmentShader.replace(a, '').replace(b, `vec3 nx,ny,nz;
+      if(lay==4.||lay==6.){tp=vOP*.4;alb=texture2D(uAqP,tp.zy).rgb*tw.x+texture2D(uAqP,tp.xz).rgb*tw.y+texture2D(uAqP,tp.xy).rgb*tw.z;nx=texture2D(uAqPn,tp.zy).rgb;ny=texture2D(uAqPn,tp.xz).rgb;nz=texture2D(uAqPn,tp.xy).rgb;
+        float vd=smoothstep(.0,.05,alb.g-alb.r*.82)*smoothstep(.1,.3,alb.g);met=.3*(1.-vd)*step(vGlow,.3);alb=mix(alb,alb*vec3(.55,1.05,.9)*1.5,vd*.6)/${(.137 * 6.4).toFixed(3)};}
+      else{tp=vOP*.3;alb=texture2D(uAqS,tp.zy).rgb*tw.x+texture2D(uAqS,tp.xz).rgb*tw.y+texture2D(uAqS,tp.xy).rgb*tw.z;nx=texture2D(uAqSn,tp.zy).rgb;ny=texture2D(uAqSn,tp.xz).rgb;nz=texture2D(uAqSn,tp.xy).rgb;alb/=${(.205 * 6.4).toFixed(3)};}`); };
+  m.customProgramCacheKey = () => 'aquaframe'; return m;
+}
 
 // ---- what every shader here shares: the colour of deep water, how much water lies between you and a point in the tank, the storm sky, and
 // a cheap stand-in for a mirror: the glowing wall and the sky found by following a ray to the cylinder of glass.
 const AQ_GL = `uniform float uTime,uLevel,uFl,uWy,uLens,uMany;uniform vec3 uFlD,uSpk,uWv;uniform highp sampler2D uPn;
-const vec3 AQ_DEEP=vec3(.004,.03,.06),AQ_MID=vec3(.012,.17,.23),AQ_HI=vec3(.1,.5,.47);
+const vec3 AQ_DEEP=vec3(.004,.03,.06),AQ_MID=vec3(.02,.15,.215),AQ_HI=vec3(.13,.43,.45);
 float aqK(float y){return clamp((y-${aqF(AQ_SAND)})/max(uLevel-${aqF(AQ_SAND)},.5),0.,1.);}
 vec3 aqMurk(float y){float k=aqK(y);return mix(mix(AQ_DEEP,AQ_MID,smoothstep(-.05,.55,k)),AQ_HI,smoothstep(.5,1.,k)*.9)*(1.+2.2*uFl);}
 float aqFog(vec3 w){float rw=length(w.xz),rc=dot(cameraPosition.xz,w.xz/max(rw,.01));float pw=length(w-cameraPosition)*clamp((rw-${aqF(AQ_R)})/max(rw-rc,.5),0.,1.);return 1.-exp(-pw*.042);}
@@ -29,7 +49,7 @@ vec3 aqEnv(vec3 p,vec3 d){float a=dot(d.xz,d.xz),b=dot(p.xz,d.xz),c=dot(p.xz,p.x
   vec3 warm=vec3(1.,.5,.16)*pow(.5+.5*cos(ang*${AQ_NB}.),26.)*smoothstep(9.,1.7,y)*smoothstep(.3,1.5,y)*1.5;if(y<${aqF(AQ_Y0)})return vec3(.02,.025,.03)+warm;
   float mj=smoothstep(0.,.06,min(fj,1.-fj)),mk2=smoothstep(0.,.04,min(fk,1.-fk));vec4 st=texelFetch(uPn,ivec2(int(mod(floor(aj)+${AQ_NB}.,${AQ_NB}.)),min(int(fy),${AQ_NR - 1})),0);
   float sh=smoothstep(.35,.8,vn(vec2(ang*7.-y*.05,uTime*.1)))*aqK(y);vec3 w=y<uLevel?(st.g>.5?vec3(.45,.66,.68):aqMurk(y)*1.8+AQ_HI*(.1+.55*sh)*(1.+2.2*uFl))+vec3(.4,.9,.85)*smoothstep(.6,0.,abs(y-uLevel))*.5:vec3(.02,.03,.035)+sky*.35;
-  return w*(.1+.9*mj*mk2)+vec3(.1,.5,.44)*(1.-mk2)*.35+warm;}
+  return w*(.1+.9*mj*mk2)+vec3(.12,.3,.27)*(1.-mk2)*.12+warm;}
 float aqCaust(vec2 p){float a=vn(p*2.+vec2(uTime*.32,uTime*.11)),b=vn(p*2.3-vec2(uTime*.21,uTime*.27)+5.3);return pow(max(0.,1.-abs(a-b)*2.4),5.);}
 vec3 aqRip(vec2 p){vec3 o=vec3(0.);for(int i=0;i<2;i++){vec2 q=p*(i==0?.8:1.37)+float(i)*13.7,c=floor(q),f=fract(q);float h=h21(c+float(i)*7.1),T=uTime*(1.05+.6*h)+h*9.,ph=fract(T),n=floor(T);
   vec2 ctr=vec2(h21(c+n*.37+1.3),h21(c+n*.61+2.9))*.56+.22,d=f-ctr;float r=length(d),w=sin((r-ph*.42)*46.)*smoothstep(.075,0.,abs(r-ph*.42))*(1.-ph)*(1.-ph);o.xy+=d/max(r,.01)*w;o.z+=abs(w);}return o;}\n`;
@@ -50,14 +70,15 @@ function aqArc(r0, r1, h, hw, K = 3) { const rc = (r0 + r1) / 2, P = [], q = (r,
 // into it, rain standing on it, and the glowing wall and the sky lying in it as a reflection (aqEnv).
 function aqFloorMat(tex) {
   const fm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .4, metalness: 0, envMapIntensity: .5 });
-  fm.onBeforeCompile = s => { Object.assign(s.uniforms, AQUA.U, { uAlb: { value: albTex }, uSt: { value: tex } });
+  fm.onBeforeCompile = s => { Object.assign(s.uniforms, AQUA.U, { uFc: { value: aqTex('floor', 1) }, uFn: { value: aqTex('floor_n') }, uSt: { value: tex } });
     s.vertexShader = 'varying vec3 vWP,vFl;attribute vec3 aT;attribute float aE;uniform highp sampler2D uSt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       {int ti=int(aT.z+.5);vec4 st=texelFetch(uSt,ivec2(ti&63,ti>>6),0);float hh=fract(aT.z*.618)*6.283;vFl=vec3(st.r,aE,fract(aT.z*.377));
       if(st.g>.5)transformed=vec3(0.,-90.,0.);else transformed.y+=st.r*(dot(transformed.xz-aT.xy,vec2(cos(hh),sin(hh)))*.1-.05*vFl.z);}
       vWP=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader = 'varying vec3 vWP,vFl;uniform highp sampler2DArray uAlb;float aqLn=0.,aqWet=1.,aqBz=0.;vec4 mk;float hcr(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=fract(sin(vec2(dot(i+o,vec2(127.1,311.7)),dot(i+o,vec2(269.5,183.3))))*43758.5453);float d=length(o+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}\n' + GLSL_NOISE + AQ_GL + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `
-      {float r=length(vWP.xz),nn=fbm(vWP.xz*.7),ang=atan(vWP.x,vWP.z);vec3 tx=texture(uAlb,vec3(vWP.xz*.24,9.)).rgb*6.4;
-      vec3 c=mix(vec3(.075,.09,.11),vec3(.11,.125,.145),vFl.z)*mix(vec3(1.),tx,.55)*(.8+.4*nn);
+    s.fragmentShader = 'varying vec3 vWP,vFl;uniform sampler2D uFc,uFn;float aqLn=0.,aqWet=1.,aqBz=0.,aqPud=0.;vec3 aqN=vec3(.5,.5,.8);vec2 aqRot=vec2(1.,0.);vec4 mk;float hcr(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=fract(sin(vec2(dot(i+o,vec2(127.1,311.7)),dot(i+o,vec2(269.5,183.3))))*43758.5453);float d=length(o+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}\n' + GLSL_NOISE + AQ_GL + GLSL_MARK + s.fragmentShader.replace('#include <map_fragment>', `
+      {float r=length(vWP.xz),nn=fbm(vWP.xz*.7),ang=atan(vWP.x,vWP.z);aqPud=smoothstep(.4,.62,fbm(vWP.xz*.35+3.));aqRot=vec2(cos(vFl.z*6.283),sin(vFl.z*6.283));
+      vec2 fu=mat2(aqRot.x,-aqRot.y,aqRot.y,aqRot.x)*vWP.xz*.3+vFl.z*vec2(7.3,13.1);vec3 tx=texture2D(uFc,fu).rgb/.151;aqN=texture2D(uFn,fu).rgb; /* every flagstone is its own piece of slate, laid its own way round */
+      vec3 c=mix(.07,.115,vFl.z)*mix(vec3(dot(tx,vec3(.3,.6,.1))),tx,.75)*vec3(.95,1.,1.07)*(.85+.3*nn);
       float ring=max(max(smoothstep(.13,.08,abs(r-9.3)),smoothstep(.13,.08,abs(r-18.7))),smoothstep(.2,.14,abs(r-27.4)));ring=max(ring,smoothstep(.07,.04,abs(fract(ang/.7854+.5)-.5)*r*.7854)*step(9.3,r)*step(r,18.7));
       aqBz=ring*step(-.5,vFl.y);c=mix(c,vec3(.42,.3,.13)*(.7+.6*nn),aqBz);
       if(vFl.y<-.5){c=vec3(.2,.22,.25)*(.5+.7*fbm(vec2(vWP.x+vWP.z,vWP.y*5.)*2.))*smoothstep(-.42,-.04,vWP.y);aqWet=.3;} /* the cut side of a stone */
@@ -65,9 +86,10 @@ function aqFloorMat(tex) {
         c*=(1.-.9*ln*min(1.,ck*2.5))*(1.-.6*ed)*(1.-.25*ck);aqLn=ln*min(1.,ck*2.5)*.8+ed*.5;}}
       c+=vec3(1.,.5,.16)*pow(.5+.5*cos(ang*${AQ_NB}.),6.)*exp(-(29.9-r)*.3)*.16; /* the lamps on the plinth */
       mk=markAt(vWP.xz);c*=mix(1.,.25,smoothstep(.12,.55,mk.r+(nn-.5)*.5));c=mix(c,vec3(.7,.82,.9),smoothstep(.15,.6,mk.g+(nn-.5)*.5)*.8);aqWet*=1.-.8*smoothstep(.15,.6,mk.g)-.7*smoothstep(.3,.7,mk.r);diffuseColor.rgb=c;}`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.75,mix(.3,.1,smoothstep(.4,.62,fbm(vWP.xz*.35+3.))),aqWet);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.8,mix(.06+.3*aqN.b,.07,aqPud),aqWet);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(vFl.y>-.5){vec2 d=(aqN.rg-.5)*2.;normal=normalize(normal+(viewMatrix*vec4(aqRot.x*d.x-aqRot.y*d.y,0.,aqRot.y*d.x+aqRot.x*d.y,0.)).xyz*.6*(1.-.85*aqPud));}')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=aqBz*.7;')
-      .replace('#include <emissivemap_fragment>', `{vec3 nW=inverseTransformDirection(normal,viewMatrix),V=normalize(cameraPosition-vWP);float pud=smoothstep(.4,.62,fbm(vWP.xz*.35+3.));vec3 rp=aqRip(vWP.xz)*step(.5,nW.y);
+      .replace('#include <emissivemap_fragment>', `{vec3 nW=inverseTransformDirection(normal,viewMatrix),V=normalize(cameraPosition-vWP);float pud=aqPud;vec3 rp=aqRip(vWP.xz)*step(.5,nW.y);
         nW=normalize(nW+vec3(rp.x,0.,rp.y)*.16*(.4+.6*pud)+vec3(vn(vWP.xz*9.)-.5,0.,vn(vWP.zx*9.+4.)-.5)*.05*(1.-pud));vec3 R=reflect(-V,nW);float fr=.07+.93*pow(1.-max(dot(nW,V),0.),3.6);
         float rr=length(vWP.xz),wd=length(vWP.xz-uWv.xy),wt=uTime-uWv.z,wv=step(0.,wt)*smoothstep(4.5,1.5,wt)*smoothstep(1.6,0.,abs(wd-wt*11.))*step(.5,nW.y);
         totalEmissiveRadiance+=aqEnv(vWP,R)*fr*aqWet*(.6+.4*pud)*(1.-aqLn)*1.5+vec3(.5,.62,.7)*rp.z*.02*aqWet+vec3(.08,.5,.46)*aqCaust(vWP.xz*.42)*smoothstep(8.,29.,rr)*.2*smoothstep(${aqF(AQ_SAND + 2)},30.,uLevel)*(1.-aqLn)*step(.5,nW.y)
@@ -100,7 +122,7 @@ function buildAqua() {
     A.fl.kS = [5, 6].map(n => { const ge = new THREE.CylinderGeometry(1, 1, 1, n), q = ge.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = .68 + .5 * hash2(Math.round(x * 50) + n, Math.round(z * 50)); q.setX(i, x * k); q.setZ(i, z * k); } ge.computeVertexNormals(); const k = pool(one(ge, '#fff', 'slab'), stoneMat, 64, false); g.add(k.m); return k; }); }
   // ---- stone that stands whatever happens: the drain round the platform, and the kerb the plinth sits on
   { const S = [...hallRing([[29.9, -1.9], [31.2, -1.9]], '#20262c', { m: 'slab' }, 0, TAU), ...hallRing([[31.2, -1.9], [31.2, .25], [32.8, .25], [32.8, AQ_SAND]], '#3c444c', { m: 'stone' }, 0, TAU)];
-    const m = new THREE.Mesh(mergeParts(S, 'stone'), A.mat = creatureMat({ rim: .1, tile: .5, bump: 1, env: .8, side: THREE.DoubleSide })); m.frustumCulled = false; m.receiveShadow = true; g.add(m); }
+    const m = new THREE.Mesh(mergeParts(S, 'stone'), A.mat = aqFrameMat()); m.frustumCulled = false; m.receiveShadow = true; g.add(m); }
   // ---- the storm
   A.sky = aqAdd(g, new THREE.SphereGeometry(380, 24, 12), aqMat(`void main(){vec3 d=normalize(vW-cameraPosition);float y=max(d.y,0.);vec2 q=d.xz/(y+.25);float n=fbm(q*2.1+vec2(uTime*.04,uTime*.02)),n2=fbm(q*5.3-vec2(uTime*.07,0.)+n*1.9),cl=smoothstep(.25,.85,n*.62+n2*.46);
     vec3 c=mix(vec3(.03,.04,.055),vec3(.25,.29,.34),cl)*(.5+.5*smoothstep(.25,.85,n2));float T=uTime*.31,ft=floor(T);vec2 fc=(vec2(h21(vec2(ft,1.)),h21(vec2(ft,2.)))-.5)*5.;
@@ -109,32 +131,34 @@ function buildAqua() {
     gl_FragColor=vec4(mix(c,vec3(.015,.02,.03),smoothstep(0.,-.12,d.y)),1.);}`, { side: THREE.BackSide }), -9);
   // ---- the tank: its far wall lost in the murk, its sand, and the surface of the water seen from underneath
   { const P = [], K = [], I = [], N = 72; for (let i = 0; i <= N; i++) { const a = i / N * TAU, s = Math.sin(a), c = Math.cos(a); P.push(s * AQ_RO, AQ_SAND, c * AQ_RO, s * AQ_RO, AQ_TOP + 1.2, c * AQ_RO, s * 31.9, AQ_SAND, c * 31.9, s * AQ_RO, AQ_SAND, c * AQ_RO); K.push(0, 0, 1, 1); if (i < N) { const o = i * 4; I.push(o, o + 4, o + 1, o + 1, o + 4, o + 5, o + 2, o + 3, o + 6, o + 3, o + 7, o + 6); } }
-    aqAdd(g, aqGeo({ position: [P, 3], aK: [K, 1] }, I), aqMat(`varying float vK;void main(){float fog=aqFog(vW),un=step(vW.y,uLevel),ang=atan(vW.x,vW.z),k=aqK(vW.y);vec3 c;
-      if(vK>.5){vec2 q=vW.xz;float d=fbm(q*.3);vec3 s=mix(vec3(.3,.27,.2),vec3(.5,.45,.32),d)*(.75+.25*sin(q.x*2.6+sin(q.y*1.9)*1.5+d*9.));
+    aqAdd(g, aqGeo({ position: [P, 3], aK: [K, 1] }, I), aqMat(`uniform sampler2D uSd,uSn;varying float vK;void main(){float fog=aqFog(vW),un=step(vW.y,uLevel),ang=atan(vW.x,vW.z),k=aqK(vW.y);vec3 c;
+      if(vK>.5){vec2 q=vW.xz;float d=fbm(q*.3);vec3 s=mix(texture2D(uSd,q*.17).rgb,texture2D(uSd,q.yx*.041+.3).rgb,.4)*mix(1.5,2.5,d)*(.82+.18*sin(q.x*2.6+sin(q.y*1.9)*1.5+d*9.));
         c=un>0.?mix(s*vec3(.2,.55,.55)*(.45+2.2*aqCaust(q*.3)*smoothstep(${aqF(AQ_SAND + 2)},${aqF(AQ_FULL)},uLevel)),aqMurk(vW.y),fog):s*.16*(1.+uFl*3.);}
-      else{vec3 st=vec3(.04,.055,.065)*(.5+fbm(vec2(ang*26.,vW.y*.35)));float ray=smoothstep(.3,.75,vn(vec2(ang*9.-vW.y*.05,uTime*.1)))*(.4+.6*vn(vec2(ang*23.-vW.y*.12+7.,uTime*.16)))*k*k;
+      else{vec3 st=vec3(.05,.058,.064)*(.5+fbm(vec2(ang*26.,vW.y*.35)))*texture2D(uSn,vec2(ang*12.414,vW.y*.14)).rgb*5.;float ray=smoothstep(.3,.75,vn(vec2(ang*9.-vW.y*.05,uTime*.1)))*(.4+.6*vn(vec2(ang*23.-vW.y*.12+7.,uTime*.16)))*k*k;
         c=un>0.?mix(st,aqMurk(vW.y)*(.55+.9*fbm(vec2(ang*2.6+uTime*.01,vW.y*.035))),fog)+AQ_HI*ray*1.5*(1.+2.*uFl):st*(1.+uFl*3.)*(.5+.5*smoothstep(${aqF(AQ_FULL)},${aqF(AQ_SAND)},vW.y));}
-      gl_FragColor=vec4(c,1.);}`, { side: THREE.DoubleSide, vert: 'attribute float aK;varying float vK;varying vec2 vU;varying vec3 vW;void main(){vU=vec2(0.);vK=aK;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}' }));
+      gl_FragColor=vec4(c,1.);}`, { uni: { uSd: { value: aqTex('sand', 1) }, uSn: { value: aqTex('stone', 1) } }, side: THREE.DoubleSide, vert: 'attribute float aK;varying float vK;varying vec2 vU;varying vec3 vW;void main(){vU=vec2(0.);vK=aK;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}' }));
     A.surf = aqAdd(g, new THREE.RingGeometry(31.95, AQ_RO, 72, 5).rotateX(-Math.PI / 2), aqMat(`void main(){float r=length(vW.xz),n=fbm(vW.xz*.22+vec2(uTime*.13,uTime*.05)),n2=vn(vW.xz*1.1-vec2(uTime*.4,0.));vec3 c;
       if(cameraPosition.y<uLevel){c=mix(AQ_HI*(.75+1.5*pow(n,2.)+.5*pow(n2,6.)),aqMurk(uLevel-9.),smoothstep(33.,58.,r));c=mix(c,aqMurk(uLevel-2.),aqFog(vW)*.8);}
       else{vec3 V=normalize(cameraPosition-vW),rp=aqRip(vW.xz*.6);c=vec3(.012,.05,.06)+aqSkyC(reflect(-V,normalize(vec3(rp.x*.2+n-.5,3.,rp.y*.2+n2-.5))))*(.1+.9*pow(1.-max(V.y,0.),4.));}
       gl_FragColor=vec4(c,1.);}`, { side: THREE.DoubleSide })); }
   // ---- what lives in it. Kelp and stones on the sand
   { const n = 440, K = new Float32Array(n * 4); let i = 0; for (let c = 0; c < 40; c++) { const a = rand(TAU), r = 34.5 + Math.pow(Math.random(), 1.4) * 26, m = 11; for (let j = 0; j < m; j++, i++) { K[i * 4] = a + rand(-2.2, 2.2) / r; K[i * 4 + 1] = r + rand(-1.6, 1.6); K[i * 4 + 2] = rand(10, 24) + (r - 34) * .5 + (j ? 0 : 9); K[i * 4 + 3] = rand(TAU); } }
-    aqAdd(g, aqInst(new THREE.PlaneGeometry(1, 1, 1, 9).translate(0, .5, 0), { aK: [K, 4] }, n), aqMat(`varying float vV;void main(){float mid=1.-abs(vU.x-.5)*2.;vec3 c=mix(vec3(.015,.07,.04),vec3(.2,.36,.1),vV)*(.5+.7*mid)*(.5+.8*aqK(vW.y));gl_FragColor=vec4(mix(c,aqMurk(vW.y),aqFog(vW)),1.);}`, { side: THREE.DoubleSide,
+    aqAdd(g, aqInst(new THREE.PlaneGeometry(1, 1, 1, 9).translate(0, .5, 0), { aK: [K, 4] }, n), aqMat(`varying float vV;void main(){float mid=1.-abs(vU.x-.5)*2.;float bl=vn(vec2(vU.x*3.+vW.x,vW.y*.9)),rib=smoothstep(.0,.12,abs(vU.x-.5));vec3 c=mix(vec3(.02,.045,.02),mix(vec3(.2,.21,.06),vec3(.3,.2,.05),bl),vV)*(.45+.75*mid)*(.55+.45*rib)*(.7+.5*vn(vec2(vU.x*9.,vW.y*5.)))*(.5+.8*aqK(vW.y));gl_FragColor=vec4(mix(c,aqMurk(vW.y),aqFog(vW)),1.);}`, { side: THREE.DoubleSide,
       vert: `attribute vec4 aK;varying float vV;varying vec2 vU;varying vec3 vW;void main(){vU=uv;float v=position.y;vV=v;float H=min(aK.z,max(uLevel-${aqF(AQ_SAND + .3)},.5)),a=aK.x,sw=sin(uTime*.7+aK.w+v*2.6)*v*v*1.5+sin(uTime*.31+aK.w*2.)*v*.9;
         vec3 p=vec3(sin(a),0.,cos(a))*(aK.y+sw*.4)+vec3(cos(a),0.,-sin(a))*(position.x*(1.-.55*v)*(.9+.06*aK.z)+sw*1.6)+vec3(0.,${aqF(AQ_SAND)}+v*H,0.);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}` })); }
   { const n = 150, K = new Float32Array(n * 4); for (let i = 0; i < n; i++) { K[i * 4] = rand(TAU); K[i * 4 + 1] = 33.6 + Math.pow(Math.random(), 1.6) * 22; K[i * 4 + 2] = rand(.6, 1.8) * (i % 9 ? 1 : 2.6); K[i * 4 + 3] = i % 9 ? Math.random() : rand(.6); }
-    aqAdd(g, aqInst(new THREE.IcosahedronGeometry(1, 1), { aK: [K, 4] }, n), aqMat(`varying vec3 vN;varying float vH;void main(){vec3 n=normalize(vN);float l=.35+.65*max(0.,n.y*.8+.2),un=step(vW.y,uLevel);
-      vec3 c=vH<.7?vec3(.1,.14,.14)*(.6+.8*vn(vW.xz*2.+vW.y)):(vH<.8?vec3(.42,.16,.22):vH<.9?vec3(.5,.28,.1):vec3(.26,.2,.46))*(.5+.5*vn(vW.xy*7.+vW.z*7.));
-      c*=l*mix(.3,(.4+.9*aqK(vW.y+6.)),un);gl_FragColor=vec4(mix(c,aqMurk(vW.y),aqFog(vW)*un),1.);}`, { vert: `attribute vec4 aK;varying vec3 vN;varying float vH;varying vec2 vU;varying vec3 vW;void main(){vU=vec2(0.);vH=aK.w;vN=normalize(position);float a=aK.x;
+    aqAdd(g, aqInst(new THREE.IcosahedronGeometry(1, 1), { aK: [K, 4] }, n), aqMat(`uniform sampler2D uPt;varying vec3 vN;varying float vH;void main(){vec3 n=normalize(vN),tw=n*n;float l=.35+.65*max(0.,n.y*.8+.2),un=step(vW.y,uLevel);
+      vec3 ph=(texture2D(uPt,vW.zy*.3).rgb*tw.x+texture2D(uPt,vW.xz*.3).rgb*tw.y+texture2D(uPt,vW.xy*.3).rgb*tw.z)/.137; /* the same weathered rock the bronze wears */
+      vec3 c=vH<.7?vec3(.12,.135,.13)*ph:(vH<.8?vec3(.36,.17,.2):vH<.9?vec3(.42,.26,.12):vec3(.25,.2,.36))*mix(vec3(1.),ph,.75)*(.6+.4*vn(vW.xy*7.+vW.z*7.));
+      c*=l*mix(.3,(.4+.9*aqK(vW.y+6.)),un);gl_FragColor=vec4(mix(c,aqMurk(vW.y),aqFog(vW)*un),1.);}`, { uni: { uPt: { value: aqTex('patina', 1) } }, vert: `attribute vec4 aK;varying vec3 vN;varying float vH;varying vec2 vU;varying vec3 vW;void main(){vU=vec2(0.);vH=aK.w;vN=normalize(position);float a=aK.x;
         vec3 q=position*aK.z*vec3(1.,.55+.5*fract(aK.w*7.),1.)*(1.+.3*sin(position.x*5.+aK.w*40.)*sin(position.z*4.));vec3 p=vec3(sin(a)*aK.y,${aqF(AQ_SAND)}+aK.z*.2,cos(a)*aK.y)+q;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}` })); }
   // shoals going round the tank, each at its own depth and pace, and a few bigger fish alone near the glass
   { const n = 1900, a0 = new Float32Array(n * 4), b0 = new Float32Array(n * 4), c0 = new Float32Array(n * 4), cols = [[.75, .85, .9], [1, .55, .15], [.95, .8, .2], [.3, .65, 1], [.9, .35, .4], [.55, .9, .75], [.8, .82, .88]]; let i = 0;
     for (let s = 0; s < 26; s++) { const near = s < 14, ang = s / 26 * TAU * 5 + rand(.5), r = near ? rand(35, 39) : rand(40, 56), y = near ? rand(5, 46) : rand(8, AQ_FULL - 8), w = (Math.random() < .5 ? 1 : -1) * rand(1.6, 3.4) / r, col = cols[s % cols.length], sz = near ? rand(.6, 1) : rand(.9, 1.5), sp = near ? 5 : 8;
       for (let j = 0; j < 62; j++, i++) { a0.set([ang, r, y, w], i * 4); b0.set([rand(-1, 1) * sp * 2.6, rand(-1, 1) * sp * .45, rand(-1, 1) * sp * .8, sz * rand(.8, 1.2)], i * 4); const v = rand(.8, 1.15); c0.set([col[0] * v, col[1] * v, col[2] * v, rand(TAU)], i * 4); } }
     for (; i < n; i++) { const cc = pick(cols), v = rand(.8, 1.15); a0.set([rand(TAU), rand(33.4, 36.5), 2 + Math.pow(Math.random(), 1.6) * 50, (Math.random() < .5 ? 1 : -1) * rand(.6, 2) / 35], i * 4); b0.set([0, 0, 0, rand(.7, 1.7)], i * 4); c0.set([cc[0] * v, cc[1] * v, cc[2] * v, rand(TAU)], i * 4); }
-    A.fishN = i; A.fish = aqAdd(g, aqInst(aqFishGeo(), { aA: [a0, 4], aB: [b0, 4], aC: [c0, 4] }, i), aqMat(`varying vec3 vC;varying vec2 vL;void main(){float st=.75+.25*sin(vL.x*9.+vC.r*20.),bel=smoothstep(-.4,.35,vL.y);vec3 c=vC*st*mix(1.1,.45,bel)*(.22+.75*aqK(vW.y+5.));c=mix(c,c*vec3(.35,.85,.9),.45)+vec3(.3,.7,.65)*.03;
+    A.fishN = i; A.fish = aqAdd(g, aqInst(aqFishGeo(), { aA: [a0, 4], aB: [b0, 4], aC: [c0, 4] }, i), aqMat(`varying vec3 vC;varying vec2 vL;void main(){float st=.8+.2*sin(vL.x*9.+vC.r*20.),bel=smoothstep(-.4,.35,vL.y),body=smoothstep(-.6,-.45,vL.x),sc=.86+.14*sin(vL.x*46.)*sin(vL.y*58.+vL.x*23.),fl=exp(-pow((vL.y+.02)*7.,2.))*body; /* dark back, pale belly, a silver flank that catches the light, a line of scales */
+      vec3 c=mix(vec3(dot(vC,vec3(.3,.6,.1))),vC,.5)*st*sc*mix(1.15,.3,bel)*mix(.6,1.,body)*(.22+.75*aqK(vW.y+5.));c+=vec3(.5,.56,.58)*fl*(.25+.35*sin(uTime*2.3+vC.g*31.+vL.x*2.))*aqK(vW.y+5.);c=mix(c,c*vec3(.45,.85,.92),.45)+vec3(.3,.6,.62)*.025;
       c=mix(c,vec3(.02,.03,.04),smoothstep(.07,.03,length(vL-vec2(.62,.08))));gl_FragColor=vec4(mix(c,aqMurk(vW.y),aqFog(vW)),1.);}`, { side: THREE.DoubleSide,
       vert: `attribute vec4 aA,aB,aC;varying vec3 vC;varying vec2 vL;varying vec2 vU;varying vec3 vW;void main(){vU=vec2(0.);vC=aC.rgb;vL=position.xy;float w=aA.w,ph=aC.w,ang=aA.x+uTime*w+aB.x/aA.y,r=aA.y+aB.y+sin(uTime*.5+ph)*.5;
         float y=aA.z+aB.z+sin(uTime*.33+ph*1.7+ang*3.)*.9+sin(ang*2.+aA.x*5.)*6.;y=max(${aqF(AQ_SAND + .5)},min(y,uLevel-.4-.2*fract(ph)));float sz=aB.w;
@@ -154,19 +178,24 @@ function buildAqua() {
   // ---- the glass: one shape, 288 panes. What has become of each pane is a texel (r: how badly cracked, g: gone, b,a: where it was first struck).
   // The same shape carries the water just behind the glass: its glow, shafts of light coming down through it, and the bright line of its surface.
   { const P = [], Uv = [], Pn = [], I = []; for (let k = 0; k < AQ_NR; k++) for (let j = 0; j < AQ_NB; j++) { const a0 = (j - .5) * AQ_D, a1 = (j + .5) * AQ_D, y0 = AQ_Y0 + k * AQ_PH, y1 = y0 + AQ_PH, o = P.length / 3; P.push(Math.sin(a0) * R, y0, Math.cos(a0) * R, Math.sin(a1) * R, y0, Math.cos(a1) * R, Math.sin(a1) * R, y1, Math.cos(a1) * R, Math.sin(a0) * R, y1, Math.cos(a0) * R); Uv.push(0, 0, 1, 0, 1, 1, 0, 1); Pn.push(j, k, j, k, j, k, j, k); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
-    A.glass = aqAdd(g, aqGeo({ position: [P, 3], uv: [Uv, 2], aP: [Pn, 2] }, I), aqMat(`varying vec2 vP;float hcr(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=fract(sin(vec2(dot(i+o,vec2(127.1,311.7)),dot(i+o,vec2(269.5,183.3))))*43758.5453);float d=length(o+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
+    A.glass = aqAdd(g, aqGeo({ position: [P, 3], uv: [Uv, 2], aP: [Pn, 2] }, I), aqMat(`uniform sampler2D uGr;varying vec2 vP;float hcr(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=fract(sin(vec2(dot(i+o,vec2(127.1,311.7)),dot(i+o,vec2(269.5,183.3))))*43758.5453);float d=length(o+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
       void main(){vec4 st=texelFetch(uPn,ivec2(int(vP.x+.5),int(vP.y+.5)),0);float un=smoothstep(0.,.2,uLevel-vW.y),ang=atan(vW.x,vW.z),k=aqK(vW.y);vec3 V=normalize(cameraPosition-vW),N=normalize(vec3(-vW.x,0.,-vW.z));float nv=max(dot(N,V),0.),fr=pow(1.-nv,3.);
         float ray=smoothstep(.35,.8,vn(vec2(ang*7.-vW.y*.05,uTime*.1)))*(.35+.65*vn(vec2(ang*19.-vW.y*.14+7.,uTime*.17)))*pow(k,1.4);vec3 add=un*(AQ_HI*ray*.85*(1.+2.2*uFl)+aqMurk(vW.y)*.07);float al=un*.05;
         add+=vec3(.45,.95,.88)*smoothstep(.25,0.,abs(vW.y-uLevel))*.6*step(${aqF(AQ_Y0 + .1)},uLevel);
         vec2 sz=vec2(${aqF(AQ_D * R)},${aqF(AQ_PH)}),q=vU*sz,e=min(q,sz-q);float ed=min(e.x,e.y),pane=1.-step(.5,st.g);
         if(st.g>.5&&st.b>.5){float sc=e.x<e.y?q.y:q.x,th=.1+1.7*abs(fract(sc*.55+vP.x*.37+vP.y*.61)*2.-1.)*vn(vec2(sc*.8+vP.x*9.,vP.y*5.+2.));pane=step(ed,th);} /* teeth of glass left in the frame */
         if(pane>.5){float edge=smoothstep(.4,.1,ed),run=vn(vec2(ang*150.,vW.y*.5+uTime*(1.2+fract(ang*31.))))*vn(vec2(ang*47.,vW.y*.13+uTime*.3)),lamp=pow(.5+.5*cos(ang*${AQ_NB}.),30.)*smoothstep(12.,1.6,vW.y);
-          vec3 sky=aqSkyC(reflect(-V,N));add+=sky*(fr*1.2+.1)+vec3(.35,.6,.58)*edge*.1+vec3(.6,.75,.8)*smoothstep(.5,.75,run)*.06*(1.+4.*uFl)+vec3(.6,.7,.9)*uFl*.07+vec3(1.,.55,.2)*lamp*.14;al+=fr*.55+edge*.4+.05;
+          vec3 sky=aqSkyC(reflect(-V,N));float cd=length(cameraPosition-vW),gr=texture2D(uGr,vec2(ang*5.2521,vW.y*.16)).b,g2=texture2D(uGr,vec2(ang*22.918,vW.y*.031)+.37).b;
+          float dirt=smoothstep(.8,.95,gr)*.6+smoothstep(.82,.94,g2)*(.35+.65*smoothstep(3.,.3,e.y)); /* a film of salt and lime on the glass: patches of it, and streaks run down from the transoms */
+          add+=vec3(.32,.36,.36)*dirt*(.05+.12*fr+.2*uFl)*(1.+un);al+=dirt*.07;
+          if(cd<20.){vec2 dg=q*vec2(11.,7.),dc=floor(dg),df=fract(dg)-.5;float dh=h21(dc+vP*17.),dd=length((df-(vec2(h21(dc+3.1),h21(dc+7.7))-.5)*.55)*vec2(1.,.62)),bead=step(.74,dh)*smoothstep(.02+.07*dh,.01,dd)*smoothstep(16.,5.,cd); /* rain standing on it in beads */
+            add+=(sky*1.6+vec3(.3,.36,.4)+vec3(1.,.55,.2)*lamp*2.)*bead*(.2+.5*smoothstep(.0,.06,dd+df.y*.1));al+=bead*.2;}
+          add+=sky*(fr*1.2+.1)+vec3(.35,.6,.58)*edge*.1+vec3(.6,.75,.8)*smoothstep(.5,.75,run)*.06*(1.+4.*uFl)+vec3(.6,.7,.9)*uFl*.07+vec3(1.,.55,.2)*lamp*.14;al+=fr*.55+edge*.4+.05;
           if(st.g>.5){add+=vec3(.5,.8,.8)*.09+vec3(.8,.9,1.)*uFl*.3;al+=.32;}
           float c=st.r;if(c>0.&&st.g<.5){vec2 hp=st.ba*sz;float d=length(q-hp),web=hcr(q*1.15+vP*7.3),web2=hcr(q*3.1+vP*3.7),a2=atan(q.y-hp.y,q.x-hp.x);
             float rad=smoothstep(.06,0.,abs(fract(a2*1.75+vn(vec2(d*1.5,vP.x))*.35)-.5)*d)*smoothstep(c*11.+.5,c*3.,d),ln=max(smoothstep(.05,.008,web)*smoothstep(c*10.+.4,c*10.-1.6,d),smoothstep(.06,.01,web2)*smoothstep(c*5.,c*5.-1.2,d)*step(.45,c));
             float L=min(1.,max(ln,rad)+exp(-d*d*5.)*1.2);add+=vec3(.75,.95,1.)*L*(.5+.3*un+2.*uFl);al=min(1.,al+L*.65+c*.08);}}
-        if(al<.004&&dot(add,add)<1e-5)discard;gl_FragColor=vec4(add,al);}`, { clear: 1, pre: 1, side: THREE.DoubleSide, vert: 'attribute vec2 aP;varying vec2 vP;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vP=aP;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}' }), -2); }
+        if(al<.004&&dot(add,add)<1e-5)discard;gl_FragColor=vec4(add,al);}`, { uni: { uGr: { value: aqTex('patina_n') } }, clear: 1, pre: 1, side: THREE.DoubleSide, vert: 'attribute vec2 aP;varying vec2 vP;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vP=aP;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}' }), -2); }
   // ---- rain and mist between you and the wall: the top of the glass is lost in it, and sheets of rain drift across in the wind
   A.veil = aqAdd(g, new THREE.CylinderGeometry(31.25, 31.25, 104, 48, 1, true).translate(0, 56, 0), aqMat(`void main(){float h=vW.y,ang=atan(vW.x,vW.z),mist=smoothstep(20.,72.,h),n=fbm(vec2(ang*3.+uTime*.03,h*.035-uTime*.06)),gu=sin(uTime*.23)+.5*sin(uTime*.61+1.7);
       float stv=vn(vec2(ang*150.+h*.012*gu*14.,h*.07+uTime*3.2))*vn(vec2(ang*9.+uTime*.12*gu,h*.015+uTime*.35)),al=mist*(.45+.55*n)+smoothstep(.4,.75,stv)*.11*(.3+.7*n)*smoothstep(4.,12.,h);
@@ -232,22 +261,22 @@ function buildAqua() {
 // Ribs stand between the bays, nine lengths each; transoms run from rib to rib over every row of glass; the plinth is thirty-two stone blocks, a lamp on each.
 function aquaProps() {
   const A = AQUA, g = A.g, R = AQ_R, hw = AQ_D / 2, H = AQ_PH, at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r], mk = (ge, cap) => { const k = pool(ge, A.mat, cap, false); g.add(k.m); return k; };
-  const BZ = '#8a6a3c', BD = '#55432a', VG = '#4a9482', RV = '#c9a05a', RN = '#46c4ac', ST = '#5d676f', SD = '#394148', B = HALL_B, pl = (o, rough = .5) => ({ ...o, m: 'plain', rough });
+  const BZ = '#8f7a5c', BD = '#5c4f3e', VG = '#6f8c82', RV = '#b89a62', RN = '#74ab9f', ST = '#7b7f80', SD = '#66696a', B = HALL_B, pl = (o, rough = .5) => ({ ...o, m: 'plain', rough });
   // a rib: bronze, a fin down its inner face, collars gone green, a line of rivets
   const rib = [[B, BZ, pl({ s: [.5, H, .9] })], [B, BD, pl({ p: [0, 0, -.52], s: [.2, H - .7, .32] }, .45)], [B, VG, pl({ p: [0, H / 2 - .24, 0], s: [.8, .48, 1.15] }, .65)], [B, VG, pl({ p: [0, -H / 2 + .24, 0], s: [.8, .48, 1.15] }, .65)], [B, VG, pl({ s: [.66, .3, 1.04] }, .65)]];
   for (const y of [-2.6, 2.6]) for (const x of [-.3, .3]) rib.push([B, RV, { p: [x, y, -.34], s: [.13, .13, .13], m: 'metal' }]);
   // a pier: every fourth rib is carved stone, banded in bronze, with a line of runes that glow and a lantern hung from it at every storey
-  const pier = [[B, ST, { s: [1.5, H, 1.7], m: 'stone' }], [B, SD, { p: [0, 2.3, -.83], s: [.95, 3.3, .08], m: 'stone' }], [B, SD, { p: [0, -2.3, -.83], s: [.95, 3.3, .08], m: 'stone' }], [B, RN, pl({ p: [0, 0, -.87], s: [1.2, .2, .05], g: 1.5 })],
+  const pier = [[B, ST, { s: [1.5, H, 1.7], m: 'stone' }], [B, SD, { p: [0, 2.3, -.83], s: [.95, 3.3, .08], m: 'stone' }], [B, SD, { p: [0, -2.3, -.83], s: [.95, 3.3, .08], m: 'stone' }], [B, RN, { p: [0, 0, -.87], s: [1.2, .2, .05], g: .38, m: 'stone' }],
     [B, BZ, pl({ p: [0, H / 2 - .25, 0], s: [1.72, .5, 1.92] }, .45)], [B, BZ, pl({ p: [0, -H / 2 + .25, 0], s: [1.72, .5, 1.92] }, .45)], [B, VG, pl({ p: [0, H / 2 - .62, 0], s: [1.6, .14, 1.8] }, .65)], [B, VG, pl({ p: [0, -H / 2 + .62, 0], s: [1.6, .14, 1.8] }, .65)],
     [B, BD, pl({ p: [0, 3.5, -1.25], s: [.1, .1, .9] })], [B, BD, pl({ p: [0, 3.15, -1.6], s: [.05, .6, .05] })], [B, BD, pl({ p: [0, 2.82, -1.6], s: [.44, .08, .44] })], [B, BD, pl({ p: [0, 2.1, -1.6], s: [.44, .08, .44] })], [new THREE.SphereGeometry(1, 8, 6), '#ffb060', pl({ p: [0, 2.46, -1.6], s: [.2, .3, .2], g: 3.6 })]];
-  for (const y0 of [2.3, -2.3]) for (const [x, y, w, h] of [[0, 1.2, .5, .07], [-.22, .75, .07, .7], [.22, .55, .07, 1.1], [0, .15, .36, .07], [0, -.55, .07, .9], [0, -1.2, .5, .07], [.17, -.6, .26, .07]]) pier.push([B, RN, pl({ p: [x * (y0 > 0 ? 1 : -1), y0 + y, -.885], s: [w, h, .03], g: 1.15 })]);
+  for (const y0 of [2.3, -2.3]) for (const [x, y, w, h] of [[0, 1.2, .5, .07], [-.22, .75, .07, .7], [.22, .55, .07, 1.1], [0, .15, .36, .07], [0, -.55, .07, .9], [0, -1.2, .5, .07], [.17, -.6, .26, .07]]) pier.push([B, RN, { p: [x * (y0 > 0 ? 1 : -1), y0 + y, -.885], s: [w, h, .03], g: .32, m: 'stone' }]);
   // a transom: a bronze rail with runes along it, and under it a pointed arch that springs from rib to rib
   const tr = [[aqArc(R - .4, R + .4, .6, hw - .011, 2), BZ, pl({})], [aqArc(R - .56, R - .38, .26, hw - .011, 2), RV, pl({ p: [0, 0, -.47] }, .4)], [aqArc(R - .44, R + .44, .12, hw - .011, 1), VG, pl({ p: [0, .34, 0] }, .65)]];
-  for (let i = -1; i <= 1; i++) { const f = i * hw * .5; tr.push([B, RN, pl({ p: [(R - .585) * Math.sin(f), 0, (R - .585) * Math.cos(f) - R], r: [0, f, 0], s: [i % 2 ? .6 : .14, i % 2 ? .1 : .3, .04], g: 1.25 })]); }
+  for (let i = -1; i <= 1; i++) { const f = i * hw * .5; tr.push([B, RN, pl({ p: [(R - .585) * Math.sin(f), 0, (R - .585) * Math.cos(f) - R], r: [0, f, 0], s: [i % 2 ? .6 : .14, i % 2 ? .1 : .3, .04], g: .4 })]); }
   { const Wh = AQ_D * R / 2 * .93, pt = u => [Wh * (1 - Math.pow(u, 1.5)), -.36 - 2.7 * Math.pow(1 - u, 1.6)]; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const a = pt(i / 3), b = pt((i + 1) / 3), x = (a[0] + b[0]) / 2 * sd, y = (a[1] + b[1]) / 2; tr.push([B, i % 2 ? BD : BZ, pl({ p: [x, y, Math.sqrt(R * R - x * x) - R - .12], r: [0, 0, Math.atan2(b[1] - a[1], (b[0] - a[0]) * sd)], s: [Math.hypot(b[0] - a[0], b[1] - a[1]) + .06, .17, .22] })]); }
-    tr.push([B, RN, pl({ p: [0, -.5, -.2], s: [.16, .16, .05], g: 1.5 })]); }
+    tr.push([B, RN, pl({ p: [0, -.5, -.2], s: [.16, .16, .05], g: .5 })]); }
   const kP = mk(mergeParts(rib), AQ_NP), kQ = mk(mergeParts(pier), AQ_NB / 4 * AQ_NR), kT = mk(mergeParts(tr), AQ_NP);
-  const kB = mk(mergeParts([[aqArc(31.2, 32.8, .95, hw - .002), '#59616b', { m: 'stone' }], [aqArc(31.12, 32.3, .14, hw - .002), BZ, pl({ p: [0, .5, -.38] }, .4)], [new THREE.CylinderGeometry(.07, .1, .9, 6), BD, pl({ p: [0, .95, -.55] })], [hallBowl(), BZ, pl({ p: [0, 1.36, -.55], s: .5 })], [new THREE.SphereGeometry(1, 8, 6), '#ffb060', pl({ p: [0, 1.68, -.55], s: [.3, .22, .3], g: 3.2 })]]), AQ_NB);
+  const kB = mk(mergeParts([[aqArc(31.2, 32.8, .95, hw - .002), '#75797a', { m: 'stone' }], [aqArc(31.12, 32.3, .14, hw - .002), BZ, pl({ p: [0, .5, -.38] }, .4)], [new THREE.CylinderGeometry(.07, .1, .9, 6), BD, pl({ p: [0, .95, -.55] })], [hallBowl(), BZ, pl({ p: [0, 1.36, -.55], s: .5 })], [new THREE.SphereGeometry(1, 8, 6), '#ffb060', pl({ p: [0, 1.68, -.55], s: [.3, .22, .3], g: 3.2 })]]), AQ_NB);
   const add = (b, kind, j, k, hp, x, z, y, len) => { b.fixed = 1; const f = { b, kind, j, k, hp, max: hp, x, z, y, len }; b.aq = f; A.frame.push(f); return f; };
   for (let j = 0; j < AQ_NB; j++) { const ap = (j - .5) * AQ_D, [px, pz] = at(ap, R), ab = j * AQ_D, [bx, bz] = at(ab, R), [cx, cz] = at(ab, 32), big = j % 4 === 0;
     for (let k = 0; k < AQ_NR; k++) { const y = AQ_Y0 + (k + .5) * H; (A.ps[j * AQ_NR + k] = add(body(big ? kQ : kP, { x: px, z: pz, y, ry: ap, r: big ? .9 : .6, lay: 1, c: AQ_TINT[(j + k) % 4] }), 0, j, k, big ? 300 : 80, px, pz, y, H / 2)).pier = big;
@@ -382,7 +411,7 @@ function stepAqua(raw) {
 }
 // ---- the hall's hooks, turned this way while the arena is on
 { const fa = hallFloorAt, hh = hallHit, hm = hallMend, sh0 = stepHall, lh = leaveHall, hc = hallCheer, ho = hallOut, sk = strike, sh = setHour, H = {};
-  for (const k in HOURS[8]) H[k] = HOURS[8][k].isColor ? HOURS[8][k].clone() : HOURS[8][k]; for (const [k, v] of Object.entries({ zen: '#04070b', mid: '#0c151c', hor: '#16252b', ridge: '#0a1014', key: '#a8cfe0', sky: '#58b4ae', gnd: '#1c3a40', cloud: '#18222c', st: '#4a5a66', sun: '#8aa0b0' })) H[k].set(v); Object.assign(H, { keyI: 2.6, amb: 1.25, stars: 0, aur: 0, el: .8, sa: .5, sx: .08, ex: 1.05, win: 0 }); AQUA.H = H;
+  for (const k in HOURS[8]) H[k] = HOURS[8][k].isColor ? HOURS[8][k].clone() : HOURS[8][k]; for (const [k, v] of Object.entries({ zen: '#04070b', mid: '#0c151c', hor: '#16252b', ridge: '#0a1014', key: '#b4cddc', sky: '#7397a2', gnd: '#27363b', cloud: '#18222c', st: '#4a5a66', sun: '#8aa0b0' })) H[k].set(v); Object.assign(H, { keyI: 2.6, amb: 1.25, stars: 0, aur: 0, el: .8, sa: .5, sx: .08, ex: 1.05, win: 0 }); AQUA.H = H;
   hallFloorAt = (x, z) => AQUA.on ? aquaFloorAt(x, z) : fa(x, z); hallHit = (g, d, f, s) => AQUA.on ? undefined : hh(g, d, f, s); hallMend = () => AQUA.on ? aquaMend() : hm(); stepHall = raw => AQUA.on ? stepAqua(raw) : sh0(raw); leaveHall = () => AQUA.on ? leaveAqua() : lh();
   hallCheer = (k, p, m, kind) => { if (!AQUA.on) hc(k, p, m, kind); }; hallOut = p => AQUA.on ? aquaOut(p) : ho(p);
   setHour = (i, k) => { if (!AQUA.on || i !== HALLH) return sh(i, k); const keep = HOURS[8]; HOURS[8] = AQUA.H; sh(i, k); HOURS[8] = keep; }; /* the storm's own light, in the hall's hour */
