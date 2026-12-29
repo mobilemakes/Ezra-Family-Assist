@@ -5,6 +5,7 @@ const RELEASE = 2, HOME = 'https://mobilemakes.github.io/christians-world-of-mag
 const updater = (m, o = {}) => window.Capacitor.nativePromise('CapacitorUpdater', m, o), canFetch = shop.on && !!window.Capacitor.isPluginAvailable?.('CapacitorUpdater');
 const older = (a, b) => { const x = `${a}`.split('.').map(Number), y = `${b}`.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 function tellNews(n, btn, act) {
+  const lb = document.querySelector('#ladder .lbot'); if (lb && $('news').parentNode !== lb) lb.prepend($('news')); /* the old title screen is never shown now: the notice sits above Play */
   news.at = n; $('newst').textContent = n.title || 'Update ready'; $('newsl').textContent = n.line; const b = $('newsgo'); b.textContent = btn; b.disabled = false; b.hidden = !act; b.onclick = act; $('news').hidden = false;
 }
 async function fetchNews(n) {
