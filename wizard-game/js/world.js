@@ -3,6 +3,14 @@ const cv = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// A shader program is built once and then kept for good. Left alone, the renderer throws a program away when the last material using it is disposed, and builds it
+// again (a stall of many frames on a phone) the next time that spell or creature appears. So: the first material of each hand-written shader is never really disposed,
+// which keeps its source registered, and every program a disposed material used is held on to.
+const kept = { src: new Set(), mats: [] }; const warm = { on: 0, done: 0 }; /* js/warm.js: while `on`, the game is rehearsing behind the loading screen and the ordinary frame stands still */
+{ const dispose = THREE.Material.prototype.dispose; THREE.Material.prototype.dispose = function () {
+  const P = renderer.properties.get(this).programs; if (P) for (const p of P.values()) if (!p.kept) { p.kept = 1; p.usedTimes++; }
+  if (this.isShaderMaterial) { const k = this.vertexShader + '\n' + this.fragmentShader; if (!kept.src.has(k)) { kept.src.add(k); kept.mats.push(this); return; } }
+  dispose.call(this); }; }
 // Shadows sharp where things touch and softer the further they fall, as with a real sun.
 { const k = 'shadowmap_pars_fragment', c = THREE.ShaderChunk[k], a = c.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = c.indexOf('}', c.indexOf('#endif', c.indexOf('#else // no percentage', a) > 0 ? c.indexOf('#else // no percentage', a) : a));
   THREE.ShaderChunk[k] = c.slice(0, a) + `float ign=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.28318,bz=0.,bn=0.;
@@ -290,8 +298,8 @@ const lanterns = [0, 1, 2].map(k => {
 const arenaMeshes = scene.children.filter(o => o.isMesh && ![sky, lake, grassLand].includes(o)); // hidden while you roam
 // ---- time of day
 let hourTo = 0, pOut = null;
-const skyTex = i => { const t = new THREE.Texture(ASSET.img['sky' + i]); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; let skyA = -1, skyB = -1;
-function stepSky(i, k) { const u = skyU, V = u.uSkyK.value, set = (n, h) => { u[n].value?.dispose(); u[n].value = skyTex(h); const H = HOURS[h]; n === 'uSkyA' ? (V.x = H.su - H.sa / TAU + 1, V.y = H.sk) : (V.z = H.su - H.sa / TAU + 1, V.w = H.sk); }; if (skyA < 0 || k >= 1) { if (skyA !== i) set('uSkyA', i); skyA = i; skyB = -1; u.uSkyM.value = 0; return; } if (i !== skyA && skyB !== i) { set('uSkyB', i); skyB = i; u.uSkyM.value = 0; } if (skyB >= 0 && (u.uSkyM.value += k * .6) >= 1) { u.uSkyA.value.dispose(); u.uSkyA.value = u.uSkyB.value; V.x = V.z; V.y = V.w; u.uSkyB.value = null; skyA = skyB; skyB = -1; u.uSkyM.value = 0; } }
+const skyTexs = [], skyTex = i => skyTexs[i] ||= skyMake(i), skyMake = i => { const t = new THREE.Texture(ASSET.img['sky' + i]); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; let skyA = -1, skyB = -1;
+function stepSky(i, k) { const u = skyU, V = u.uSkyK.value, set = (n, h) => { u[n].value = skyTex(h); /* the four skies stay on the graphics chip: sending one afresh at every change of hour (four million dots) held the picture still for a moment */ const H = HOURS[h]; n === 'uSkyA' ? (V.x = H.su - H.sa / TAU + 1, V.y = H.sk) : (V.z = H.su - H.sa / TAU + 1, V.w = H.sk); }; if (skyA < 0 || k >= 1) { if (skyA !== i) set('uSkyA', i); skyA = i; skyB = -1; u.uSkyM.value = 0; return; } if (i !== skyA && skyB !== i) { set('uSkyB', i); skyB = i; u.uSkyM.value = 0; } if (skyB >= 0 && (u.uSkyM.value += k * .6) >= 1) { u.uSkyA.value = u.uSkyB.value; V.x = V.z; V.y = V.w; u.uSkyB.value = null; skyA = skyB; skyB = -1; u.uSkyM.value = 0; } }
 const NIGHT = 9, SKYH = 110, REDN = 111, DAWN = 112, HALLH = 113, hourOf = i => i === NIGHT ? 4 : i === SKYH ? 5 : i === DAWN ? 6 : i === REDN ? 7 : i === HALLH ? 8 : i % 4, skyOf = i => [0, 1, 2, 3, 1, 0, 0, 1, 1][hourOf(i)]; // Roam is always a winter night; the other modes drift through the day
 function setHour(i, k) {
   const h = HOURS[hourOf(i)];
@@ -304,7 +312,9 @@ setHour(0, 1);
 // The sky lights everything: bake it into a reflection map, and again as the hour changes.
 const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(); let envRT = null, envAt = -9, envHour = -1;
 envScene.add(new THREE.Mesh(sky.geometry, new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, vertexShader: sky.material.vertexShader, fragmentShader: 'varying vec3 vD;' + GLSL_SKY + 'void main(){vec3 d=normalize(vD);vec3 c=min(skyFull(d,0.),vec3(3.));gl_FragColor=vec4(d.y<0.?mix(c,uRidge*.5+uHor*.12,smoothstep(0.,-.25,d.y)):c,1.);}' })));
-function bakeEnv() { const old = envRT; envRT = pmrem.fromScene(envScene, .02, .1, 900); scene.environment = envRT.texture; old && old.dispose(); }
+// Two maps take turns, the one in use and the one being painted, so that a bake allocates nothing. (three makes a new target for every bake; this hands it the spare one back.)
+let envSpare = null; if (pmrem._allocateTargets) { const make = pmrem._allocateTargets.bind(pmrem); pmrem._allocateTargets = () => { const t = envSpare || make(); envSpare = null; return t; }; }
+function bakeEnv() { const old = envRT; envRT = pmrem.fromScene(envScene, .02, .1, 900); scene.environment = envRT.texture; if (old) pmrem._allocateTargets && !envSpare ? envSpare = old : old.dispose(); }
 function stepEnv(t) { if (envHour !== hourTo) { envHour = hourTo; envLeft = 5; envAt = t; } if (envLeft > 0 && t - envAt > 1.6) { envLeft--; envAt = t; bakeEnv(); } } let envLeft = 0;
 bakeEnv();
 
@@ -374,5 +384,8 @@ function render() {
   { const q = pOut.uniforms; q.foc.value = lens.f; q.dofK.value = HALL.on ? .4 : 1; q.dz = { value: main.depthTexture }; q.dof = { value: dofT.texture }; { const d = pDof.uniforms; d.taps.value = aoOn ? 34 : 18; // fewer samples on a struggling phone, but never no lens at all
     pCopy.uniforms.t.value = main.texture; draw(pCopy, dofA); d.t.value = dofA.texture; d.dz.value = main.depthTexture; d.foc.value = lens.f; d.asp.value = main.width / main.height; draw(pDof, dofT); } }
   Object.assign(pOut.uniforms, { ao: { value: aoT.texture }, apx: { value: new THREE.Vector2(1 / aoT.width, 1 / aoT.height) }, t: { value: main.texture }, b0: { value: blurs[0][1].texture }, b1: { value: blurs[1][1].texture }, b2: { value: blurs[2][1].texture }, r: { value: rays.texture } });
-  draw(pOut, null); renderer.shadowMap.autoUpdate = true;
+  draw(pOut, null); renderer.shadowMap.autoUpdate = shadowsOn;
 }
+// A struggling phone stops drawing shadows. The sun keeps its shadow map, left blank, so that not one shader has to be built again in the middle of a fight.
+let shadowsOn = true;
+function setShadows(on) { if (on === shadowsOn) return; shadowsOn = renderer.shadowMap.autoUpdate = on; if (!on && key.shadow.map) { renderer.setRenderTarget(key.shadow.map); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.setClearColor(0, 1); renderer.setRenderTarget(null); } }

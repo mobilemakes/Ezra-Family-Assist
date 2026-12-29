@@ -27,5 +27,9 @@ async function lookForNews() {
   } catch { }
 }
 lookForNews();
+/* The Winter Festival (js/shell.js) is ended from the website with no new release, so the answer must come from there: the app asks the website, a browser asks the folder its page came from.
+   No answer (no internet, no such file) changes nothing: the last answer kept on the device holds, and before any answer the festival is on. */
+async function lookForFest() { let j = null; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000); try { const r = await fetch((window.Capacitor?.isNativePlatform?.() ? HOME : '') + 'festival.json', { cache: 'no-store', signal: stop.signal }); if (r.ok) j = await r.json(); } catch { } clearTimeout(t); FEST.asked = 1; festSet(j); } /* only now, answer or none, may the festival's cloak be won: never on the first guess that it is still on */
+lookForFest();
 /* Sound from the first moment, where the device allows it. The app does; a browser keeps the mixer asleep until the first touch, and then the touch handler in main.js starts the music as before. */
 try { audio(); const sndGo = () => { if (snd.ctx && snd.ctx.state === 'running' && snd.music && !snd.now) song(songFor()); }; if (snd.ctx) { sndGo(); snd.ctx.resume().then(sndGo).catch(() => 0); setTimeout(sndGo, 700); } } catch (e) { }

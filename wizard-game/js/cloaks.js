@@ -47,11 +47,13 @@ const CLOAKS = (() => {
   sp('Constellation Robe', 3, 10, { sets: 5 }, 105, { base: '#161a44', field: 'constel', ink: '#dfe9ff', hem: 'sparkband', hemc: CK_SILVER, trim1: CK_SILVER, trim2: '#4a56b0', lin: '#3b2a78', top: 'collar', cape: '#2a2f78' });
   sp("Scholar's Robe", 3, 9, { stars: 400 }, 165, { base: '#2f5a4c', field: 'plaid', ink: '#e8d8a0', hem: 'blocks', hemc: '#e8d8a0', trim1: CK_SILVER, trim2: '#7a2a2a', lin: '#6a2428', top: 'collar', cape: '#1e3d34' });
   sp('Cloak of Every Colour', 4, 12, { stars: 1000 }, 405, { base: '#f4efe2', field: 'rainbow', ink: '#fff', hem: 'dots', hemc: CK_GOLD, hem2: 'line', hem2c: CK_GOLD, trim1: CK_GOLD, trim2: '#7a48c8', lin: '#3a2a6a', top: 'collar', cape: '#fbf6ea', cape2: '#7a48c8', glow: 1 });
+  /* and one that no road leads to: the prize of the Winter Festival (js/shell.js), kept for good once all twelve Wishing Stars were found while it was on. It is not one of the 47, and is only ever shown to those who have it */
+  out.push({ id: out.length, name: 'Frostlight Cloak', tier: 2, fest: 1, res: { ice: .8 }, need: { fest: 1 }, at: .5, C: { base: '#e4f1fd', field: 'flakes', ink: '#9fcbee', hem: 'sparkband', hemc: '#6fb2e6', trim1: CK_SILVER, trim2: '#4f8fd0', lin: '#2f5f96', top: 'hood', cape: '#f4faff', gem: '#9fe2ff', glow: 1 } });
   const say = K => { const r = [], w = []; for (const s in K.res) { const v = Math.round(Math.abs(1 - K.res[s]) * 100), n = s === 'all' ? 'all magic' : SCHOOL[s].n; (K.res[s] < 1 ? r : w).push(`${n} ${v}%`); } return [r.length ? 'Resists ' + r.join(', ') : '', w.length ? 'Weak to ' + w.join(', ') : '']; };
   for (const K of out) { K.say = say(K); K.line = K.id ? K.say.filter(Boolean).join(' · ') : 'The cloak you began with'; }
   return out;
 })();
-const CK_ORDER = CLOAKS.slice().sort((a, b) => a.at - b.at);
+const CK_ORDER = CLOAKS.slice().sort((a, b) => a.at - b.at), CK_N = CLOAKS.filter(K => !K.fest).length;
 
 // ---- cloth. A swatch is a flat piece of the cloak's cloth with the hem along its bottom edge: the same swatch makes the picture and the sleeve.
 const CK_MOTIF = {
@@ -142,10 +144,18 @@ function ckDraw(cv, K, lock, o = {}) {
 function ckPic(K, lock, w = 200, o) { const k = K.id + (lock ? 'L' : '') + w + (o ? 'h' : ''); if (!ck.pic[k]) { const c = ck.pic[k] = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.1); ckDraw(c, K, lock, o); } return ck.pic[k]; }
 
 // ---- which are yours, the one you wear, and its sleeve
-const ck = { cur: 0, k: null, pic: {}, tab: 'w', sayT: 0, sch: null, pend: { w: [], c: [] }, made: '' };
+const ck = { cur: 0, k: null, pic: {}, tab: 'w', sayT: 0, sch: null, pend: { w: [], c: [] }, made: '', frost: !!store.get('frost', 0) };
 function ckFacts() { const S = lvStars(); let stars = 0, sets = 0; const per = {}; for (const n in S) { const v = +S[n] || 0; stars += v; if (v >= 3) { const g = Math.floor((n - 1) / GROUP); per[g] = (per[g] || 0) + 1; } } for (const g in per) if (per[g] >= GROUP) sets++; return { S, stars, sets }; }
-function ckHas(K, F = ckFacts()) { const n = K.need; return !n || (n.lv ? (+F.S[n.lv] || 0) > 0 : n.stars ? F.stars >= n.stars : F.sets >= n.sets); }
+function ckHas(K, F = ckFacts()) { const n = K.need; return !n || (n.fest ? ck.frost : n.lv ? (+F.S[n.lv] || 0) > 0 : n.stars ? F.stars >= n.stars : F.sets >= n.sets); }
 const ckOpen = (F = ckFacts()) => CLOAKS.filter(K => ckHas(K, F)).map(K => K.id);
+const ckCount = (F = ckFacts()) => `${ckOpen(F).length - ck.frost} of ${CK_N} cloaks${ck.frost ? ' +1' : ''}`; /* the festival's cloak is counted beside the 47, and only once it is yours */
+/* The festival's prize. All twelve Wishing Stars while the festival is on (js/shell.js), whenever they were found, and the cloak is kept for good:
+   'frost' in the store is 1 once it is won and 2 once it has been shown, by the same scene as any other new cloak. */
+const CK_FROST = CLOAKS.find(K => K.fest);
+function festGrant() { if (ck.frost || !FEST.asked || !festOn()) return; /* not before the website has been asked this time (js/news.js) */ const st = (!roam.loaded && store.get('roam', null)?.saga || saga.v).stars || []; if (new Set(st).size < 12) return; ck.frost = true; store.set('frost', 1); ckDots(); sagaFoot(); }
+function festShow() { if (ck.fwait || store.get('frost', 0) !== 1) return;
+  ck.fwait = setInterval(() => { if (game.mode !== 'menu') { clearInterval(ck.fwait); ck.fwait = 0; return; } if ($('load') || $('hello') || $('saga').hidden || ckRev.on || ($('sagask') && !$('sagask').hidden)) return; clearInterval(ck.fwait); ck.fwait = 0;
+    const seen = store.get('ckseen', [0]); store.set('frost', 2); if (seen.includes(CK_FROST.id)) return; /* the road has shown it already */ seen.push(CK_FROST.id); store.set('ckseen', seen); ck.pend.c = ck.pend.c.filter(i => i !== CK_FROST.id); ckRev.left = {}; ckReveal('c', CK_FROST, { w: 0, c: 0 }); }, 300); }
 function ckNeed(K, F) { const n = K.need; return n.lv ? `Beat level ${n.lv}` : n.stars ? `${n.stars - F.stars} more star${n.stars - F.stars > 1 ? 's' : ''}` : n.sets > 1 ? `Three stars on all of ${n.sets} sets` : 'Three stars on a whole set'; }
 /* the sleeve: the hand's picture has the sleeve's cloth in its right half, the arm running left to right, a braid near the cuff and the lining beyond it */
 const CK_TX = { x0: 1024, braid: [1604, 1676], w: 1024, h: 1024 };
@@ -172,13 +182,13 @@ function ckWeigh(d, sch) { const k = ck.k; if (!k || !sch || !(d > 0)) return d;
 
 // ---- the Cloaks half of the wardrobe screen, and the switch at its top
 function ckCard(K, F) { const open = ckHas(K, F); return `<button class="wc kc t${K.tier}${open ? '' : ' lock'}${K.id === ck.cur ? ' on' : ''}" data-k="${K.id}"><canvas width="200" height="220"></canvas><b>${K.name}</b>${open ? (K.id ? `<span class="kr">${K.say[0].replace(/^Resists (?!all)/, '').replace(/, /g, ' · ')}</span>${K.say[1] ? `<span class="kw">${K.say[1].replace('Weak to', 'Weak:')}</span>` : ''}` : `<span>${K.line}</span>`) : `<span>${ckNeed(K, F)}</span>`}</button>`; }
-function ckNow() { const K = CLOAKS[ck.cur], N = $('know'), F = ckFacts(), n = ckOpen(F).length, nx = CK_ORDER.find(q => !ckHas(q, F)); N.className = 't' + K.tier; N.querySelector('b').textContent = K.name; N.querySelector('i').textContent = WD_TIER[K.tier][0]; N.querySelector('span').innerHTML = K.id ? K.say[0] + (K.say[1] ? `<br><u>${K.say[1]}</u>` : '') : K.line; N.querySelector('em').textContent = nx ? `Next cloak: ${ckNeed(nx, F).replace(/^B/, 'b').replace(/^T/, 't')}` : 'You have them all';
-  const c = N.querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(ckPic(K, 0, 300), 0, 0); $('wcount').innerHTML = `${n} of ${CLOAKS.length} cloaks<small>★ ${F.stars}</small>`; }
+function ckNow() { const K = CLOAKS[ck.cur], N = $('know'), F = ckFacts(), nx = CK_ORDER.find(q => !q.fest && !ckHas(q, F)); N.className = 't' + K.tier; N.querySelector('b').textContent = K.name; N.querySelector('i').textContent = WD_TIER[K.tier][0]; N.querySelector('span').innerHTML = K.id ? K.say[0] + (K.say[1] ? `<br><u>${K.say[1]}</u>` : '') : K.line; N.querySelector('em').textContent = nx ? `Next cloak: ${ckNeed(nx, F).replace(/^B/, 'b').replace(/^T/, 't')}` : 'You have them all';
+  const c = N.querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(ckPic(K, 0, 300), 0, 0); $('wcount').innerHTML = `${ckCount(F)}<small>★ ${F.stars}</small>`; }
 function ckTab(t) {
   ck.tab = t; const c = t === 'c'; $('wnow').hidden = $('wgrid').hidden = c; $('know').hidden = $('kgrid').hidden = !c; for (const b of document.querySelectorAll('#wands .wsw button')) b.classList.toggle('on', b.dataset.tab === t);
   if (!c) { wdNow(); ckDots(); return; }
   const F = ckFacts(), open = ckOpen(F), G = $('kgrid'), key = open.join();
-  if (ck.made !== key) { ck.made = key; G.innerHTML = CK_ORDER.map(K => ckCard(K, F)).join(''); for (const b of G.children) { const K = CLOAKS[+b.dataset.k]; b.firstChild.getContext('2d').drawImage(ckPic(K, !open.includes(K.id)), 0, 0); } }
+  if (ck.made !== key) { ck.made = key; G.innerHTML = CK_ORDER.filter(K => !K.fest || ck.frost).map(K => ckCard(K, F)).join(''); for (const b of G.children) { const K = CLOAKS[+b.dataset.k]; b.firstChild.getContext('2d').drawImage(ckPic(K, !open.includes(K.id)), 0, 0); } }
   for (const b of G.children) b.classList.toggle('on', +b.dataset.k === ck.cur); ckNow(); store.set('cklook', open); ckDots(); G.querySelector('.on')?.scrollIntoView({ block: 'center' });
 }
 const ckUnseen = () => { const l = store.get('cklook', [0]); return ckOpen().filter(i => !l.includes(i)).length; };
@@ -307,4 +317,6 @@ function ckPending() {
   show = function (id) { ckRevShut(); return sh(id); };
   ladderDraw = function () { const w0 = store.get('wseen', 1), P = ck.pend; ld(); const n = wdOpenN(), seen = store.get('ckseen', [0]), open = ckOpen(); for (let i = Math.max(1, w0); i < n; i++) if (!P.w.includes(i)) P.w.push(i); for (const i of open) if (!seen.includes(i)) { P.c.push(i); seen.push(i); } if (P.c.length) store.set('ckseen', seen); if (P.w.length || P.c.length) { $('wnew').hidden = true; ckPending(); } ckDots(); };
   if (store.get('ckseen', null) === null) store.set('ckseen', ckOpen()); /* cloaks already earned before there were cloaks are simply there, with a dot to say so */
+  { const sr = saveRoam, dsg = drawSaga; /* the festival's cloak is won where the stars are saved, and shown the next time Explore is in sight */
+    saveRoam = function () { const r = sr.apply(this, arguments); festGrant(); return r; }; drawSaga = function () { festGrant(); const r = dsg.apply(this, arguments); festShow(); return r; }; }
   ckEquip(store.get('cloak', 0), 1); ckDots(); sagaFoot(); /* Explore is already drawn under the loading screen: now it can count the loot */ }

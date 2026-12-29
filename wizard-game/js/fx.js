@@ -157,7 +157,17 @@ const volumes = () => { if (!snd.ctx) return; const n = snd.ctx.currentTime; snd
 const LOOPS = { wind: 11.65, rumble: 7.65, gale: 7.65 }, looped = (s, k) => { if (!LOOPS[k]) return; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOPS[k]; }; // these files run on a little past both ends, so the join is silent
 // The iPhone app hands over sound files with no status at all (0, so .ok is false), though they are all there. A missing file fails outright.
 const getSound = f => fetch('assets/' + f).then(r => r.ok || !r.status ? r.arrayBuffer() : Promise.reject());
-function loadSfx() { for (const k of SFX) getSound(`sfx/${k}.mp3`).then(b => snd.ctx.decodeAudioData(b)).then(b => { snd.buf[k] = b; if (k === 'wind') { const s = snd.ctx.createBufferSource(), g = snd.air = snd.ctx.createGain(); s.buffer = b; looped(s, k); g.gain.value = 0; s.connect(g); g.connect(snd.out); s.start(); } }).catch(() => 0); }
+// Sounds are decoded four at a time, the ones a first fight needs first: all 85 at once took the best part of a minute on a phone, with sounds missing meanwhile.
+// An arena's own sounds wait until that arena is about to be entered: loadSfx('hall'), 'aqua' or 'cinder'. Each call gives a promise that ends when its sounds are ready.
+const SFX_ARENA = { hall: 'crowd1,crowd2,crowd3,crowdooh,crowdroar,crowdhum'.split(','), aqua: 'rain,thunder,thunder2,gcrack,gcrack2,gbreak,gbreak2,gush,torrent,tankhum'.split(','), cinder: SFX.filter(k => k.startsWith('cinder')) };
+const SFX_FIRST = 'tap,fire,fire2,ice,ice2,storm,storm2,water,water2,light,light2,air,air2,summon,summon2,hurt,hurt2,step,step2,step3,boom,boom2,thud,note,low,wind,horn,up,down,nope,shield,zap,die,die2,win,lose'.split(',');
+function loadSfx(set = '') {
+  const L = snd.loads ||= {}; if (!snd.ctx) return Promise.resolve(); if (L[set]) return L[set];
+  const late = new Set(Object.values(SFX_ARENA).flat()), list = set ? SFX_ARENA[set] || [] : [...SFX_FIRST, ...SFX.filter(k => !SFX_FIRST.includes(k) && !late.has(k))]; let i = 0; snd.want = (snd.want || 0) + list.length;
+  const files = list.map(k => getSound(`sfx/${k}.mp3`).catch(() => null)); /* the files are small and are all asked for at once; it is the decoding that is rationed */
+  const one = async () => { while (i < list.length) { const n = i++, k = list[n]; try { const b = await snd.ctx.decodeAudioData(await files[n]); snd.buf[k] = b; if (k === 'wind') { const s = snd.ctx.createBufferSource(), g = snd.air = snd.ctx.createGain(); s.buffer = b; looped(s, k); g.gain.value = 0; s.connect(g); g.connect(snd.out); s.start(); } } catch { } snd.got = (snd.got || 0) + 1; } };
+  return L[set] = Promise.all([one(), one(), one(), one()]);
+}
 function sfx(k, g = 1, at, gap = .06, o) { // `at` makes it quieter with distance and puts it to one side. o: rate (its pitch), len (fades out by then), wet (echo)
   const c = snd.ctx; if (!c || !snd.on || c.currentTime - (snd.last[k] ?? -9) < gap) return; const T = TAKES[k], n = T?.length > 1 ? T[(Math.random() * T.length) | 0] : T?.[0] || k, b = snd.buf[n]; if (!b) return;
   let pan = 0; if (at) { const dx = at.x - camera.position.x, dz = at.z - camera.position.z, d = Math.hypot(dx, dz); g *= 1 / (1 + d * .09); if (g < .03) return; pan = clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (d + 3), -.8, .8); }

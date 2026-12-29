@@ -22,7 +22,7 @@ const gestIcon = g => g === 'T' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="
 // ---- you
 function heal(n) { if (n <= 0) return; const h = Math.min(player.maxHp, player.hp + n); if (h > player.hp && n > 4) float('+' + Math.round(h - player.hp), null, '#9dffb0', 22); player.hp = h; }
 function shield(sch, hp) { buff('shield', 20, { hp, max: hp, col: SCHOOL[sch].c2 }); puff(sch, player.pos.clone().add(v3(0, -.6, 0)), 30, 3, { spread: .8 }); sfx('up', .6); }
-const buzz = s => { try { window.Capacitor?.nativePromise?.('Haptics', 'impact', { style: s })?.catch?.(() => {}); } catch {} }; // small taps you can feel, in the iPhone app only
+const buzz = s => { if (warm.on) return; try { window.Capacitor?.nativePromise?.('Haptics', 'impact', { style: s })?.catch?.(() => {}); } catch {} }; // small taps you can feel, in the iPhone app only
 function hurtPlayer(d, by) {
   if (game.mode !== 'play' || player.fx.dash || player.fx.divine) return;
   if (player.fx.thorns && by && !by.dead) give(by, 'freeze', 2);
@@ -276,7 +276,7 @@ function begin(from, duel = from?.duel, open = from?.roam, learn = 0) {
   putBack();
   $('hud').classList.remove('learn');   game.learn = 0; $('lesson').hidden = true;
   game.duel = duel ? 1 : 0; game.roam = open ? 1 : 0;
-  audio(); clearField(); leaveHall(); if (open) enterLand(); else { leaveLand(); restoreWorld(); if (duel) enterHall(); } Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { shy: 0, hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
+  audio(); clearField(); leaveHall(); if (open) enterLand(); else { leaveLand(); restoreWorld(); if (duel) { enterHall(); if (typeof warmArena === 'function') warmArena(); /* js/warm.js: an arena of its own is made ready behind a curtain the first time */ } } Object.assign(game, { mode: 'play', score: 0, kills: 0, combos: 0, power: 1, mastery: {}, slow: 1, casts: 0 }); Object.assign(player, { shy: 0, hp: 100, maxHp: 100, mana: 100, maxMana: 100, regen: 10, speed: 5.4, leech: 0, fx: {}, vy: 0, up: 0 });
   if (from) { game.score = from.score; Object.assign(player, from.p); game.power = from.power; game.mastery = from.mastery; } player.pos.set(0, 1.7, 9); yaw = 0; pitch = .02; hurtK = 0; show(null); setSchool(!from || from.mine ? 'mine' : school); if (learn) return startLesson(); if (open) { startRoam(); if (!from && saga.ask) { const k = saga.ask; saga.ask = 0; openChapter(k); } else if (!from && (story.ask || !store.get('story', 0))) startStory(); else if (!from && (lesson.ask || !store.get('flown', 0))) startFlying(); story.ask = lesson.ask = 0; } else startWave(from ? from.wave : 1);
 }
 function pause() { if (game.mode !== 'play') return; unboost(); lesson.paused = 1; game.mode = 'pause'; wheel(false); $('pause').classList.toggle('land', !!game.roam); show('pause'); askClear(0); $('prog').textContent = game.roam ? '' : howFar(); if (game.roam) { saveRoam(); drawMap(); } } function resume() { putBack(); game.mode = 'play'; show(null); }
@@ -342,8 +342,8 @@ const TIPS = [['Press the spell button, slide to a spell, and let go', () => gam
 // ---- frame
 let last = performance.now(), slowN = 0, backN = 0, topQ = 1, triedUp = 0, avg = 16;
 function frame(t) {
-  requestAnimationFrame(frame); const raw = Math.min(.1, (t - last) / 1000 || .016); last = t; avg += (raw * 1000 - avg) * .05;
-  if (avg > 27) { if (++slowN > 50 && quality > (avg > 36 ? .5 : .75)) { quality -= .14; slowN = 0; avg = 18; resize(); if (quality < .7) key.castShadow = false; backN = 0; if (triedUp) { topQ = quality; triedUp = 0; } } } else { slowN = 0; backN = avg < 18.5 && quality < topQ ? backN + 1 : 0; if (backN > 600) { backN = 0; triedUp = 1; quality = Math.min(1, quality + .14); if (quality >= .7) key.castShadow = true; resize(); } } // a warm phone may slow for a moment: give the picture back once it is quick again
+  requestAnimationFrame(frame); if (warm.on) { last = t; return; } /* getting ready behind the loading screen or an arena's curtain (js/warm.js) */ const raw = Math.min(.1, (t - last) / 1000 || .016); last = t; avg += (raw * 1000 - avg) * .05;
+  if (avg > 27) { if (++slowN > 50 && quality > (avg > 36 ? .5 : .75)) { quality -= .14; slowN = 0; avg = 18; resize(); if (quality < .7) setShadows(false); backN = 0; if (triedUp) { topQ = quality; triedUp = 0; } } } else { slowN = 0; backN = avg < 18.5 && quality < topQ ? backN + 1 : 0; if (backN > 600) { backN = 0; triedUp = 1; quality = Math.min(1, quality + .14); if (quality >= .7) setShadows(true); resize(); } } // a warm phone may slow for a moment: give the picture back once it is quick again
   tick(Math.min(.05, raw)); render();
 }
 const bars = { k: 0, el: null };
