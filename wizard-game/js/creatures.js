@@ -149,7 +149,7 @@ function hurt(e, d, sch, o = {}) {
   if (o.st) for (let i = 0; i < o.st.length; i += 2) give(e, o.st[i], o.st[i + 1]);
   if (o.from && o.push) { const dx = e.x - o.from.x, dz = e.z - o.from.z, L = Math.hypot(dx, dz) || 1, k = o.push / (e.K.boss ? 6 : e.K.r > 1 ? 2.2 : 1); e.kx += dx / L * k; e.kz += dz / L * k; }
   if (o.lift && !e.K.boss) e.vy = Math.max(e.vy, o.lift / (e.K.r > 1 ? 1.6 : 1));
-  e.hp -= d; if (!o.dot && !e.practice && (d0 >= 75 || d >= e.max * .34 && d >= 28) && time.value > impact.next) { const big = d0 >= 150 || e.K.duel && e.hp <= 0 || e.K.boss && e.hp <= 0; impact.t = impact.T = big ? 1.5 : 1.05; impact.e = e; impact.p = mid(e); impact.next = time.value + 2.2; sfx('low', .9); sfx('thud', .8); } // a blow heavy enough stops the world for a breath: by what the spell meant to do, not by what the foe's wards let through
+  e.hp -= d; if (!o.dot && !e.practice && (d0 >= 75 || d >= e.max * .34 && d >= 28) && !game.roam /* the slow-motion blow belongs to duels and swarms: out exploring it only gets in the way */ && time.value > impact.next) { const big = d0 >= 150 || e.K.duel && e.hp <= 0 || e.K.boss && e.hp <= 0; impact.t = impact.T = big ? 1.5 : 1.05; impact.e = e; impact.p = mid(e); impact.next = time.value + 2.2; sfx('low', .9); sfx('thud', .8); } // a blow heavy enough stops the world for a breath: by what the spell meant to do, not by what the foe's wards let through
   if (!o.dot) { e.m.mat.u.uFlash.value = e.m.actor ? .35 : .7; if (e.m.actor && e.m.hitT > .7 && d > 5) { e.m.hitT = 0; e.m.act.hit.time = .08; } }
   if (tag) { float(tag, mid(e).add(v3(0, .7, 0)), '#fff', 20); game.combos++; }
   float(Math.max(1, Math.round(d)), mid(e).add(v3(rand(-.3, .3), .4, 0)), SCHOOL[sch].c2, clamp(13 + d * .22, 14, 30));

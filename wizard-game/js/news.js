@@ -27,3 +27,5 @@ async function lookForNews() {
   } catch { }
 }
 lookForNews();
+/* Sound from the first moment, where the device allows it. The app does; a browser keeps the mixer asleep until the first touch, and then the touch handler in main.js starts the music as before. */
+try { audio(); const sndGo = () => { if (snd.ctx && snd.ctx.state === 'running' && snd.music && !snd.now) song(songFor()); }; if (snd.ctx) { sndGo(); snd.ctx.resume().then(sndGo).catch(() => 0); setTimeout(sndGo, 700); } } catch (e) { }

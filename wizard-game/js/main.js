@@ -296,7 +296,7 @@ for (const b of document.querySelectorAll('[data-do]')) b.addEventListener('clic
 function goRoam() { loadFolk(); if (snd.ctx && (story.ask || !store.get('story', 0))) loadStory('intro'); if (LAND.h) return begin(null, 0, 1); banner('Shaping the land'); const b = document.querySelectorAll('[data-do=roam]'); b.forEach(x => { x.disabled = true; x.firstChild.textContent = 'Shaping the land'; }); setTimeout(() => { begin(null, 0, 1); b.forEach(x => { x.disabled = false; x.firstChild.textContent = 'Roam'; }); }, 60); }
 let setFrom = 'menu';
 const soundLabel = () => { for (const [k, on] of [['sound', snd.on], ['music', snd.music]]) document.querySelectorAll(`[data-do=${k}]`).forEach(b => b.setAttribute('aria-checked', !!on)); volumes(); }; snd.on = store.get('sound', true); snd.music = store.get('music', true); soundLabel();
-addEventListener('pointerup', () => { audio(); if (snd.music && !snd.now) song(songFor()); }, true); // browsers only let music start after a touch
+addEventListener('pointerup', () => { audio(); if (snd.music && !snd.now) song(songFor()); else if (snd.music && snd.el && snd.el.paused && !document.hidden) snd.el.play().catch(() => 0); }, true); // browsers only let music start after a touch
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.el?.pause(); snd.ctx?.suspend(); } else { snd.ctx?.resume(); if (snd.music && snd.now) snd.el?.play().catch(() => 0); } });
 
 // ---- the lesson: seven small things to try, one at a time, in the quiet of the courtyard
