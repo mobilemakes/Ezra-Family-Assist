@@ -307,4 +307,4 @@ function ckPending() {
   show = function (id) { ckRevShut(); return sh(id); };
   ladderDraw = function () { const w0 = store.get('wseen', 1), P = ck.pend; ld(); const n = wdOpenN(), seen = store.get('ckseen', [0]), open = ckOpen(); for (let i = Math.max(1, w0); i < n; i++) if (!P.w.includes(i)) P.w.push(i); for (const i of open) if (!seen.includes(i)) { P.c.push(i); seen.push(i); } if (P.c.length) store.set('ckseen', seen); if (P.w.length || P.c.length) { $('wnew').hidden = true; ckPending(); } ckDots(); };
   if (store.get('ckseen', null) === null) store.set('ckseen', ckOpen()); /* cloaks already earned before there were cloaks are simply there, with a dot to say so */
-  ckEquip(store.get('cloak', 0), 1); ckDots(); }
+  ckEquip(store.get('cloak', 0), 1); ckDots(); sagaFoot(); /* Explore is already drawn under the loading screen: now it can count the loot */ }
