@@ -420,7 +420,7 @@ function hud(raw) {
   const b = foes.find(f => (f.K.boss || f.K.duel) && !f.dead); $('boss').hidden = !b || game.duel && bannerT > 0; if (b) $('bname').textContent = b.K.n, $('bhp').style.transform = `scaleX(${b.hp / b.max})`;
   const F = { cold: 'Drained', dome: 'Dome', divine: 'Protected', hidden: 'Hidden', haste: 'Swift', slowtime: 'Time warp', thorns: 'Frost' }; $('buffs').textContent = Object.keys(F).filter(k => p.fx[k]).map(k => `${F[k]} ${Math.ceil(p.fx[k].t)}`).join('  ');
 }
-setSchool('mine', false); menuInfo(); show('menu'); $('load').remove();
+setSchool('mine', false); menuInfo(); show('menu'); /* the loading screen goes in assets.js, once the scripts after this one have drawn the opening screen */
 const hot = window.claude?.hot; hot?.snapshot?.(() => ['play', 'pause', 'boon'].includes(game.mode) ? { wave: game.wave, duel: game.duel, roam: game.roam, score: game.score, power: game.power, mastery: game.mastery, school, mine, p: { hp: Math.max(40, player.hp), maxHp: player.maxHp, maxMana: player.maxMana, regen: player.regen, speed: player.speed, leech: player.leech } } : {});
 const boot = d => { if (d && d.wave) { school = d.school; begin(d); pause(); } }; hot?.ready ? hot.ready(boot) : boot(hot?.data);
 requestAnimationFrame(frame); linkCloud();
