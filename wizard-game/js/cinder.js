@@ -414,3 +414,9 @@ function stepCinder(raw) {
   /* a crater here goes as deep anywhere on the island as it does on open ground: the hall's own rule stops at its ring wall */
   crater = function (x, z, r, depth) { if (!CIN.on) return cr(x, z, r, depth); stamp(x, z, r, (d, i, a) => { d[i + 3] = Math.min(165, d[i + 3] + a * a * depth / MARK.D * 255); }); cinCrater(x, z, r); };
   try { const ho = hallOut; hallOut = p => CIN.on ? p.y < cinFloorB(p.x, p.z) + .05 || Math.abs(p.x) > 90 || p.z < -150 || p.z > 150 || p.y > 120 : ho(p); } catch (e) { } }
+
+/* TEST SHORTCUT, to be removed before a live release: two buttons in Settings that drop you straight into an arena at your current level. */
+{ const row = document.querySelector('#set .row'); if (row && typeof playLevel === 'undefined') addEventListener('load', () => 0);
+  const cinVisit = (label, flag) => { const b = document.createElement('button'); b.className = 'alt'; b.textContent = label; b.onclick = () => { window[flag] = 1; try { playLevel(lvNow()); } finally { window[flag] = 0; } }; row.append(b); };
+  if (row) { cinVisit('Test: Cinder River', 'FORCE_CINDER'); cinVisit('Test: Grand Hall', 'FORCE_HALL'); cinVisit('Test: Tidewater', 'FORCE_AQUA');
+    const b = document.createElement('button'); b.className = 'alt'; b.textContent = 'Test: skip 10 levels'; b.onclick = () => { store.set('rank', Math.floor((lvNow() - 1) / 10) * 10 + 11); show('menu'); }; row.append(b); } }
