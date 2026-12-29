@@ -19,7 +19,7 @@ const CK_S = {
 };
 /* the forty set cloaks, in the order of the road: ten of one school, ten of two, ten of three, ten of four */
 const CK_NAME = [
-  ['Tidewater Cloak', 'Emberweave Cloak', "Trickster's Cloak", 'Wildcall Cloak', 'Frostspun Cloak', 'Thundercloud Cloak', 'Mossback Cloak', 'Skylark Cloak', 'Sunbeam Cloak', 'Nightfall Cloak'],
+  ['Skylark Cloak', 'Tidewater Cloak', 'Emberweave Cloak', "Trickster's Cloak", 'Wildcall Cloak', 'Frostspun Cloak', 'Thundercloud Cloak', 'Mossback Cloak', 'Sunbeam Cloak', 'Nightfall Cloak'], /* in the order of LFIRST */
   ['Kelpie Mantle', 'Frostfire Mantle', 'Stormshift Mantle', 'Greenwarden Mantle', 'Blizzard Mantle', 'Sunstorm Mantle', 'Cavern Mantle', 'Seaspray Mantle', 'Noonblaze Mantle', 'Masquerade Mantle'],
   ['Stormtide Robe', 'Mountainheart Robe', 'Weathervane Robe', 'Meadowlight Robe', 'Longnight Robe', "Rainbow's End Robe", 'Forgefire Robe', 'Cloudshaper Robe', 'Phoenix Robe', 'Moonmirror Robe'],
   ['Leviathan Regalia', 'Four Seasons Regalia', 'Aurora Regalia', 'Twilight Grove Regalia', 'Polar Night Regalia', 'Skyfire Regalia', "Alchemist's Regalia", 'Dreamweaver Regalia', 'Starforged Regalia', 'Eclipse Regalia'],
@@ -243,8 +243,8 @@ function ckCupScene(x, t, R) {
   g = x.createLinearGradient(0, dt, 0, db); g.addColorStop(0, '#120806'); g.addColorStop(1, '#24120a'); x.fillStyle = g; x.fillRect(-hx, dt, hx * 2, db - dt); if (t > 1.3) { ckGlow(x, 0, cy, 150, .75 * open * (1 - done * .5), col); x.save(); x.beginPath(); x.rect(-hx, dt, hx * 2, db - dt); x.clip(); x.strokeStyle = CK_BRASS[1]; x.lineWidth = 2.4; x.beginPath(); x.moveTo(-hx, dt + 16); x.lineTo(hx, dt + 16); x.stroke(); x.restore(); }
   x.restore();
   /* the cloak: hanging in the dark, then out, growing and opening as it comes */
-  if (t > 1.3) { const H = lerp(150, 268, fly), W = H / 1.1 * lerp(.5, 1, unf) * (1 + .05 * Math.sin(E.seg(t, 2.85, 3.15) * Math.PI)), py = lerp(cy + 6, -4, fly) + Math.sin(t * 2.1) * 3 * done + D.y, rot = Math.sin(t * 5.2) * .07 * (1 - fly) * open + Math.sin(t * 9) * .05 * Math.sin(fly * Math.PI) + Math.sin(t * 1.6) * .02 * done;
-    x.save(); x.globalAlpha = E.seg(t, 1.3, 1.5); x.translate(0, py - H * .42); x.rotate(rot); x.shadowColor = col; x.shadowBlur = 24 * fly; x.drawImage(R.pic, -W / 2, -H * .08, W, H); x.shadowBlur = 0; x.globalAlpha *= (1 - fly) * .62; x.drawImage(R.dark, -W / 2, -H * .08, W, H); x.restore(); }
+  const ckOut = () => { if (t <= 1.3) return; const H = lerp(150, 268, fly), W = H / 1.1 * lerp(.5, 1, unf) * (1 + .05 * Math.sin(E.seg(t, 2.85, 3.15) * Math.PI)), py = lerp(cy + 6, -4, fly) + Math.sin(t * 2.1) * 3 * done + D.y, rot = Math.sin(t * 5.2) * .07 * (1 - fly) * open + Math.sin(t * 9) * .05 * Math.sin(fly * Math.PI) + Math.sin(t * 1.6) * .02 * done;
+    x.save(); x.globalAlpha = E.seg(t, 1.3, 1.5); x.translate(0, py - H * .42); x.rotate(rot); x.shadowColor = col; x.shadowBlur = 24 * fly; x.drawImage(R.pic, -W / 2, -H * .08, W, H); x.shadowBlur = 0; x.globalAlpha *= (1 - fly) * .62; x.drawImage(R.dark, -W / 2, -H * .08, W, H); x.restore(); }; if (fly < .3) ckOut(); /* once it is on its way out it is drawn after the doors, so they never dim its sides */
   /* the doors, over the cloak until they swing clear */
   x.save(); x.translate(0, D.y - rt.hop); x.globalAlpha = D.a * (1 - done * .55); x.translate(0, yb); x.rotate(rt.rot); x.scale((1 + D.sq + rt.sq) * (1 - done * .06), (1 - D.sq - rt.sq) * (1 - done * .06)); x.translate(0, -yb);
   if (t < 1.4) { const a = E.seg(t, .4, 1.3) * .45 + rt.env * .55; x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; g = x.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, col + '00'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(-10, dt + 4, 20, db - dt - 8); x.restore(); }
@@ -252,7 +252,7 @@ function ckCupScene(x, t, R) {
     if (inside) { ckWood(x, 0, dt, dw, db - dt, 2, 2, 8); x.strokeStyle = '#00000050'; x.lineWidth = 2; x.strokeRect(6, dt + 8, dw - 12, db - dt - 16); }
     else { ckWood(x, 0, dt, dw, db - dt, 2, 0, 10); for (const [a, b] of [[dt + 9, dt + 118], [dt + 128, db - 9]]) { x.fillStyle = '#00000038'; x.beginPath(); ckRR(x, 8, a, dw - 16, b - a, a === dt + 9 ? [22, 22, 3, 3] : 3); x.fill(); x.strokeStyle = '#1e0f06'; x.lineWidth = 1.2; x.stroke(); x.strokeStyle = '#ffffff24'; x.lineWidth = 1; x.beginPath(); x.moveTo(11, b - 1.5); x.lineTo(dw - 11, b - 1.5); x.stroke(); } ckBrass(x, dw - 11, cy - 7, 7, 14, 3.5); }
     x.fillStyle = `rgba(0,0,0,${.5 * Math.abs(Math.sin(th)) * (inside ? .7 : 1)})`; x.fillRect(0, dt, dw, db - dt); x.restore(); }
-  x.restore();
+  x.restore(); if (fly >= .3) ckOut();
   if (pop < 0) ckLock(x, 0, cy - 6 + D.y - rt.hop, rt.rot * 5 + Math.sin(t * 40) * rt.env * .3, D.a); else { ckLock(x, -80 * pop, cy - 6 - 230 * pop + 520 * pop * pop, -pop * 11, 1 - E.seg(pop, .5, .9)); ckGlow(x, 0, cy, 60 + 260 * pop, (1 - E.seg(pop, 0, .45)) * .9, '#ffffff'); }
   /* dust at the feet while it rattles, moths when it opens */
   for (let i = 0; i < 3; i++) { const u = (t - .5 - i * .28) / .5; if (u > 0 && u < 1) for (const s of [-1, 1]) for (let j = 0; j < 3; j++) { x.fillStyle = `rgba(230,215,190,${.3 * (1 - u)})`; x.beginPath(); x.arc(s * (62 + u * (22 + j * 12)), yb - 2 - u * (6 + j * 7), 4 + u * (7 + j * 2), 0, 7); x.fill(); } }
