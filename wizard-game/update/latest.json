@@ -1,1049 +1,1304 @@
 {
- "release": 2,
- "needs": "1.0",
+ "release": 3,
+ "needs": "1.1",
  "store": "",
- "title": "",
- "line": "",
+ "title": "New: the Winter Festival",
+ "line": "Two new arenas, a winter festival and smoother play.",
  "files": [
   {
    "file_name": "assets/CREDITS.md",
    "file_hash": "b213665a691665fa09f5c72a7c2eb5d373c4f03a1b31476e97e042bacf0ba995",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/CREDITS.md"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/CREDITS.md"
+  },
+  {
+   "file_name": "assets/CREDITS.txt",
+   "file_hash": "eb182c82f05d1ddd812243f233661c5dbd05987c4606cd692160df2eca009482",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/CREDITS.txt"
+  },
+  {
+   "file_name": "assets/aq_floor.jpg",
+   "file_hash": "f6ef99f9eb7a33ccad7382bca099ffc97bc5e6fdf815effe5da224abd6a3953d",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_floor.jpg"
+  },
+  {
+   "file_name": "assets/aq_floor_n.jpg",
+   "file_hash": "c05dff542c1151a7498958cf1e4600cc0cf77edd27505c96afc7e5735c3151db",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_floor_n.jpg"
+  },
+  {
+   "file_name": "assets/aq_patina.jpg",
+   "file_hash": "a62889deeaf4b4396e7a6459191ed681ee8dccb6531c763690fffe31113c47c1",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_patina.jpg"
+  },
+  {
+   "file_name": "assets/aq_patina_n.jpg",
+   "file_hash": "d4c4683a5fd62b732463c51a876320200fad8435128eb6fb6cb44a4035d3a891",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_patina_n.jpg"
+  },
+  {
+   "file_name": "assets/aq_sand.jpg",
+   "file_hash": "82dfc906efd78ff8265e0c463188f8d5f31665543ffbd4ea9126a322071c1423",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_sand.jpg"
+  },
+  {
+   "file_name": "assets/aq_stone.jpg",
+   "file_hash": "c15aa72116b53fbaa10487b3d1e5d0637e475d3ad1a9fb257fd63f160b56f9a8",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_stone.jpg"
+  },
+  {
+   "file_name": "assets/aq_stone_n.jpg",
+   "file_hash": "adbe6893ad07b10dffccb1802f0d804bb4491bccfe006fcf8ad724c6110e5e5d",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/aq_stone_n.jpg"
   },
   {
    "file_name": "assets/burst.jpg",
    "file_hash": "707b68c5732fe9524c1f78b254a3afcc5241a55a230709c3572f7f5a58565757",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/burst.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/burst.jpg"
   },
   {
    "file_name": "assets/elder.data.json",
    "file_hash": "49fd85d8283df3f1f317758a172da7d74c1abffd11b3c915d31c1caad0e15b96",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/elder.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/elder.data.json"
   },
   {
    "file_name": "assets/elder.json",
    "file_hash": "6e9111fc0ee990a402e56221b3287529a3813769cd77742803aa9877ef3e385d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/elder.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/elder.json"
   },
   {
    "file_name": "assets/elder_c.webp",
    "file_hash": "1bae3b6b2075db38ce977a738044622b6fa9e85c1acf79e6ead5fc4aee3664c7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/elder_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/elder_c.webp"
   },
   {
    "file_name": "assets/elder_n.jpg",
    "file_hash": "a9321c4ce5d1bf88ffda632dda9bc4df9622697e88cf74f39f2a0ab78fad6421",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/elder_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/elder_n.jpg"
   },
   {
    "file_name": "assets/fern.webp",
    "file_hash": "8e931b35e4380347d902e9ec961956cc5365c8864b13f283423fad35a345edca",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/fern.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/fern.webp"
   },
   {
    "file_name": "assets/fir.webp",
    "file_hash": "a8923893938b1eed8297bdc5000c3a796b173227a36b6aaa36ed9e3e53010004",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/fir.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/fir.webp"
   },
   {
    "file_name": "assets/flame.jpg",
    "file_hash": "8b180ced8afc8caeed9445571b2bf894a9606c880e9676e62233f518320f2b67",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/flame.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/flame.jpg"
   },
   {
    "file_name": "assets/goblin.data.json",
    "file_hash": "dd5072ebcf18072572491f0f025f1f4ad411e6120fdc66f9f06310a6c1e6e3fd",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/goblin.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/goblin.data.json"
   },
   {
    "file_name": "assets/goblin.json",
    "file_hash": "3922ffaa8a60c5ce0aea5dab789c8e86563b12d934138e7e08bc269cc1c2f09a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/goblin.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/goblin.json"
   },
   {
    "file_name": "assets/goblin_c.webp",
    "file_hash": "8486b972c7b00de6d262e485e7070f87948ee8618a73826e01071abdb1994a54",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/goblin_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/goblin_c.webp"
   },
   {
    "file_name": "assets/goblin_n.jpg",
    "file_hash": "f55187665b59da34008102610714fa8a5202ee193043e7b33e02ae501517e90a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/goblin_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/goblin_n.jpg"
   },
   {
    "file_name": "assets/guard.data.json",
    "file_hash": "ec1449427cab7c3ca0186735b37f701a9e1f816a33285a1463c11ce780e55bcf",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/guard.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/guard.data.json"
   },
   {
    "file_name": "assets/guard.json",
    "file_hash": "af81eb8ede07aa5adc96cbb775333c963423a442e10a8f1ef307f0b34b588bc2",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/guard.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/guard.json"
   },
   {
    "file_name": "assets/guard_c.webp",
    "file_hash": "841659277b383e68839e989c8cf01dd95cec886ff5e487fa8aa1da0fe781b2f8",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/guard_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/guard_c.webp"
   },
   {
    "file_name": "assets/guard_n.jpg",
    "file_hash": "3fbd984a313016800d0f5ecc12d10193c993b8c19bee16d16a9c6d048711f64d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/guard_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/guard_n.jpg"
+  },
+  {
+   "file_name": "assets/hall_arcade.jpg",
+   "file_hash": "4e3933df49cc80d8991a754e2ad1bbc64172595424eed7913e7408a85a0d874f",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_arcade.jpg"
+  },
+  {
+   "file_name": "assets/hall_arch.jpg",
+   "file_hash": "662dc0e9ea90f2a53d6298f196378fcbfd24076db9bdd9ed19120fc694e1668e",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_arch.jpg"
+  },
+  {
+   "file_name": "assets/hall_crowd.jpg",
+   "file_hash": "67260c6058b9e3250e8d4048d82700384c2a352165560e5b017eae68aee18c55",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_crowd.jpg"
+  },
+  {
+   "file_name": "assets/hall_floor.jpg",
+   "file_hash": "f0bed6a88fdac7ae88952ab45c524a0f2e301afd3f5946c27b25af6dbd53f7b6",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_floor.jpg"
+  },
+  {
+   "file_name": "assets/hall_sky.jpg",
+   "file_hash": "74aaffe264bef5c202928dadf652556288de5b124c1df7c0aae3c797a2750ed9",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_sky.jpg"
+  },
+  {
+   "file_name": "assets/hall_statue.data.json",
+   "file_hash": "d8e811bd39da224d5d83b26799a6917f96f464d259cda8c6fc1855866993e9a0",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hall_statue.data.json"
   },
   {
    "file_name": "assets/hand.data.json",
    "file_hash": "8a596d09391a6d5a5dad15d871e4120d27a2da2796d4120b23db85cae706573a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/hand.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hand.data.json"
   },
   {
    "file_name": "assets/hand.json",
    "file_hash": "c926ea5bd5fd1b2e130f66f2ab992a9f3b13e90e15707071ddf2e770f763e771",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/hand.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hand.json"
   },
   {
    "file_name": "assets/hand_c.webp",
    "file_hash": "c4b323b99186af61bb7ef5340c08aedbd6070ded21981992e07b98c7d5463aa2",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/hand_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hand_c.webp"
   },
   {
    "file_name": "assets/hand_n.jpg",
    "file_hash": "6d21a832367c9e9415b1e8f3be10e6ec8ac8d98e3f26158419ccc4447c73cbf2",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/hand_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/hand_n.jpg"
   },
   {
    "file_name": "assets/king.data.json",
    "file_hash": "708b6b23c12d0a536d6eaadb4970f9b6d44e504d1c43a266373d13b1b866da6b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/king.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/king.data.json"
   },
   {
    "file_name": "assets/king.json",
    "file_hash": "5164d6e990c416f89dbb930a51d27f794f90ade64b4dbef076821c9cbf4a9627",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/king.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/king.json"
   },
   {
    "file_name": "assets/king_c.webp",
    "file_hash": "be7672a643751fc3a8af40571d429e9dec0be8efb38b4e99cf3e623dafbfbe57",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/king_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/king_c.webp"
   },
   {
    "file_name": "assets/king_n.jpg",
    "file_hash": "9cb3fd52878e470d2bcd0cd716d6150cd02485f1ae194510ba602f7213de8379",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/king_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/king_n.jpg"
   },
   {
    "file_name": "assets/lass.data.json",
    "file_hash": "b246b78ab5fe5946f2374e5022f3406c8b2b3ba29d2b31e4f27d617de02f97c6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/lass.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/lass.data.json"
   },
   {
    "file_name": "assets/lass.json",
    "file_hash": "8f7fc3df78c5c23f882a0b654621389bddf8b5424bacc6c4ab3b2f14cf488ffa",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/lass.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/lass.json"
   },
   {
    "file_name": "assets/lass_c.webp",
    "file_hash": "584051c9d09f47bc44fac914a827d552ef7d992c696db572470212f9fc54daa7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/lass_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/lass_c.webp"
   },
   {
    "file_name": "assets/lass_n.jpg",
    "file_hash": "a24ba81f6c282c175064eaade9bb3ea332e6cc0369787cf5e799c1e213d6aaca",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/lass_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/lass_n.jpg"
   },
   {
    "file_name": "assets/leaf.webp",
    "file_hash": "d2930ec3575073aaf342ecdb17b4e357f38200eb95c4744b14026d789848b01e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/leaf.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/leaf.webp"
   },
   {
    "file_name": "assets/licences.txt",
-   "file_hash": "a8fdc2968866f4e1b969d01dd89fa5c0837520769ca5cc6fc285f28d51d67d43",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/licences.txt"
+   "file_hash": "b58d93ff71cec0de58540e74dae10a2901c73236e71c3952dec20ca81ab37036",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/licences.txt"
   },
   {
    "file_name": "assets/man.data.json",
    "file_hash": "a1f3c72cc1b594c75be5d4f81367c99cb1c3c16ef5d129af147a889b4b9944cc",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/man.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/man.data.json"
   },
   {
    "file_name": "assets/man.json",
    "file_hash": "498d20c472c69ef92b2dfccb9767618e60086f0f74f00390da4f99a32084c9be",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/man.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/man.json"
   },
   {
    "file_name": "assets/man_c.webp",
    "file_hash": "17810cb38ea5dbc1f424bee7605cd2b27e00022494f68406969fe185ac3ff040",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/man_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/man_c.webp"
   },
   {
    "file_name": "assets/man_n.jpg",
    "file_hash": "d475e65ff841e1d57ed09eea0509a079c1e10f2944a590a21a280dba22c0b2fb",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/man_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/man_n.jpg"
   },
   {
    "file_name": "assets/models.data.json",
    "file_hash": "3819d55aa95955703f55bb4b261b91d779d2e36fa22af64a228593cdb081b995",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/models.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/models.data.json"
   },
   {
    "file_name": "assets/models.json",
    "file_hash": "38869f1fcab68433f24493b9468e04c9166df6d891f677556cb32a9bb35ca78d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/models.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/models.json"
   },
   {
    "file_name": "assets/music/dance-of-the-sugar-plum-fairy.mp3",
    "file_hash": "dacff214463e592e5c2200dce0e8e9f1d5411799cf5d3cd369d166f9e9fb073b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/dance-of-the-sugar-plum-fairy.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/dance-of-the-sugar-plum-fairy.mp3"
   },
   {
    "file_name": "assets/music/enchanted-valley.mp3",
    "file_hash": "aa56925b1a84b91b9948f077ed8173d44b0e0f89cc15669e597c84e030a2ac24",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/enchanted-valley.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/enchanted-valley.mp3"
   },
   {
    "file_name": "assets/music/final-battle-of-the-dark-wizards.mp3",
    "file_hash": "93e5393b80423470ec06c0bf8076c2627a93fe240471861501bec174c5eaaa16",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/final-battle-of-the-dark-wizards.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/final-battle-of-the-dark-wizards.mp3"
   },
   {
    "file_name": "assets/music/frost-waltz.mp3",
    "file_hash": "ea2321b2bc1046c9cfa1b7e075fc2f6f162501109c5d6c856d3a316258972ff0",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/frost-waltz.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/frost-waltz.mp3"
   },
   {
    "file_name": "assets/music/magistar.mp3",
    "file_hash": "faf12f250fe673fdbda8d21cdf4580ec6ab8186758c1f03194d93f24aad28079",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/magistar.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/magistar.mp3"
   },
   {
    "file_name": "assets/music/moonlight-hall.mp3",
    "file_hash": "732237e5fcd406bfb3c4f87cd7561b50bb20a9d1956cde50fab8c3794a44f487",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/moonlight-hall.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/moonlight-hall.mp3"
   },
   {
    "file_name": "assets/music/the-path-of-the-goblin-king.mp3",
    "file_hash": "3675f2dcff9d9038017356c5437f258d3090e1e4d907b23958b17cd2315aab4a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/the-path-of-the-goblin-king.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/the-path-of-the-goblin-king.mp3"
   },
   {
    "file_name": "assets/music/the-snow-queen.mp3",
    "file_hash": "6eb855eb83cbfc804596a84d4354a163217fcf5ec75ca8bd571dbd19df7dcf04",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/music/the-snow-queen.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/music/the-snow-queen.mp3"
   },
   {
    "file_name": "assets/pixie.data.json",
    "file_hash": "f368c9b9d01e50ba3765f2c62cec554e46219d70cf213d852008b03322a9ff11",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/pixie.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/pixie.data.json"
   },
   {
    "file_name": "assets/pixie.json",
    "file_hash": "3472a7b5553632767c723a04066bc987ae8c17c330c619d0b932b54b338dfd6f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/pixie.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/pixie.json"
   },
   {
    "file_name": "assets/pixie_c.webp",
    "file_hash": "ec8df9b1168cffc77ec151cb259b75f03675191effc127ebf805c5849380cc23",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/pixie_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/pixie_c.webp"
   },
   {
    "file_name": "assets/pixie_n.jpg",
    "file_hash": "2e1f528aca5968dfb7e0f15a4e1b13bb6a79eecab68e3497a5dad86d31e4f86a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/pixie_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/pixie_n.jpg"
   },
   {
    "file_name": "assets/sfx/air.mp3",
    "file_hash": "59f2584ccb221caa3eac9c69f28b9421476523cadf17f2635b5a337391e59def",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/air.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/air.mp3"
   },
   {
    "file_name": "assets/sfx/air2.mp3",
    "file_hash": "6f560b7178cbf76707e008181c5eabbd18293ec284ef5379d9ba43bc3dc2b3ca",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/air2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/air2.mp3"
   },
   {
    "file_name": "assets/sfx/alter.mp3",
    "file_hash": "cbb917c500e85ec8be105e5989d08033c7b22c2a87f0975fa4878d2fca560fb3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/alter.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/alter.mp3"
   },
   {
    "file_name": "assets/sfx/alter2.mp3",
    "file_hash": "0620a447832e4af1156ded275cdb4b8ca3ba525b52fcbfae46a66b12931d3094",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/alter2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/alter2.mp3"
   },
   {
    "file_name": "assets/sfx/bell.mp3",
    "file_hash": "55b8ecd2175fe9d7ba1d4113ee7fde3f164b945c0b1be7c1e1ea6cf2d5d7d8b7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/bell.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/bell.mp3"
   },
   {
    "file_name": "assets/sfx/boom.mp3",
    "file_hash": "f5f1529c52e6e3d231225ac7f3232f0d90d403d2fa42e4768e085841d93b52da",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/boom.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/boom.mp3"
   },
   {
    "file_name": "assets/sfx/boom2.mp3",
    "file_hash": "40f3e922d57abc69915caf7a370629e315b6df4c71aeb0bba6483fd7d81d6cfd",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/boom2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/boom2.mp3"
   },
   {
    "file_name": "assets/sfx/break.mp3",
    "file_hash": "7cef0b425ea8460dc84283f109ab25461be556d77df130301f761a1b4eeab161",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/break.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/break.mp3"
   },
   {
    "file_name": "assets/sfx/build.mp3",
    "file_hash": "55d09c51e451aad455319c828999efc4cdb53daa0178955f527347fd8e8dd5d1",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/build.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/build.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderbomb.mp3",
+   "file_hash": "9eb6c67220f436fc7d3d46d15be1bcebfa5f028969d6d183ce4e5f7c4bbf4be1",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderbomb.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cindercrack.mp3",
+   "file_hash": "716ca800ddb46d6bdaa9dd920fe1ca8b0098145251313cc4da65f5f1a1315e94",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cindercrack.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cindererupt1.mp3",
+   "file_hash": "9faf22d206f38a9b36af0b9942d41bb9137c5679116d17699eb1866a10101a5b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cindererupt1.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cindererupt2.mp3",
+   "file_hash": "f23728a282feda4b298ac8469d4ef9bffe14d407f490848bd1ae31a1c3c23d3b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cindererupt2.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderhiss.mp3",
+   "file_hash": "17fe8723726f9dd196e57797cfa3c9d7a203c56bbd9af0d6556391082b41b941",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderhiss.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderlava.mp3",
+   "file_hash": "46130a692b59f35cc3cab7450ae2de669d737d0ccdc1d2d1371b8ce4f1fa2bbd",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderlava.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderrumble.mp3",
+   "file_hash": "8ae82ae913beec5b70cd7fc5e3d581efe7680f2e0e1c14265556779cbc89883b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderrumble.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderslab.mp3",
+   "file_hash": "b72fa41aae6620a241eb4f1832d2e3e21b3627f1a76eafd0882a9918cd1d0ca2",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderslab.mp3"
+  },
+  {
+   "file_name": "assets/sfx/cinderwhistle.mp3",
+   "file_hash": "05bad91d8b5d2671c5c328ad6d4e4a00459ebfc4eccbec8d11a759465694f098",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/cinderwhistle.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowd1.mp3",
+   "file_hash": "c226ee7817abc77f9752aba27798fbdd6ac48a39b6dc8a5b7f3185bc8773a18d",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowd1.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowd2.mp3",
+   "file_hash": "1fbcb74304d2f893a8fb1be884dc7d0e9074046d355c05af3fecdd027cbc3049",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowd2.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowd3.mp3",
+   "file_hash": "e0fdca32686d681ffe8c3d071047c88e1cadb2b775e3f54df1a88abf56e1cc9b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowd3.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowdhum.mp3",
+   "file_hash": "e57f4e80138ac64a73be4f5756f84d7866910d45dc2a1d8f79ef340eba496044",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowdhum.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowdooh.mp3",
+   "file_hash": "54342728c1632156994c66e278809aa8257dcefb724f1aefe3b477e3789464eb",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowdooh.mp3"
+  },
+  {
+   "file_name": "assets/sfx/crowdroar.mp3",
+   "file_hash": "982995e28f698953f4b0723f9b0988911a92a57f8186d6bedbc3cdda3a28aaa6",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/crowdroar.mp3"
   },
   {
    "file_name": "assets/sfx/die.mp3",
    "file_hash": "468e035bcd770446919521abed4d8a92d5c0d725a18d5cf17348014f092c2917",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/die.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/die.mp3"
   },
   {
    "file_name": "assets/sfx/die2.mp3",
    "file_hash": "0a40419ddcca54463894bcd1c4533f419db408370b62d077356c838214f85d32",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/die2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/die2.mp3"
   },
   {
    "file_name": "assets/sfx/down.mp3",
    "file_hash": "998ad358d757ed57a5dbaff8166d1a9245338e81a662f08b7a1f8e8e51bfd62a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/down.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/down.mp3"
   },
   {
    "file_name": "assets/sfx/earth.mp3",
    "file_hash": "c1dcbd331e9eea137da406a90bd67e031ab7131824f051d338fe97f323c1119c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/earth.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/earth.mp3"
   },
   {
    "file_name": "assets/sfx/earth2.mp3",
    "file_hash": "e87bea6adddb1c5eef4e49b9e85b8bb9cb691df04b23301b94206c53e95d4292",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/earth2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/earth2.mp3"
   },
   {
    "file_name": "assets/sfx/fall.mp3",
    "file_hash": "31ab104a7f7a99da750fc5486c978fe5ac72785aac8b7f79e29c7a3cf0d3eed8",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/fall.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/fall.mp3"
   },
   {
    "file_name": "assets/sfx/fire.mp3",
    "file_hash": "6f6fd23a3825312098d9a97fe02fdf027a651e829bb939253f6e9d399e4ada23",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/fire.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/fire.mp3"
   },
   {
    "file_name": "assets/sfx/fire2.mp3",
    "file_hash": "9be40ce32b415e0cdeb0c0d1582b46fd4e6dd4280e235dab67fbcce6a85f397a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/fire2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/fire2.mp3"
   },
   {
    "file_name": "assets/sfx/gale.mp3",
    "file_hash": "6bc43eec4adbc7c0918e570608322b7fd3cc2511da4702f1953a5a409176bf58",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/gale.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gale.mp3"
+  },
+  {
+   "file_name": "assets/sfx/gbreak.mp3",
+   "file_hash": "edd693687fc715af14274f5428b9aeb14c991417b9bee14c18bb6d5583dc9a4e",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gbreak.mp3"
+  },
+  {
+   "file_name": "assets/sfx/gbreak2.mp3",
+   "file_hash": "b92fa98ba71bbf352a0364c5d424be1d87f5fa66e8fb808eb74cf3374f16c3a9",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gbreak2.mp3"
+  },
+  {
+   "file_name": "assets/sfx/gcrack.mp3",
+   "file_hash": "d52dd68c131e49210a8077e0ecbfce668938c821ae6a6e0a2f9d25dca219b395",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gcrack.mp3"
+  },
+  {
+   "file_name": "assets/sfx/gcrack2.mp3",
+   "file_hash": "a4371bbd388cfdea0decc30b8e647925e7888dfde525b93c40a67b3a91dcbe04",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gcrack2.mp3"
   },
   {
    "file_name": "assets/sfx/glass.mp3",
    "file_hash": "0be241b0c424f237e926c17153a8ff3a38ba3984d50259d20626d38d7fa11995",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/glass.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/glass.mp3"
   },
   {
    "file_name": "assets/sfx/god.mp3",
    "file_hash": "cbea8e8b9341dc848ab36e72b9976f42d5c538933178ad241b8eef2af38f6acf",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/god.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/god.mp3"
   },
   {
    "file_name": "assets/sfx/gulp.mp3",
    "file_hash": "cc282176059eaf67eb6c003ec21dd8bf84b48b6f3e3826e65557e59ccb891fb4",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/gulp.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gulp.mp3"
+  },
+  {
+   "file_name": "assets/sfx/gush.mp3",
+   "file_hash": "bf265bab6b00ddbac9e704893db0465d62f57a3255d8ebedfcee6890fc23ff29",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/gush.mp3"
   },
   {
    "file_name": "assets/sfx/horn.mp3",
    "file_hash": "bf386fcf6822280e24288888ca490cf4ff36d08a8153b72c1d0f747a0b746e2d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/horn.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/horn.mp3"
   },
   {
    "file_name": "assets/sfx/hurt.mp3",
    "file_hash": "61e420644a6800f5e4a9ee079986dc108364457b381a3d76e5cd4f29a5e75a3d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/hurt.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/hurt.mp3"
   },
   {
    "file_name": "assets/sfx/hurt2.mp3",
    "file_hash": "6f356dba9d49438852bb5d1cb1f5a26db98d5b5c7dc93c3c29e4e082a7a2c9da",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/hurt2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/hurt2.mp3"
   },
   {
    "file_name": "assets/sfx/ice.mp3",
    "file_hash": "24e0d27f6fc81f0704ecb3a4554b182b1768efde155d88b7573ea77ff3db9181",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/ice.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/ice.mp3"
   },
   {
    "file_name": "assets/sfx/ice2.mp3",
    "file_hash": "7f573a1ea5951eea5182550239b5b318be737cf18f8a116febafc517ec2524ca",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/ice2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/ice2.mp3"
   },
   {
    "file_name": "assets/sfx/lamb.mp3",
    "file_hash": "b9f07d89c73d7243496e8194089c589c4f62f07dfd1b28441e10e12cee9656cd",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/lamb.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/lamb.mp3"
   },
   {
    "file_name": "assets/sfx/light.mp3",
    "file_hash": "8048224b26e62c274e2558d2608e9da05c63f7d73b8c30771506ab6f4c33e03d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/light.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/light.mp3"
   },
   {
    "file_name": "assets/sfx/light2.mp3",
    "file_hash": "a8ae82819fa09df5cbd0d700024af1435b15eb2ecaa2c164a8c3d1f5380bbf7a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/light2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/light2.mp3"
   },
   {
    "file_name": "assets/sfx/lose.mp3",
    "file_hash": "3049000414770b38df6ef8ae67cbd1a1dd80c809267c09971f50a20124496bb6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/lose.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/lose.mp3"
   },
   {
    "file_name": "assets/sfx/low.mp3",
    "file_hash": "e6272b5ae655e875f9a7d5583796479789da5cec0155b245736459c6619c0aab",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/low.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/low.mp3"
   },
   {
    "file_name": "assets/sfx/nope.mp3",
    "file_hash": "5b37fdc7e26747b327b8f2bfc7093c9633a1b8863b846b8b8b99a64e16eb65ec",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/nope.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/nope.mp3"
   },
   {
    "file_name": "assets/sfx/note.mp3",
    "file_hash": "a6e6407d4f595c5e7578a396f1b65be4853d035dd57c97829d170e1744154cca",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/note.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/note.mp3"
+  },
+  {
+   "file_name": "assets/sfx/rain.mp3",
+   "file_hash": "4213bdc7fa43dd66d123743ab465b26d86e4d9d341ae74efc9b11b9c10be5c91",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/rain.mp3"
   },
   {
    "file_name": "assets/sfx/roar.mp3",
    "file_hash": "c1e9e9200e42aaffb98f685c95f5cb4f26d4062aae2c4fb66e47c10038307972",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/roar.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/roar.mp3"
   },
   {
    "file_name": "assets/sfx/rumble.mp3",
    "file_hash": "2f54b65b108d8091ac1c5db7bad56a602a865caf9296a70c63a4d2b9ddcda169",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/rumble.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/rumble.mp3"
   },
   {
    "file_name": "assets/sfx/shadow.mp3",
    "file_hash": "2ae7c05366b838f3da79ced3f9ca4cb4facfe1e5c8d492022413f4781279196f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/shadow.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/shadow.mp3"
   },
   {
    "file_name": "assets/sfx/shadow2.mp3",
    "file_hash": "cd98f7200046a19aa7a17b7acb731a6eb37d25caf4dd3c84f8cbefbdf4a387d3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/shadow2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/shadow2.mp3"
   },
   {
    "file_name": "assets/sfx/shield.mp3",
    "file_hash": "eb59f203b05f91248788f82c7f1f325f0cb53a095b599dce1f4edf6960e25d98",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/shield.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/shield.mp3"
   },
   {
    "file_name": "assets/sfx/splash.mp3",
    "file_hash": "2f84101d12c9b2c3ff9f8c829dcc07fbede7eb99f8c5e75ecda56affadfd5303",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/splash.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/splash.mp3"
   },
   {
    "file_name": "assets/sfx/steam.mp3",
    "file_hash": "d2e1a9fbe1dec7456d522a2f2e5be3d6f3b5f8fd67f6717d641de43b352da56c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/steam.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/steam.mp3"
   },
   {
    "file_name": "assets/sfx/step.mp3",
    "file_hash": "d58e42fa5fe5b6416171a4ea730d58da90d00609c09b067d3f8e5a13af9dc72b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/step.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/step.mp3"
   },
   {
    "file_name": "assets/sfx/step2.mp3",
    "file_hash": "44afa82744003ed5d26cbb0f42a5ca6cfd7c834c8b030df5abedead1c7b8d025",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/step2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/step2.mp3"
   },
   {
    "file_name": "assets/sfx/step3.mp3",
    "file_hash": "372c6dd4eee5008762f646ff19e4842cf3c5e942b31256eb653841dd01134983",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/step3.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/step3.mp3"
   },
   {
    "file_name": "assets/sfx/stone.mp3",
    "file_hash": "5ec92920291ecc4b7ce8f471972c84964610901b300c36c5dc248dc44d424ab6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/stone.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/stone.mp3"
   },
   {
    "file_name": "assets/sfx/stone2.mp3",
    "file_hash": "780a230dce0c76532363d541b033f55e684ef5d53befba299ebe54e9b8b1e829",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/stone2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/stone2.mp3"
   },
   {
    "file_name": "assets/sfx/storm.mp3",
    "file_hash": "00a5e386c595b18da25e48ae9a29655a208b8fa612028e8c729545cf22532ea6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/storm.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/storm.mp3"
   },
   {
    "file_name": "assets/sfx/storm2.mp3",
    "file_hash": "83f73b99d1efc3fe9465c86b086559ea5f689d65e1015ee8095ba55dea874acb",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/storm2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/storm2.mp3"
   },
   {
    "file_name": "assets/sfx/summon.mp3",
    "file_hash": "a55f0f0fbf16d6c2b299b66793a051c5ec63566906072c79077cc6e1d6a792f7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/summon.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/summon.mp3"
   },
   {
    "file_name": "assets/sfx/summon2.mp3",
    "file_hash": "bba2f4e22e67085b4dd165f5eb9e7659732a059dfab4ff2d9f6be82adaf004a3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/summon2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/summon2.mp3"
+  },
+  {
+   "file_name": "assets/sfx/tankhum.mp3",
+   "file_hash": "7d1837710bcc722368eee04a00c19d74fbf2ea080f18deded613a7967d9c539e",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/tankhum.mp3"
   },
   {
    "file_name": "assets/sfx/tap.mp3",
    "file_hash": "6d453fd999804307f2d50612d3c59fd355496f149bd3f0566aa47ba31243c10d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/tap.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/tap.mp3"
   },
   {
    "file_name": "assets/sfx/thud.mp3",
    "file_hash": "aeb208835920d889a431967456735b9e02a099ba7a33aeb20679181dac95952b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/thud.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/thud.mp3"
+  },
+  {
+   "file_name": "assets/sfx/thunder.mp3",
+   "file_hash": "acb0484cb65d5b167c4b987eb79be37df10756e8fa1a455fe6bc8affc8ced9aa",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/thunder.mp3"
+  },
+  {
+   "file_name": "assets/sfx/thunder2.mp3",
+   "file_hash": "224dd21adf8e120749b0dde6fd8e8c39f65c6f1e2b06dcb7d8d85ef10679bc3e",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/thunder2.mp3"
   },
   {
    "file_name": "assets/sfx/tick.mp3",
    "file_hash": "c04ff671ade2908cd0bdb5c15d59719379c4347b146fd587f07ae606c96ee9e7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/tick.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/tick.mp3"
+  },
+  {
+   "file_name": "assets/sfx/torrent.mp3",
+   "file_hash": "7bac87d1565591363910ba3a791428d5623c0a35a7b98280a31ea41e3ad19310",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/torrent.mp3"
   },
   {
    "file_name": "assets/sfx/up.mp3",
    "file_hash": "4a1aac8e4d7d2107d2f5f1850c764cc6457b29ca5b36fa8e34fc9f2844adb62a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/up.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/up.mp3"
   },
   {
    "file_name": "assets/sfx/water.mp3",
    "file_hash": "f452604dfe80119c15bbf67c762f960b62fdf7d9b71eab5b5e2cf169f58255c3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/water.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/water.mp3"
   },
   {
    "file_name": "assets/sfx/water2.mp3",
    "file_hash": "5d90605c81b7c418da91552cbbebe53a890e7bf6c0ea54aef5d10213c4c2fac1",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/water2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/water2.mp3"
   },
   {
    "file_name": "assets/sfx/win.mp3",
    "file_hash": "41b69253506dcb2dfcad297c3e3520a85727820c3c012aba5ae3ed14b19a6598",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/win.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/win.mp3"
   },
   {
    "file_name": "assets/sfx/wind.mp3",
    "file_hash": "2fe9593fe5f5d11b2e1815417ea5c46f0a8d365318560d8325546d56a1ac2979",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/wind.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/wind.mp3"
   },
   {
    "file_name": "assets/sfx/wood.mp3",
    "file_hash": "c310afb87b1cbc34ea5efdbb668c06bf07d918728d3e2e95a66c0dcc5188a1d4",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/wood.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/wood.mp3"
   },
   {
    "file_name": "assets/sfx/wood2.mp3",
    "file_hash": "631962b59748888b03f56b25db9a3e8ac040dba92e11e3153a294cc4979a2686",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/wood2.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/wood2.mp3"
   },
   {
    "file_name": "assets/sfx/zap.mp3",
    "file_hash": "3ec3f7338db083a42710e70d39890fea9dbc7e5317cfd892fe6411a2e767e2e9",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sfx/zap.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sfx/zap.mp3"
   },
   {
    "file_name": "assets/sky0.jpg",
    "file_hash": "ea4ba4d311d2face5c163d0dac5c8f413e6e636872f867ceb6aef41235b67784",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sky0.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sky0.jpg"
   },
   {
    "file_name": "assets/sky1.jpg",
    "file_hash": "b94c624f6fe14a33ec9f426099f7b7c7f2b111c0d94822567228231b3ce25bb7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sky1.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sky1.jpg"
   },
   {
    "file_name": "assets/sky2.jpg",
    "file_hash": "99ef75b5ff4d31e0cb9025041824490bfa4b4e6b2a8b8c094c5d0d526a9b52f9",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sky2.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sky2.jpg"
   },
   {
    "file_name": "assets/sky3.jpg",
    "file_hash": "b22e7c6f1aa6ac14b823ef0559358eff52c2913a015b98bc7e34ae312a94e5e2",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/sky3.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/sky3.jpg"
   },
   {
    "file_name": "assets/smith.data.json",
    "file_hash": "301e02c52e180b8af96818bfa95d1dce13a06a21a5a54c6d7c6e44d655316f58",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/smith.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/smith.data.json"
   },
   {
    "file_name": "assets/smith.json",
    "file_hash": "f710bf3a8078a1450ca44d6a433f230864f3afbec9cffbe48c710b6849bfdc9e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/smith.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/smith.json"
   },
   {
    "file_name": "assets/smith_c.webp",
    "file_hash": "179a667a6e8e7ed7f05be5d40f5f01fabbbe826bc2ec9aefb6da960ac7bf6752",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/smith_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/smith_c.webp"
   },
   {
    "file_name": "assets/smith_n.jpg",
    "file_hash": "4ce6946f58b64c41aade9ccd8ab0d58ff5a88d7a70c614097d4f468d68868ff7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/smith_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/smith_n.jpg"
   },
   {
    "file_name": "assets/splash.jpg",
    "file_hash": "f02886c9d7fd52603d6c32a70fec4034e05c77434b7c5b29a2ac5ba0cee50bec",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/splash.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/splash.jpg"
   },
   {
    "file_name": "assets/t0c.jpg",
    "file_hash": "2f7368fa7560793691d6aade416a181d6e3c9b84133425af67720cedfc24134e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t0c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t0c.jpg"
   },
   {
    "file_name": "assets/t0n.jpg",
    "file_hash": "059d951b8fe0e4ba5cda00cf71bf2fb5c24bcd48507c65f04b0d14d7ddc0cb1c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t0n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t0n.jpg"
   },
   {
    "file_name": "assets/t10c.jpg",
    "file_hash": "d52ec648f0da7bddfbbab1db270228ac1bbeca057c9133f795a7846ab8605c58",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t10c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t10c.jpg"
   },
   {
    "file_name": "assets/t10n.jpg",
    "file_hash": "9b227910678afae355c65cc02ce6c7167f12fc63239466bec58d03ebd302df80",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t10n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t10n.jpg"
   },
   {
    "file_name": "assets/t11c.jpg",
    "file_hash": "770a1ff3b6575ad66df44eca266c8f4a298911aa8ab22b9b0954e0c032e307ac",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t11c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t11c.jpg"
   },
   {
    "file_name": "assets/t11n.jpg",
    "file_hash": "4dd8829ce8b34620a940aa6dbe6363958024b39cc7ff73477c765e1c65efbb1e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t11n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t11n.jpg"
   },
   {
    "file_name": "assets/t12c.jpg",
    "file_hash": "76ddf60acfac5b296928cd033f8fba137d65d2d0fe8a1c4a5a34df345847079b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t12c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t12c.jpg"
   },
   {
    "file_name": "assets/t12n.jpg",
    "file_hash": "81a1c7f0ac5e492ecb962659193f84aedc060600ae639daa68dbc2835d4518ce",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t12n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t12n.jpg"
   },
   {
    "file_name": "assets/t13c.jpg",
    "file_hash": "8412577b1df5a99e7c585eb4c00e97b062641cdf828510f41293c26b0c533f90",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t13c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t13c.jpg"
   },
   {
    "file_name": "assets/t13n.jpg",
    "file_hash": "9dfb2ef60833fae7286cca56b50e95f13b0412b83364aa036f82251e5e742f7c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t13n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t13n.jpg"
   },
   {
    "file_name": "assets/t14c.jpg",
    "file_hash": "f03f7e723610b131bcaf61f0bdf10d038221617fbc273494af47ea56af78ca2d",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t14c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t14c.jpg"
   },
   {
    "file_name": "assets/t14n.jpg",
    "file_hash": "aab7e3954cecd7a16a6ab2e20d8013ff47bed553f831ccd43a608d696d3f352c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t14n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t14n.jpg"
   },
   {
    "file_name": "assets/t15c.jpg",
    "file_hash": "d52d1c2035dd112074cd95a6839360a3f046fb5102daf6e6fe86689a06e4231c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t15c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t15c.jpg"
   },
   {
    "file_name": "assets/t15n.jpg",
    "file_hash": "c84566e372cfc4d4d90513f2795bd9901fc0b4d3c8bfa2893476c45b1620cd13",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t15n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t15n.jpg"
   },
   {
    "file_name": "assets/t1c.jpg",
    "file_hash": "b791e8dc30b673f53926584d67b46269f1de45e3bfd31b1f7fc3bad591721bff",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t1c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t1c.jpg"
   },
   {
    "file_name": "assets/t1n.jpg",
    "file_hash": "3bc4434b91868a3c3070175d8e9599d453a64ef9ccc6d435ee5032f7430624de",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t1n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t1n.jpg"
   },
   {
    "file_name": "assets/t2c.jpg",
    "file_hash": "a46b4002ecf4679d82e7ec5cab7d83088fa34c573a15d06c5d90ffeb02283d5a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t2c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t2c.jpg"
   },
   {
    "file_name": "assets/t2n.jpg",
    "file_hash": "c0c267b75fa09c6b0489027910bd7be4ccd5f6612c0af1725367a62b9648de69",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t2n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t2n.jpg"
   },
   {
    "file_name": "assets/t3c.jpg",
    "file_hash": "721460939cb61e9a92bb3864052dd2ab39748b62afa5265564a94411b6d5ffae",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t3c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t3c.jpg"
   },
   {
    "file_name": "assets/t3n.jpg",
    "file_hash": "b925753cdb0ee4f45089fa906b3179f47f4643edf8202a39f6ee03f4015bf0be",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t3n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t3n.jpg"
   },
   {
    "file_name": "assets/t4c.jpg",
    "file_hash": "e41e03c44f99b84c26ddb5c3566dc85a2510b84748d07007a87d9a195cea6447",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t4c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t4c.jpg"
   },
   {
    "file_name": "assets/t4n.jpg",
    "file_hash": "0d03c76ee89be9b2be1c31803d4c13b8e1f356393541feca1a6fd0fda8f9d609",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t4n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t4n.jpg"
   },
   {
    "file_name": "assets/t5c.jpg",
    "file_hash": "1e96c5676c0f9a51f49a2f6ad7b8ae44e3b96f60937126e5e996303b2e29d1c0",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t5c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t5c.jpg"
   },
   {
    "file_name": "assets/t5n.jpg",
    "file_hash": "501fb1cdc0a5a32604c39d8f687afcb691a3318308f672c67540d1d56f0b2942",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t5n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t5n.jpg"
   },
   {
    "file_name": "assets/t6c.jpg",
    "file_hash": "6eb88521c5ac454438e43750dce552d3ed30c685a0682ee5d6b2f4cac5a68445",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t6c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t6c.jpg"
   },
   {
    "file_name": "assets/t6n.jpg",
    "file_hash": "dbb127d3fc4827c1cea95ffbc846d1ff74bc90b93a8df4c8bb2fd44ede0bca3c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t6n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t6n.jpg"
   },
   {
    "file_name": "assets/t7c.jpg",
    "file_hash": "9297e9e433d318a1e400a24cdca2a512aa4afc2870cc5d03a112ef0c5e067f7b",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t7c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t7c.jpg"
   },
   {
    "file_name": "assets/t7n.jpg",
    "file_hash": "eeb29b9c0eb040e05854f59fda6129614a4023b7f60a087153695df2f9c9a251",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t7n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t7n.jpg"
   },
   {
    "file_name": "assets/t8c.jpg",
    "file_hash": "48b6e95051b9eb177ef0b636611521e56517722ce6ec1f30cc0198450a1228ee",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t8c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t8c.jpg"
   },
   {
    "file_name": "assets/t8n.jpg",
    "file_hash": "39f7aa726e89ffb533218ffeedaca9264bd98e814db840e91b74e42760d3c3c5",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t8n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t8n.jpg"
   },
   {
    "file_name": "assets/t9c.jpg",
    "file_hash": "e13f055a6745e4dff38bf88df4c5f9937453273b62265c1349e3f425196d3137",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t9c.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t9c.jpg"
   },
   {
    "file_name": "assets/t9n.jpg",
    "file_hash": "04f8436aeed57a50ed561003a0cb343fc90c206c8ce4e58c3567e67d7b0e5f01",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/t9n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/t9n.jpg"
   },
   {
    "file_name": "assets/troll.data.json",
    "file_hash": "64c5027f2645a9d03cecfe36b82f1a95f39d13002da99ddbe5ce115c65afcbd9",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/troll.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/troll.data.json"
   },
   {
    "file_name": "assets/troll.json",
    "file_hash": "595d94c1fd1d7c70fe3f095ef28bc1ce69469db0091700e004f217bc289a31a4",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/troll.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/troll.json"
   },
   {
    "file_name": "assets/troll_c.webp",
    "file_hash": "78b69744a651e565a045d483796c78ee1031ffeb571e1de9de5ee258eb55f6a1",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/troll_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/troll_c.webp"
   },
   {
    "file_name": "assets/troll_n.jpg",
    "file_hash": "0283dae1ff9d197d823df0cf6ede3dd16cac4405c396af44332120a6038f3e60",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/troll_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/troll_n.jpg"
   },
   {
    "file_name": "assets/voice/dawn.mp3",
    "file_hash": "ec3cffcea542cdbcc80a09abb5b1b36b85d00e839822d6d8ad02962c58e8bc49",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/dawn.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/dawn.mp3"
   },
   {
    "file_name": "assets/voice/dragon.mp3",
    "file_hash": "aaddc39a76b1b6fa1b9ad6115422376fd564418cbd3fe420255deb4cef276b97",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/dragon.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/dragon.mp3"
   },
   {
    "file_name": "assets/voice/end.mp3",
    "file_hash": "223b1a412fe3c3cf52f3468086cf4ea1c5857f67fd523eff394ea0c57c6f1d3f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/end.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/end.mp3"
   },
   {
    "file_name": "assets/voice/intro.mp3",
    "file_hash": "c390a94787d0366335093dd912a5c3eb12cbe4d92b8a721c4035e0f01da07abd",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/intro.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/intro.mp3"
   },
   {
    "file_name": "assets/voice/night.mp3",
    "file_hash": "e169827e06b6cda6a09e80caedea7727406ed6487c3b1591dcc00f10255aab36",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/night.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/night.mp3"
   },
   {
    "file_name": "assets/voice/palace.mp3",
    "file_hash": "9e11817d04b8984b694707fa06e58e72a26b40babd8bc000c3ee485a04da8323",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/palace.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/palace.mp3"
   },
   {
    "file_name": "assets/voice/sky.mp3",
    "file_hash": "94847ac096b0b50577e4a22ae29a17cfba59e36c08a7ba599d8a2a9bc310ebc3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/sky.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/sky.mp3"
   },
   {
    "file_name": "assets/voice/skyend.mp3",
    "file_hash": "0c101d91292a25d7eba4e917deede99bee23b506175c5887218997e96939e96e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/voice/skyend.mp3"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/voice/skyend.mp3"
+  },
+  {
+   "file_name": "assets/waterhand.json",
+   "file_hash": "b499468ccc8a75ce66750bf7dd48ee5f3cdf28a574826dfdd47f30049a3e0b8a",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/waterhand.json"
   },
   {
    "file_name": "assets/wife.data.json",
    "file_hash": "10023fa92c0748a57296cb52e596fed36f3989a82b5138bbd1c5b7731d41bbf7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wife.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wife.data.json"
   },
   {
    "file_name": "assets/wife.json",
    "file_hash": "a40dabe3e7d52f0066ebef84d8518823c61125d03793b02d4425af8e109d2431",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wife.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wife.json"
   },
   {
    "file_name": "assets/wife_c.webp",
    "file_hash": "ea30ce13e51e67ab1b76c1f68bc3198acc1cf239fbd551d7b8705bb824211e28",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wife_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wife_c.webp"
   },
   {
    "file_name": "assets/wife_n.jpg",
    "file_hash": "50027e9a1304a0e3ecfec76eb814887f445a37d87294cf985bcd4df470189e4a",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wife_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wife_n.jpg"
   },
   {
    "file_name": "assets/wizard.data.json",
    "file_hash": "53d386813847a5f3802a7127ba18860cf13ceb3d136e2b3752a341e826b5e907",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wizard.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wizard.data.json"
   },
   {
    "file_name": "assets/wizard.json",
    "file_hash": "4efbdb00b28eac05fe67c6c647a49a372d30380e62a79d1ca62e893c85ac3ca9",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wizard.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wizard.json"
   },
   {
    "file_name": "assets/wizard_c.webp",
    "file_hash": "8e31947baae6e4792f5bb28fdde47dfb16b399522cb165f889bd989c7f7bf914",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wizard_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wizard_c.webp"
   },
   {
    "file_name": "assets/wizard_n.jpg",
    "file_hash": "6ba8269593ed696ceab3b19cf5024132555ec3f45b4824af53915a46e994b70c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wizard_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wizard_n.jpg"
   },
   {
    "file_name": "assets/woman.data.json",
    "file_hash": "a0f8c79fbc823a53dd992a0add226c4daeff347d8aca55e658933848f4a5481e",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/woman.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/woman.data.json"
   },
   {
    "file_name": "assets/woman.json",
    "file_hash": "3c37454b10b64339a04b4c6f49fa9b565a0c5aaf96666be3376950afc03e9df0",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/woman.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/woman.json"
   },
   {
    "file_name": "assets/woman_c.webp",
    "file_hash": "66de16792daed41d0202cc05db9af1a9f8f66053176490196ff30f75c5d06481",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/woman_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/woman_c.webp"
   },
   {
    "file_name": "assets/woman_n.jpg",
    "file_hash": "53d82ef7011d2a9d607fee437416175165344e62834c84ee5de3fcda1bbbbef6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/woman_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/woman_n.jpg"
   },
   {
    "file_name": "assets/wraith.data.json",
    "file_hash": "593e254c52bf77d26e3a3f29f331b5c88658d243e14f98ecdb0f03b9d5a270c6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wraith.data.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wraith.data.json"
   },
   {
    "file_name": "assets/wraith.json",
    "file_hash": "8a22f3278a909b84d98a1123328037e651d05a253b57555127f0f30a53cc61c0",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wraith.json"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wraith.json"
   },
   {
    "file_name": "assets/wraith_c.webp",
    "file_hash": "b89e988b8c6cbef4400555d12e48a637ae2431fad92a59e2d50f69a064e075e2",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wraith_c.webp"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wraith_c.webp"
   },
   {
    "file_name": "assets/wraith_n.jpg",
    "file_hash": "436d5ae1748eb13a3e8f4f160cff31f989cf9aad34f653c25118cd300b0780b0",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/assets/wraith_n.jpg"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/assets/wraith_n.jpg"
   },
   {
    "file_name": "index.html",
-   "file_hash": "3ebb7d797b0812bade7ea1537e0f1cdd42a414b8c8f7aefe9f886cb46248f1cf",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/index.html"
+   "file_hash": "4166202bce6ceaa29ebe8192678529744322a56bb680a163d07a3716c4caf404",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/index.html"
   },
   {
    "file_name": "js/actors.js",
    "file_hash": "2c9e9d67998b69b77a5da1d9b914145bd11b2fd6a1493ad2c741672deca3a2c5",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/actors.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/actors.js"
+  },
+  {
+   "file_name": "js/aqua.js",
+   "file_hash": "c76ed4ab24b3737d7f8ee8e10e968670fcc8d70621f788122dba1d2a57f09732",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/aqua.js"
   },
   {
    "file_name": "js/assets.js",
-   "file_hash": "c799a92ffec1ff15631b8a0fac46ae89da6f05669b698247a3a7bfa62ec5ac69",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/assets.js"
+   "file_hash": "8f7b26e47a8ea2a1f96aa59090d384e730fa94719ed0d2d90e9819029d6109bc",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/assets.js"
   },
   {
    "file_name": "js/breakables.js",
-   "file_hash": "717918fcb9cafe1fa40c9e67b509ef990d0fce44c6c7775336e54e88be014ea3",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/breakables.js"
+   "file_hash": "5a1a044c686b402f6c684a2683473230f8ba4b1577960266910ddeaf965114c1",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/breakables.js"
   },
   {
    "file_name": "js/build.js",
    "file_hash": "557f9d060e29fe5ccd518fed9c9d39ccc63174dc125a4c34ac85df32533caca7",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/build.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/build.js"
   },
   {
    "file_name": "js/builder.js",
-   "file_hash": "9ae39ee732378ffd90179901d9b4a432408e39f80e6ce641b4d156086f3f126c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/builder.js"
+   "file_hash": "1eb99e7db26fafa8f019897c10613cbdb8594734beb2285b4d29b5ccbc7827bb",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/builder.js"
   },
   {
    "file_name": "js/chapters.js",
-   "file_hash": "de37cfab5d0f51bd26c1406241e08d64770922a52fd8f3485e51426f25d45398",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/chapters.js"
+   "file_hash": "1945307525debb2322d34ae44f61fb9a1f6e901b4f9767ba1819e31147aaf81c",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/chapters.js"
+  },
+  {
+   "file_name": "js/cinder.js",
+   "file_hash": "a7893bad81afd46720130260da3c8e71bcd41dcd121170e72cf986af320b06c9",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/cinder.js"
+  },
+  {
+   "file_name": "js/cloaks.js",
+   "file_hash": "9a132d4876528fc3acad8868ed56f0b0f8a97f95c77ef95a7ea1b10c72387dd8",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/cloaks.js"
   },
   {
    "file_name": "js/creatures.js",
-   "file_hash": "1333c3551ed9bed5168ed6e366e9b027ae5b72706febfb19cdb26f5c82bd47ff",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/creatures.js"
+   "file_hash": "1d57e4e935ff0bfaac60a960b982ee55e49fb06e38da17f215761c4f16db4468",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/creatures.js"
+  },
+  {
+   "file_name": "js/dens.js",
+   "file_hash": "3ba050bb7629cfda9600cb2a3c3cffa15f598a982cfcc161a9c531dcd3968580",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/dens.js"
   },
   {
    "file_name": "js/duel.js",
-   "file_hash": "9a6eb6da61eba49cfb309439712c28fbfcb78f83e91ec54f6c675a8a138ff519",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/duel.js"
+   "file_hash": "cfd71de73b601caeb58062fae1fef86437f3604e1f181c94891fcd72d6c21169",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/duel.js"
+  },
+  {
+   "file_name": "js/elemental.js",
+   "file_hash": "9f817d19738c74ebd77e8630df8b3f7e3321ce3b7630a6dbc9ae7ab3d154d0bc",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/elemental.js"
   },
   {
    "file_name": "js/elements.js",
    "file_hash": "b12b9236ed1ee1a1d34b0b14a0931d7cfffa455032b7c7b2d1d59a25c35a0683",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/elements.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/elements.js"
   },
   {
    "file_name": "js/folk.js",
    "file_hash": "b2d26f8ce0aa2d51fffa6e00f965e0e96e239a8b76207a8bf1aece5dda5f568c",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/folk.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/folk.js"
   },
   {
    "file_name": "js/fx.js",
-   "file_hash": "e933a2194c3843a8d8850673e15b058e2b8eeb3264795440362fac86488e2cf1",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/fx.js"
+   "file_hash": "fb7b7dd8784b080a9598ba095801788dd7e03532e56c14a42567e21f7fab1c7b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/fx.js"
   },
   {
    "file_name": "js/god.js",
-   "file_hash": "5a33eb7fe39e9bba5b9579ea38647b6cf72ea143897a2d54a7395fc7ea177040",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/god.js"
+   "file_hash": "597a11c2843631d2a8ad4f3420429ba00066f1e8d5cb850b48453bee640313ac",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/god.js"
+  },
+  {
+   "file_name": "js/hall.js",
+   "file_hash": "bfd42a7104742fdbf7680f6d57a0c34c39b0fb159bb53a1f9b28a3bac56d97f9",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/hall.js"
+  },
+  {
+   "file_name": "js/ladder.js",
+   "file_hash": "ccc4570397bfc7f10f7cb12c26dff0ed52c6aa7518d3611c78d8884d6cc5abe3",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/ladder.js"
   },
   {
    "file_name": "js/land.js",
    "file_hash": "14b37dc24adaa5ccbe88ac149a1f78689a99efb2060f5f5a9dc1726823f7e3d6",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/land.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/land.js"
   },
   {
    "file_name": "js/main.js",
-   "file_hash": "8593ef047270ce6e68741b05a93d88f82375edf8387c82e442ebf4d531a7a5cf",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/main.js"
+   "file_hash": "f486dfc31570ffad25ffa28bb621693b1034772c8e0ea6276c6fb3d5ed05de6c",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/main.js"
   },
   {
    "file_name": "js/news.js",
-   "file_hash": "aa64e342430d7f2b1e362d3ef97671a16948f882558e801584f7e995bd65a64f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/news.js"
+   "file_hash": "e524075b9c0f6a4f83c1d4fa103c366302397063cbc918ad8e6fc1be2fd37777",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/news.js"
   },
   {
    "file_name": "js/palettes.js",
-   "file_hash": "c09542b1bb8f17b60135dd1d3257d4832941cdbd053f0eb9753eb8a7808ea858",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/palettes.js"
+   "file_hash": "14bff0df543e55b8f372e1c6207bcba5b2e0aa5d6f8124514eff7b0131c15e57",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/palettes.js"
+  },
+  {
+   "file_name": "js/ragdoll.js",
+   "file_hash": "76c3c0dff4fbdd50ee390cc1283e3df0c4217dd51e2dcf9ec9f64cb1e61c0ea8",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/ragdoll.js"
   },
   {
    "file_name": "js/roam.js",
-   "file_hash": "c23dfc5c1df3bf89293edbb27c19548efe61b3f0bdd2d904453b536dac909ead",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/roam.js"
+   "file_hash": "93ad28d318e05a3d512d4fa7d9b18e074fd35f6f74d99cf0070c111bb2c9f782",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/roam.js"
+  },
+  {
+   "file_name": "js/shell.js",
+   "file_hash": "364a850d322ad09f47eb9f6c4a608ca57bad5dfbccc9bb2776ef20dd0e824c4c",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/shell.js"
   },
   {
    "file_name": "js/shop.js",
-   "file_hash": "512496329b03a22eced2806f095b827f48bee8238ec0a192a0e7bb7c0ac8dbcb",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/shop.js"
+   "file_hash": "e0990b97ad7d30ad38b63757fe79e1d01f90e98d670ba84468d0871a7d8da389",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/shop.js"
   },
   {
    "file_name": "js/spells.js",
-   "file_hash": "a80c0bd0354fa7ec3166eb31bb49bf5f46454973d641ba817447575db2ba537f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/spells.js"
+   "file_hash": "1930bd9810ec718b139673a0468f4a8554eeede07f4a08d02074d2e9d89dfb4d",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/spells.js"
   },
   {
    "file_name": "js/story.js",
    "file_hash": "4cffcd74ee744c9763414ad2dcc0da23330a916e262f77c019a9d1728f26a0f5",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/story.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/story.js"
   },
   {
    "file_name": "js/trials.js",
-   "file_hash": "5d0c7ba60798d36f3ab53f83dc13b306a1e09435cb304dab14701d3ec2337307",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/trials.js"
+   "file_hash": "8ea8b80a21bb7c536d10dbfb0b6023280bbea64ff00ebd20b7bd1da53fd9a111",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/trials.js"
   },
   {
    "file_name": "js/util.js",
-   "file_hash": "dd9f4d5df08bf23ad338db62e6b33b6258753f8a79e0309b3350f361900fab83",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/util.js"
+   "file_hash": "133c4c43abb66437c4fc58065f7afa6341b452ec7af90183b5bc13ea7d82e935",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/util.js"
+  },
+  {
+   "file_name": "js/wands.js",
+   "file_hash": "35a58b11f4042c328ab41e92fc964efc4ec7f48b68480fc154ca836fb65fa1c3",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/wands.js"
+  },
+  {
+   "file_name": "js/warm.js",
+   "file_hash": "8ecf8ae3eb0ef8748d498d288c14bf07cdf758f618b71313512fced982b7283c",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/warm.js"
   },
   {
    "file_name": "js/wind.js",
    "file_hash": "def135907f068279ec75119e9276c9effe29a28755e7e64ab5b2c969ad498fed",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/wind.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/wind.js"
   },
   {
    "file_name": "js/world.js",
-   "file_hash": "0d98223f942973d48fb35e5a1d832c858c857fd3ca157ef3248260c282db79ee",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/js/world.js"
+   "file_hash": "e3d7bee319b5545752fb9b86cada9cedc110a889f83792ef852db558d13fa37b",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/js/world.js"
   },
   {
    "file_name": "news.json",
-   "file_hash": "80650ec13004e936825339740551c91a1e8d2a4a983e7d2c2132afddae0862f8",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/news.json"
+   "file_hash": "581fffcec10feafd2d054debc37eaa3c9eff5b5e84d0d069de0cdb7208a5072e",
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/news.json"
   },
   {
    "file_name": "vendor/font.css",
    "file_hash": "a5149ba132c388295377fe3f0a9d7e911a0d6142d5c31e57e52e33c3a25170da",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/vendor/font.css"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/vendor/font.css"
   },
   {
    "file_name": "vendor/mountains-of-christmas-latin-400-normal.woff2",
    "file_hash": "238b7b9917685e161c6142210dc15e685fac8c5244d53b8c33fcd8590a02ca61",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/vendor/mountains-of-christmas-latin-400-normal.woff2"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/vendor/mountains-of-christmas-latin-400-normal.woff2"
   },
   {
    "file_name": "vendor/mountains-of-christmas-latin-700-normal.woff2",
    "file_hash": "b5c78d1b1aadba9fdc660017ab5fe98bf27ff56572b5509fac22f37910fec95f",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/vendor/mountains-of-christmas-latin-700-normal.woff2"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/vendor/mountains-of-christmas-latin-700-normal.woff2"
   },
   {
    "file_name": "vendor/three.min.js",
    "file_hash": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
-   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/vendor/three.min.js"
+   "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/vendor/three.min.js"
   }
  ]
 }

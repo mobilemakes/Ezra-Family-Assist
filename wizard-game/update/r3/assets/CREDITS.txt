@@ -1,0 +1,58 @@
+Third-party material in this folder
+===================================
+
+hall_statue.data.json  (the four seated colossi of the duelling hall: one scan, used four times, twice mirrored)
+  Work:     "George Washington", marble, 1840, by Horatio Greenough (1805-1852).
+            Smithsonian American Art Museum, transfer from the U.S. Capitol, object 1910.10.3.
+  3D scan:  Smithsonian Digitization Program Office, 3D package 789cf90a-4387-4ac1-9e96-c7d6a7b9d26f
+            https://3d-api.si.edu/voyager/3d_package:789cf90a-4387-4ac1-9e96-c7d6a7b9d26f
+            file used: george-washington-greenough-statue-(1840)-20k-512-thumb.glb
+  Record:   https://americanart.si.edu/collections/search/artwork/?id=9575   (EDAN id edanmdm:saam_1910.10.3)
+  Licence:  CC0 1.0 (public domain dedication). The Smithsonian Open Access record marks the metadata, the images and the
+            3D model ("3d_voyager" media) with usage access "CC0", and lists "Restrictions & Rights: CC0".
+            Checked 2026-12-28 through https://api.si.edu/openaccess/api/v1.0/content/edanmdm:saam_1910.10.3
+            Open Access terms: https://www.si.edu/openaccess  -  no permission, fee or credit is required.
+  Changes:  geometry only (no textures): vertices welded and quantised to 16 bits, 20,000 triangles, stored as base64.
+            In the game (js/hall.js) the figure is scaled up to a colossus, turned to face along +z, mirrored for two of the four,
+            and cut into sixteen blocks so that it can be broken. What makes each one a different god is not part of the scan and is
+            not third-party: the beards, hair, laurel, helmet and crest, crowns, golden mask, thunderbolt, spear, shield, trident and
+            sun are plain shapes built in code by this game.
+  Not used: other scans were looked at on 2026-12-28 (Smithsonian 3D API). None was taken: nothing else there was a god-like figure
+            whose CC0 status could be confirmed that day (the Open Access API was rate-limited), so only this one scan ships.
+
+sfx/crowd1.mp3, crowd2.mp3, crowd3.mp3, crowdooh.mp3, crowdroar.mp3, crowdhum.mp3  (the voice of the crowd in the duelling hall)
+  Made for this game with ElevenLabs, as sound effects generated from written descriptions, like every other file in sfx/
+  (see CREDITS.md). Three short cheers, a gasp, a long roar for the win and a quiet murmur that loops; played by js/hall.js.
+  Nothing of the crowd's voice is synthesised in the game any more.
+
+sfx/rain.mp3, thunder.mp3, thunder2.mp3, gcrack.mp3, gcrack2.mp3, gbreak.mp3, gbreak2.mp3, gush.mp3, torrent.mp3, tankhum.mp3
+  (the sounds of the Tidewater Arena, where the water wizards are fought)
+  Made for this game with ElevenLabs, as sound effects generated from written descriptions, like every other file in sfx/
+  (see CREDITS.md). Steady rain on wet stone and the low hum of a great tank of water, which loop; two rolls of distant thunder;
+  thick glass cracking; a pane of it shattering; water bursting through; and the roar of water pouring out, which loops for as
+  long as it pours. Played by js/aqua.js.
+
+aq_floor.jpg, aq_floor_n.jpg, aq_stone.jpg, aq_stone_n.jpg, aq_patina.jpg, aq_patina_n.jpg, aq_sand.jpg
+  (the surfaces of the Tidewater Arena: its wet slate floor, its stone piers and the wall of its tank, its old bronze, its rocks and its sand)
+  Source:   Poly Haven, https://polyhaven.com - photo-scanned textures, 1k JPG maps fetched 2026-12-29 from dl.polyhaven.org
+            aq_floor*   "Dark Rock" by Amal Kumar              https://polyhaven.com/a/dark_rock
+            aq_stone*   "Seaworn Stone Tiles" by Dimitrios Savva  https://polyhaven.com/a/seaworn_stone_tiles
+            aq_patina*  "Lichen Rock" by Rico Cilliers         https://polyhaven.com/a/lichen_rock
+            aq_sand     "Coast Sand 01" by Rob Tuytel          https://polyhaven.com/a/coast_sand_01
+  Licence:  CC0 1.0 (public domain dedication), as is every asset on Poly Haven: https://polyhaven.com/license
+            No permission, fee or credit is required.
+  Changes:  resized (1024 px: aq_floor, aq_floor_n, aq_stone; 512 px: the rest) and saved again as JPG. aq_floor is brightened
+            twelve times and aq_patina two and a half times (both scans are very dark), and the game darkens them again.
+            Each _n file is put together from two of the scan's maps: red and green are its normal map (OpenGL), blue is its
+            roughness map. In the game (js/aqua.js) "Lichen Rock" is also what the bronze of the frame and the rocks in the
+            tank are covered with, and its roughness map is the film of dirt on the glass.
+  Everything else seen in that place (water, glass, fish, kelp, rain, sky, reflections) is drawn in code by this game.
+
+sfx/cinderrumble.mp3, cinderlava.mp3, cindererupt1.mp3, cindererupt2.mp3, cinderwhistle.mp3, cinderbomb.mp3, cinderhiss.mp3,
+sfx/cindercrack.mp3, cinderslab.mp3  (the sounds of the Cinder River, where the fire wizards are fought)
+  Made for this game with ElevenLabs, as sound effects generated from written descriptions, like every other file in sfx/
+  (see CREDITS.md). The rumble of the mountain and the bubbling of the lava, which loop; two eruptions; the whistle of a lava bomb
+  coming down and its landing; steam where water meets lava; rock cracking; a slab of the island breaking off. Played by js/cinder.js.
+  Everything seen in that place is drawn in code by this game.
+
+Everything else named hall_*.jpg was made by the owner of this game.

@@ -1,7 +1,7 @@
 {
-  "release": 2,
-  "needs": "1.0",
+  "release": 3,
+  "needs": "1.1",
   "store": "",
-  "title": "",
-  "line": ""
+  "title": "New: the Winter Festival",
+  "line": "Two new arenas, a winter festival and smoother play."
 }

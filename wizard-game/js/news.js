@@ -1,7 +1,7 @@
 // What changed, and fetching it. news.json says what is new; with no title nothing is announced. In the iPhone app a newer release can be fetched from the website
 // without waiting for a new App Store version: only the files that changed, each checked against its fingerprint first.
 // Anything that needs new Swift code still has to go through the App Store; "needs" in news.json is the app version it asks for.
-const RELEASE = 2, HOME = 'https://mobilemakes.github.io/christians-world-of-magic/', news = { busy: 0, at: null };
+const RELEASE = 3, HOME = 'https://mobilemakes.github.io/christians-world-of-magic/', news = { busy: 0, at: null };
 const updater = (m, o = {}) => window.Capacitor.nativePromise('CapacitorUpdater', m, o), canFetch = shop.on && !!window.Capacitor.isPluginAvailable?.('CapacitorUpdater');
 const older = (a, b) => { const x = `${a}`.split('.').map(Number), y = `${b}`.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 function tellNews(n, btn, act) {
