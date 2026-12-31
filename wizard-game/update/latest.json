@@ -1,6 +1,6 @@
 {
  "release": 3,
- "needs": "1.1",
+ "needs": "1.0",
  "store": "",
  "title": "New: the Winter Festival",
  "line": "Two new arenas, a winter festival and smoother play.",
@@ -1277,7 +1277,7 @@
   },
   {
    "file_name": "news.json",
-   "file_hash": "581fffcec10feafd2d054debc37eaa3c9eff5b5e84d0d069de0cdb7208a5072e",
+   "file_hash": "6a3952ab8f6acf557b296e4ecaa7a95064d9f7feff58f055826e4f2aaf5c2e81",
    "download_url": "https://mobilemakes.github.io/christians-world-of-magic/update/r3/news.json"
   },
   {
